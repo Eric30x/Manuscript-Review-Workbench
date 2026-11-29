@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -117,12 +119,12 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     )
                 }
 
-                composable(Routes.LIBRARY) {
-                    LibraryScreen(vm = vm, onBack = { navController.popBackStack() })
+                composable(Routes.LIBRARY) { entry ->
+                    LibraryScreen(vm = vm, onBack = { navController.popScreen(entry) })
                 }
 
-                composable(Routes.MATERIALS) {
-                    MaterialsScreen(vm = vm, onBack = { navController.popBackStack() })
+                composable(Routes.MATERIALS) { entry ->
+                    MaterialsScreen(vm = vm, onBack = { navController.popScreen(entry) })
                 }
 
                 composable(
@@ -137,12 +139,12 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                 ) { entry ->
                     val id = entry.arguments?.getString(Routes.ARG_ARTICLE_ID).orEmpty()
                     if (state.article(id) == null) {
-                        MissingArticleScreen(onBack = { navController.popBackStack() })
+                        MissingArticleScreen(onBack = { navController.popScreen(entry) })
                     } else {
                         ArticleDetailScreen(
                             vm = vm,
                             articleId = id,
-                            onBack = { navController.popBackStack() },
+                            onBack = { navController.popScreen(entry) },
                             onOpenAi = { navController.navigate(Routes.ai(id)) },
                             onEdit = { navController.navigate(Routes.edit(id)) },
                             initialParagraph = entry.arguments?.getInt(Routes.ARG_PARAGRAPH) ?: -1
@@ -158,7 +160,7 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     AiReportScreen(
                         vm = vm,
                         articleId = id,
-                        onBack = { navController.popBackStack() },
+                        onBack = { navController.popScreen(entry) },
                         onOpenArticle = { navController.navigate(Routes.article(id)) },
                         onJump = { paragraph ->
                             navController.navigate(Routes.article(id, paragraph)) { popUpTo(Routes.HOME) }
@@ -175,7 +177,7 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     EditScreen(
                         vm = vm,
                         articleId = id,
-                        onBack = { navController.popBackStack() },
+                        onBack = { navController.popScreen(entry) },
                         onSent = {
                             navController.navigate(Routes.article(id)) {
                                 popUpTo(Routes.HOME)
@@ -186,6 +188,13 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
             }
             if (state.busy) LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth())
         }
+    }
+}
+
+private fun NavHostController.popScreen(entry: NavBackStackEntry) {
+    // A screen leaving during an animation can still receive a second tap.
+    if (currentBackStackEntry === entry && previousBackStackEntry != null) {
+        popBackStack()
     }
 }
 
