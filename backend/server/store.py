@@ -9,9 +9,9 @@
 
     <root>/articles/<article_id>/
         article.json                      稿件元数据（标题、各版本清单）
-        versions/1/manuscript/<原文件名>    第 1 版的稿件
-        versions/1/materials/<原文件名>     第 1 版的参考材料（可多份）
-        versions/1/check.json             第 1 版最近一次的 AI 批注
+        versions/1/manuscript/<原文件名>    修订 1 的稿件
+        versions/1/materials/<原文件名>     修订 1 的参考材料（可多份）
+        versions/1/check.json             修订 1 最近一次的 AI 批注
 """
 
 from __future__ import annotations
@@ -124,7 +124,7 @@ class ArticleStore:
         title: str | None = None,
         owner: str | None = None,
     ) -> dict[str, Any]:
-        """新建稿件并落第 1 版，返回稿件元数据。"""
+        """新建稿件并保存第一份草稿修订，返回稿件元数据。"""
         article_id = self._new_id()
         self.article_dir(article_id).mkdir(parents=True, exist_ok=False)
         self._write_version_files(article_id, 1, manuscript_name, manuscript_bytes, materials)
@@ -156,7 +156,7 @@ class ArticleStore:
         validate: Callable[[str, int], None] | None = None,
         title: str | None = None,
     ) -> dict[str, Any]:
-        """加一版。materials 传 None 表示沿用上一版的材料（改稿时不必重传）。"""
+        """保存新的草稿修订。materials 传 None 时沿用上一份修订的材料。"""
         with self.lock:
             record = self.load(article_id)
             version = self.latest_version(record) + 1
