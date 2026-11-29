@@ -30,7 +30,8 @@ class WorkbenchApi(private val baseUrl: String) {
             status = ArticleStatus.valueOf(it.getString("status")),
             currentStep = it.text("current_step")?.let(ReviewStep::valueOf),
             channel = it.text("channel")?.let(Channel::valueOf),
-            updatedAt = it.timestamp("updated_at")
+            updatedAt = it.timestamp("updated_at"),
+            summaryVersionNo = it.optInt("latest_version").takeIf { number -> number > 0 }
         )
     }
 
