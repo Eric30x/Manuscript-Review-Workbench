@@ -281,12 +281,15 @@ fun ArticleDetailScreen(
     }
 }
 
-private fun subtitleOf(article: Article): String = when (article.status) {
-    ArticleStatus.DRAFT -> "草稿 · 未送审"
-    ArticleStatus.IN_REVIEW -> "审核中 · 当前：${article.currentStep?.label ?: "—"}"
-    ArticleStatus.RETURNED -> "已退回 · 退回至${article.returnedAt?.label ?: "—"}（${article.returnedBy ?: "—"}）"
-    ArticleStatus.SIGNED -> "已签发 · 三审齐全"
-    ArticleStatus.PUBLISHED -> "已发布归档"
+private fun subtitleOf(article: Article): String {
+    val status = when (article.status) {
+        ArticleStatus.DRAFT -> "草稿 · 未送审"
+        ArticleStatus.IN_REVIEW -> "审核中 · 当前：${article.currentStep?.label ?: "—"}"
+        ArticleStatus.RETURNED -> "已退回 · 退回至${article.returnedAt?.label ?: "—"}（${article.returnedBy ?: "—"}）"
+        ArticleStatus.SIGNED -> "已签发 · 三审齐全"
+        ArticleStatus.PUBLISHED -> "已发布归档"
+    }
+    return article.latestVersionNo?.let { "第 $it 版 · $status" } ?: status
 }
 
 // ------------------------------------------------------------------ 页签一：批注与意见
