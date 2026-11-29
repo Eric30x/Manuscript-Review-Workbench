@@ -181,9 +181,11 @@ data class Article(
     val updatedAt: Long = 0L,
     val serverChecked: Boolean = false,
     val reviewedReturnNote: String? = null,
-    val allowedActions: Set<String> = emptySet()
+    val allowedActions: Set<String> = emptySet(),
+    val summaryVersionNo: Int? = null
 ) {
     val currentVersion: ArticleVersion? get() = versions.maxByOrNull { it.no }
+    val latestVersionNo: Int? get() = currentVersion?.no ?: summaryVersionNo
     val pendingCount: Int get() = comments.count { it.status == CommentStatus.OPEN }
     val confirmCount: Int get() = findings.count { it.needsConfirm && !it.ignored && !it.resolved }
     val signedLine: String?
