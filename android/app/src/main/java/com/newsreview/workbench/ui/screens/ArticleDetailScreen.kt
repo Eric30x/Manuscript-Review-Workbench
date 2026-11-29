@@ -213,7 +213,7 @@ fun ArticleDetailScreen(
     historical?.let { (comment, original) ->
         AlertDialog(
             onDismissRequest = { historical = null },
-            title = { Text("第 ${comment.sourceVersion} 版 · 第 ${(comment.paragraphIndex ?: 0) + 1} 段") },
+            title = { Text("${article.revisionLabel(comment.sourceVersion) ?: "历史版本"} · 第 ${(comment.paragraphIndex ?: 0) + 1} 段") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(original)
@@ -282,6 +282,8 @@ fun ArticleDetailScreen(
 }
 
 private fun subtitleOf(article: Article): String {
+    // 草稿态的版号文案（待送审草稿 / 上次送审第 N 版）已经说明状态，不再叠加「草稿 · 未送审」。
+    if (article.isCurrentDraft) return article.versionLabel
     val status = when (article.status) {
         ArticleStatus.DRAFT -> "草稿 · 未送审"
         ArticleStatus.IN_REVIEW -> "审核中 · 当前：${article.currentStep?.label ?: "—"}"
@@ -289,7 +291,7 @@ private fun subtitleOf(article: Article): String {
         ArticleStatus.SIGNED -> "已签发 · 三审齐全"
         ArticleStatus.PUBLISHED -> "已发布归档"
     }
-    return article.latestVersionNo?.let { "第 $it 版 · $status" } ?: status
+    return "${article.versionLabel} · $status"
 }
 
 // ------------------------------------------------------------------ 页签一：批注与意见
@@ -352,6 +354,7 @@ private fun CommentsTab(
                 comment = comment,
                 canToggle = canToggle,
                 onToggle = { onToggleComment(comment) },
+                versionLabel = article.revisionLabel(comment.sourceVersion),
                 onJump = if (comment.paragraphIndex == null) null else { { onJump(comment) } }
             )
         }
@@ -386,7 +389,7 @@ private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpe
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "正文 ${article.paragraphs.size} 段 · 第 ${article.versions.size} 版 · " +
+                    "正文 ${article.paragraphs.size} 段 · ${article.versionLabel} · " +
                         "${article.channel?.label ?: "未选渠道"} · 更新于 ${relativeTime(article.updatedAt)}",
                     style = MaterialTheme.typography.labelMedium,
                     color = AppColors.InkSoft

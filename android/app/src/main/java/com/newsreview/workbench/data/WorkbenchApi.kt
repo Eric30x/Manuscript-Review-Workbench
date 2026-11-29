@@ -31,7 +31,9 @@ class WorkbenchApi(private val baseUrl: String) {
             currentStep = it.text("current_step")?.let(ReviewStep::valueOf),
             channel = it.text("channel")?.let(Channel::valueOf),
             updatedAt = it.timestamp("updated_at"),
-            summaryVersionNo = it.optInt("latest_version").takeIf { number -> number > 0 }
+            summaryVersionNo = it.optIntOrNull("latest_version"),
+            draftOverride = it.optBooleanOrNull("is_current_draft"),
+            latestSubmittedNoOverride = it.optIntOrNull("latest_submitted_version_no")
         )
     }
 
@@ -164,7 +166,8 @@ class WorkbenchApi(private val baseUrl: String) {
             versions = versions.map {
                 val number = it.getInt("version")
                 ArticleVersion(number, it.timestamp("created_at"), "写稿人", it.getString("note"),
-                    if (number == latest) paragraphs else emptyList())
+                    if (number == latest) paragraphs else emptyList(),
+                    submittedNo = it.optInt("submitted_no", 0).takeIf { no -> no > 0 })
             },
             findings = data.getJSONArray("issues").objects().mapIndexedNotNull { index, item ->
                 val paragraph = item.paragraphIndex() ?: return@mapIndexedNotNull null
@@ -200,7 +203,9 @@ class WorkbenchApi(private val baseUrl: String) {
             reviewedReturnNote = data.optJSONObject("reviewed_return")?.text("note"),
             allowedActions = data.getJSONArray("allowed_actions").let { array ->
                 (0 until array.length()).map { array.getString(it) }.toSet()
-            }
+            },
+            draftOverride = data.optBooleanOrNull("is_current_draft"),
+            latestSubmittedNoOverride = data.optIntOrNull("latest_submitted_version_no")
         )
     }
 
@@ -210,4 +215,10 @@ class WorkbenchApi(private val baseUrl: String) {
         text(name)?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() } ?: 0L
     private fun JSONObject.paragraphIndex(): Int? = text("paragraph_id")
         ?.removePrefix("P")?.toIntOrNull()?.minus(1)
+
+    /** 只认后端真的给了值的字段：缺字段或显式 null 都返回 null，交给版本表推算。 */
+    private fun JSONObject.optIntOrNull(name: String): Int? = optInt(name, 0).takeIf { it > 0 }
+
+    private fun JSONObject.optBooleanOrNull(name: String): Boolean? =
+        if (has(name) && !isNull(name)) getBoolean(name) else null
 }

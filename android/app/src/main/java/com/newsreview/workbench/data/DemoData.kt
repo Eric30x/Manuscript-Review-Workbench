@@ -135,18 +135,18 @@ object DemoData {
             "周宁在交流中表示「明年将启动试点，先在三个院系推行」。"
         )
         val comments = listOf(
-            comment("c-1", l2, Role.REVIEW_L2, null, "校园开放日报名情况", "核实到场人数：标题写“报名情况”，正文写“200 人到场”，推送写“200 人到场”，口径不统一。", CommentStatus.OPEN, hoursAgo = 20),
-            comment("c-2", l2, Role.REVIEW_L2, null, "校园开放日报名情况", "标题表述再精简，尽量压到 20 字以内。", CommentStatus.OPEN, hoursAgo = 20),
-            comment("c-3", l2, Role.REVIEW_L2, 1, "在大学生志愿者带领下", "补充清晰的活动日期与时段，读者需要知道是哪一天哪一段。", CommentStatus.OPEN, hoursAgo = 20),
-            comment("c-4", l2, Role.REVIEW_L2, 3, "校团委副书记 周宁", "确认嘉宾职务，以活动方确认的信息为准。", CommentStatus.OPEN, hoursAgo = 20),
-            comment("c-5", l2, Role.REVIEW_L2, 5, "200 人到场", "统一报名人数口径，写明是报名还是签到。", CommentStatus.OPEN, hoursAgo = 20),
-            comment("c-6", l2, Role.REVIEW_L2, 7, "明年将启动试点", "核对采访引语，原话里有限定条件，别漏。", CommentStatus.OPEN, hoursAgo = 20),
-            comment("c-7", l2, Role.REVIEW_L2, 6, "据内部通知", "“内部通知”不宜出现在对外发布的稿件里，改为可公开表述。", CommentStatus.OPEN, hoursAgo = 20),
-            comment("c-8", l2, Role.REVIEW_L2, null, "全篇", "标题、正文、推送文案三处口径需统一。", CommentStatus.OPEN, hoursAgo = 20),
-            comment("c-9", l2, Role.REVIEW_L2, 4, "有了更直观的认识", "“更直观的认识”偏主观，改为可核查的表述。", CommentStatus.OPEN, hoursAgo = 20),
-            comment("c-10", l1, Role.REVIEW_L1, 0, "创客中心", "场所名称统一为“创客中心”，与通知一致。", CommentStatus.DONE, hoursAgo = 30),
-            comment("c-11", l1, Role.REVIEW_L1, null, "校园开放日报名情况", "标题去掉口语化表达。", CommentStatus.DONE, hoursAgo = 30),
-            comment("c-12", l1, Role.REVIEW_L1, 2, "电力电子技术", "补上专业方向表述。", CommentStatus.DONE, hoursAgo = 30)
+            comment("c-1", l2, Role.REVIEW_L2, null, "校园开放日报名情况", "核实到场人数：标题写“报名情况”，正文写“200 人到场”，推送写“200 人到场”，口径不统一。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-2", l2, Role.REVIEW_L2, null, "校园开放日报名情况", "标题表述再精简，尽量压到 20 字以内。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-3", l2, Role.REVIEW_L2, 1, "在大学生志愿者带领下", "补充清晰的活动日期与时段，读者需要知道是哪一天哪一段。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-4", l2, Role.REVIEW_L2, 3, "校团委副书记 周宁", "确认嘉宾职务，以活动方确认的信息为准。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-5", l2, Role.REVIEW_L2, 5, "200 人到场", "统一报名人数口径，写明是报名还是签到。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-6", l2, Role.REVIEW_L2, 7, "明年将启动试点", "核对采访引语，原话里有限定条件，别漏。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-7", l2, Role.REVIEW_L2, 6, "据内部通知", "“内部通知”不宜出现在对外发布的稿件里，改为可公开表述。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-8", l2, Role.REVIEW_L2, null, "全篇", "标题、正文、推送文案三处口径需统一。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-9", l2, Role.REVIEW_L2, 4, "有了更直观的认识", "“更直观的认识”偏主观，改为可核查的表述。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-10", l1, Role.REVIEW_L1, 0, "创客中心", "场所名称统一为“创客中心”，与通知一致。", CommentStatus.DONE, hoursAgo = 30, sourceVersion = 1),
+            comment("c-11", l1, Role.REVIEW_L1, null, "校园开放日报名情况", "标题去掉口语化表达。", CommentStatus.DONE, hoursAgo = 30, sourceVersion = 1),
+            comment("c-12", l1, Role.REVIEW_L1, 2, "电力电子技术", "补上专业方向表述。", CommentStatus.DONE, hoursAgo = 30, sourceVersion = 1)
         )
         val timeline = listOf(
             TimelineEntry(hoursAgo(32), writer, Role.WRITER, ActorAction.SUBMIT, ReviewStep.FIRST, "首次送审"),
@@ -172,7 +172,8 @@ object DemoData {
                     createdAt = hoursAgo(32),
                     author = writer,
                     note = "首次提交，由 Word 导入",
-                    paragraphs = paragraphs
+                    paragraphs = paragraphs,
+                    submittedNo = 1
                 )
             ),
             comments = comments,
@@ -203,7 +204,7 @@ object DemoData {
             status = ArticleStatus.IN_REVIEW,
             channel = Channel.COLLEGE_WECHAT,
             currentStep = ReviewStep.FIRST,
-            versions = listOf(ArticleVersion(1, hoursAgo(6), writer, "首次提交", listOf())),
+            versions = listOf(ArticleVersion(1, hoursAgo(6), writer, "首次提交", listOf(), submittedNo = 1)),
             timeline = listOf(
                 TimelineEntry(hoursAgo(6), writer, Role.WRITER, ActorAction.SUBMIT, ReviewStep.FIRST, "首次送审")
             ),
@@ -224,7 +225,7 @@ object DemoData {
             status = ArticleStatus.DRAFT,
             channel = null,
             currentStep = null,
-            versions = listOf(ArticleVersion(1, hoursAgo(26), writer, "草稿", listOf())),
+            versions = listOf(ArticleVersion(1, hoursAgo(26), writer, "草稿", listOf(), submittedNo = null)),
             timeline = emptyList(),
             updatedAt = hoursAgo(26)
         )
@@ -250,8 +251,8 @@ object DemoData {
             currentStep = null,
             passedSteps = setOf(ReviewStep.FIRST, ReviewStep.SECOND, ReviewStep.FINAL),
             versions = listOf(
-                ArticleVersion(1, hoursAgo(72), writer, "首次提交", listOf()),
-                ArticleVersion(2, hoursAgo(48), writer, "按二审意见修改后重提", listOf())
+                ArticleVersion(1, hoursAgo(72), writer, "首次提交", listOf(), submittedNo = 1),
+                ArticleVersion(2, hoursAgo(48), writer, "按二审意见修改后重提", listOf(), submittedNo = 2)
             ),
             timeline = listOf(
                 TimelineEntry(hoursAgo(72), writer, Role.WRITER, ActorAction.SUBMIT, ReviewStep.FIRST, "首次送审"),
@@ -274,7 +275,8 @@ object DemoData {
         anchor: String?,
         text: String,
         status: CommentStatus,
-        hoursAgo: Long
+        hoursAgo: Long,
+        sourceVersion: Int? = null
     ) = ReviewComment(
         id = id,
         author = author,
@@ -283,7 +285,8 @@ object DemoData {
         anchorText = anchor,
         text = text,
         createdAt = now() - hoursAgo * 3600_000L,
-        status = status
+        status = status,
+        sourceVersion = sourceVersion
     )
 
     private fun hoursAgo(hours: Long): Long = now() - hours * 3600_000L
