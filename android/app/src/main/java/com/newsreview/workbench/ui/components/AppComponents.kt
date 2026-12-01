@@ -406,7 +406,7 @@ fun TimelineRow(entry: TimelineEntry, isLast: Boolean, modifier: Modifier = Modi
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                "${entry.actor} · ${entry.role.label}",
+                timelineActorLabel(entry),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppColors.Ink,
                 fontWeight = FontWeight.SemiBold
@@ -433,6 +433,23 @@ private fun dotColor(entry: TimelineEntry): Color = when (entry.action) {
     ActorAction.SIGN -> AppColors.Success
     ActorAction.PUBLISH -> AppColors.Success
     else -> AppColors.Primary
+}
+
+/**
+ * 流转记录里的"经办人"行。
+ *
+ * 演示/后端数据里的 actor 往往就是身份名本身（我们也不打算写真名），直接拼会变成
+ * 「写稿人 · 写稿人」「一审 · 编辑 · 一审 · 编辑初审」这种重复。
+ * 规则：两者互相包含时只保留更长的那一个（信息更多）；确实不同才拼成「经办人 · 身份」。
+ */
+private fun timelineActorLabel(entry: TimelineEntry): String {
+    val actor = entry.actor.trim()
+    val role = entry.role.label
+    return when {
+        actor.isEmpty() || actor == role -> role
+        role.contains(actor) || actor.contains(role) -> if (role.length >= actor.length) role else actor
+        else -> "$actor · $role"
+    }
 }
 
 @Composable
