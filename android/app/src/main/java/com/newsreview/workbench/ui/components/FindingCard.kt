@@ -27,11 +27,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.newsreview.workbench.domain.model.Evidence
 import com.newsreview.workbench.domain.model.Finding
 import com.newsreview.workbench.domain.model.FindingLevel
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppRadius
+import com.newsreview.workbench.ui.theme.AppSpacing
 
 /**
  * 一条 AI 批注。顺序固定为：级别 / 类型 → 标题 → 材料对照 → 说明 → 建议改法 → 动作。
@@ -110,22 +113,40 @@ fun FindingCard(
 /** 材料对照：上排是稿件原文，下面每一排是一条可核查的材料依据。 */
 @Composable
 private fun MaterialCompare(finding: Finding) {
+    MaterialCompareBox(
+        paragraphIndex = finding.paragraphIndex,
+        quote = finding.quote,
+        evidence = finding.evidence
+    )
+}
+
+/**
+ * 材料对照框本体。离线报告和服务端报告共用，
+ * 保证「稿件这么写 / 材料这么写」这组对照在两处长得一模一样。
+ */
+@Composable
+fun MaterialCompareBox(
+    paragraphIndex: Int,
+    quote: String,
+    evidence: List<Evidence>,
+    modifier: Modifier = Modifier
+) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(AppRadius.inner))
             .background(AppColors.NoteBg)
-            .border(1.dp, AppColors.Line, RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .border(1.dp, AppColors.Line, RoundedCornerShape(AppRadius.inner))
+            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)
     ) {
         Text(
-            "第 ${finding.paragraphIndex + 1} 段",
+            "第 ${paragraphIndex + 1} 段",
             style = MaterialTheme.typography.labelSmall,
             color = AppColors.InkFaint
         )
-        CompareLine("稿件", finding.quote, AppColors.Ink, AppColors.MarkRed)
-        finding.evidence.forEach { item ->
+        CompareLine("稿件", quote, AppColors.Ink, AppColors.MarkRed)
+        evidence.forEach { item ->
             CompareLine(
                 label = item.source ?: "材料",
                 value = item.quote ?: item.label,

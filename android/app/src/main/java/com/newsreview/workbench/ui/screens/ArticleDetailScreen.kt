@@ -1,5 +1,6 @@
 package com.newsreview.workbench.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -36,7 +38,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,6 +70,8 @@ import com.newsreview.workbench.ui.components.VersionRow
 import com.newsreview.workbench.ui.relativeTime
 import com.newsreview.workbench.ui.shareDocument
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppRadius
+import com.newsreview.workbench.ui.theme.AppSpacing
 
 /**
  * 稿件详情。三个页签对应审核人真正会做的三件事：处理意见、看原文、查流转。
@@ -186,6 +189,8 @@ fun ArticleDetailScreen(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             ) { Text("上传新版 Word") }
         }
+        // 操作条用一条 hairline 跟正文分开：规范里层次靠边框，不靠阴影。
+        HorizontalDivider(thickness = 1.dp, color = AppColors.Line)
         ActionBar(
             article = article,
             role = role,
@@ -418,20 +423,33 @@ private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpe
                 it.paragraphIndex == index && !it.ignored && !it.resolved
             }
             val paragraphComments = article.comments.filter { it.paragraphIndex == index }
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (index == target) AppColors.WarnBg else AppColors.CardBg,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    ParagraphBlock(index = index, text = text, findings = article.findings)
-                    if (paragraphFindings.isNotEmpty() || paragraphComments.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        InlineNotes(
-                            findings = paragraphFindings,
-                            comments = paragraphComments,
-                            onOpenAi = onOpenAi
-                        )
+            val hasNotes = paragraphFindings.isNotEmpty() || paragraphComments.isNotEmpty()
+            val locate = index == target
+            // 干净的段落不套卡片，靠留白和字重读起来更像一份公文；
+            // 有批注、或者刚被「定位原文」跳到的段落才加边框，让它从正文里跳出来。
+            if (!hasNotes && !locate) {
+                ParagraphBlock(index = index, text = text, findings = article.findings)
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(AppRadius.inner),
+                    color = if (locate) AppColors.WarnBg else AppColors.CardBg,
+                    border = BorderStroke(1.dp, if (locate) AppColors.Warn else AppColors.Line),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(AppSpacing.md)) {
+                        if (locate) {
+                            Tag("定位到的段落", AppColors.CardBg, AppColors.Warn)
+                            Spacer(Modifier.height(AppSpacing.sm))
+                        }
+                        ParagraphBlock(index = index, text = text, findings = article.findings)
+                        if (hasNotes) {
+                            Spacer(Modifier.height(AppSpacing.sm))
+                            InlineNotes(
+                                findings = paragraphFindings,
+                                comments = paragraphComments,
+                                onOpenAi = onOpenAi
+                            )
+                        }
                     }
                 }
             }
@@ -569,20 +587,20 @@ private fun ActionBar(
     val canSubmit = if (connected) article.allowedActions.any { it == "SUBMIT" || it == "RESUBMIT" }
         else role == Role.WRITER && article.status in listOf(ArticleStatus.DRAFT, ArticleStatus.RETURNED)
 
-    Surface(color = Color.White, shadowElevation = 8.dp) {
+    Surface(color = AppColors.CardBg) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md)
         ) {
             Text(
                 hintOf(article, role, canReview),
                 style = MaterialTheme.typography.labelMedium,
                 color = AppColors.InkSoft
             )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Spacer(Modifier.height(AppSpacing.sm))
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                 when {
                     !connected && role == Role.WRITER && article.status == ArticleStatus.IN_REVIEW -> {
                         OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {

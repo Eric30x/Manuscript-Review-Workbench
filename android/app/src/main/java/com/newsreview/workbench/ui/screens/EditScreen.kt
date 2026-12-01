@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +41,7 @@ import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.components.ChannelPickerDialog
 import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppSpacing
 
 /**
  * 写稿人编辑页。保存 = 生成一个新版本（留痕），并立即重跑一遍 AI 预检。
@@ -95,15 +96,14 @@ fun EditScreen(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = AppSpacing.lg)
         ) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(AppSpacing.xs))
             InfoBanner(
                 "当前 AI 批注 ${article.findings.size} 条，其中待核实 ${article.confirmCount} 条。" +
                     if (state.connected) "保存后可对新正文重新核验。" else "保存后将按新正文重检。"
             )
-            Spacer(Modifier.height(12.dp))
-
+            Spacer(Modifier.height(AppSpacing.md))
             SectionCard(title = "基本信息") {
                 OutlinedTextField(
                     value = title,
@@ -112,7 +112,7 @@ fun EditScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(AppSpacing.md))
                 if (!state.connected) OutlinedTextField(
                     value = pushText,
                     onValueChange = { pushText = it },
@@ -120,10 +120,9 @@ fun EditScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            Spacer(Modifier.height(12.dp))
-
+            Spacer(Modifier.height(AppSpacing.md))
             SectionCard(title = "正文") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
                     paragraphs.forEachIndexed { index, text ->
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,8 +164,7 @@ fun EditScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-
+            Spacer(Modifier.height(AppSpacing.md))
             SectionCard(title = "版本说明") {
                 OutlinedTextField(
                     value = note,
@@ -175,16 +173,18 @@ fun EditScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(AppSpacing.xl))
         }
 
-        Surface(color = Color.White, shadowElevation = 8.dp) {
+        // 底部操作条：一条 hairline 分开，不用阴影（规范：层次靠边框）。
+        HorizontalDivider(thickness = 1.dp, color = AppColors.Line)
+        Surface(color = AppColors.CardBg) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
             ) {
                 OutlinedButton(
                     onClick = { save(onBack) }, enabled = !state.busy,

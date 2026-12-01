@@ -39,8 +39,10 @@ import com.newsreview.workbench.ui.components.AgreementRow
 import com.newsreview.workbench.ui.components.EmptyHint
 import com.newsreview.workbench.ui.components.FindingCard
 import com.newsreview.workbench.ui.components.InfoBanner
+import com.newsreview.workbench.ui.components.MaterialCompareBox
 import com.newsreview.workbench.ui.components.SegmentedRow
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppSpacing
 
 /**
  * AI 预检报告。这里要讲清楚三件事：
@@ -270,40 +272,77 @@ private fun ServerReport(
         ScreenTopBar(title = article.checkLabel, subtitle = article.title, onBack = onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
         ) {
             item {
+                InfoBanner(
+                    "AI 预检不是一级审核：它不签字、不改状态，只是每一级都能调用的辅助证据层。" +
+                        "下面每一条都带材料依据，拿不准的会标成「待人工核实」。"
+                )
+            }
+            item {
                 SectionCard(title = "核验摘要") {
-                    Text(when {
-                        !article.serverChecked -> "尚未核验"
-                        article.findings.isEmpty() -> "未发现有材料可对照的人数疑点"
-                        else -> "${article.findings.size} 条疑点待人工核实"
-                    })
-                    article.reviewedReturnNote?.let { Text("本轮已对照上次退改意见：$it") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        when {
+                            !article.serverChecked -> Tag("尚未核验", AppColors.Line, AppColors.InkSoft)
+                            article.findings.isEmpty() -> Tag("未发现疑点", AppColors.SuccessBg, AppColors.Success)
+                            else -> Tag("${article.findings.size} 条疑点待核实", AppColors.WarnBg, AppColors.Warn)
+                        }
+                        Spacer(Modifier.width(AppSpacing.sm))
+                        Text(
+                            article.checkLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppColors.InkFaint
+                        )
+                    }
+                    article.reviewedReturnNote?.let { note ->
+                        Spacer(Modifier.height(AppSpacing.sm))
+                        Text(
+                            "本轮已对照上次退改意见：$note",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AppColors.InkSoft
+                        )
+                    }
                     if (article.status != ArticleStatus.SIGNED) {
-                        Button(onClick = onCheck, enabled = !busy) {
+                        Spacer(Modifier.height(AppSpacing.md))
+                        Button(onClick = onCheck, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                             Text(if (busy) "核验中…" else if (article.serverChecked) "重新核验" else "一键 AI 检查")
                         }
                     }
                 }
             }
             items(article.findings, key = { it.id }) { finding ->
-                SectionCard(title = finding.title) {
-                    Text("第 ${finding.paragraphIndex + 1} 段 · ${finding.quote}")
-                    Spacer(Modifier.height(6.dp))
-                    Text(finding.detail)
-                    var expanded by remember { mutableStateOf(false) }
-                    TextButton(onClick = { expanded = !expanded }) {
-                        Text(if (expanded) "收起材料依据" else "展开材料依据（${finding.evidence.size}）")
+                SectionCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Tag("第 ${finding.paragraphIndex + 1} 段", AppColors.Line, AppColors.InkSoft)
+                        Spacer(Modifier.width(AppSpacing.sm))
+                        Tag("待人工核实", AppColors.WarnBg, AppColors.Warn)
                     }
-                    if (expanded) {
-                        finding.evidence.forEach { evidence ->
-                            Text(evidence.source.orEmpty(), fontWeight = FontWeight.SemiBold)
-                            Text(evidence.quote.orEmpty())
-                        }
+                    Spacer(Modifier.height(AppSpacing.sm))
+                    Text(
+                        finding.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = AppColors.Ink,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(AppSpacing.sm))
+                    MaterialCompareBox(
+                        paragraphIndex = finding.paragraphIndex,
+                        quote = finding.quote,
+                        evidence = finding.evidence
+                    )
+                    Spacer(Modifier.height(AppSpacing.sm))
+                    Text(finding.detail, style = MaterialTheme.typography.bodySmall, color = AppColors.Ink)
+                    if (finding.suggestions.isNotEmpty()) {
+                        Spacer(Modifier.height(AppSpacing.xs))
+                        Text(
+                            "建议改法：${finding.suggestions.joinToString("；")}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AppColors.Primary
+                        )
                     }
-                    finding.suggestions.forEach { Text("修改建议：$it") }
+                    Spacer(Modifier.height(AppSpacing.xs))
                     TextButton(onClick = { onJump(finding.paragraphIndex) }) { Text("跳到原句") }
                 }
             }

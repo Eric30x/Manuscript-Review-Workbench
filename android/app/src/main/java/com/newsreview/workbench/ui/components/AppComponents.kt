@@ -3,7 +3,6 @@ package com.newsreview.workbench.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +49,8 @@ import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.formatTime
 import com.newsreview.workbench.ui.relativeTime
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppRadius
+import com.newsreview.workbench.ui.theme.AppSpacing
 
 /** 分段选择器（"批注与意见 / 稿件原文 / 流转记录"）。 */
 @Composable
@@ -68,28 +69,29 @@ fun SegmentedRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(contentPadding)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(AppRadius.inner))
             .background(AppColors.Line)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+            .padding(AppRadius.bar),
+        horizontalArrangement = Arrangement.spacedBy(AppRadius.bar)
     ) {
         options.forEachIndexed { index, label ->
             val active = index == selected
+            // 按压反馈交给 Surface，别自己 clip + clickable，否则水波纹被裁掉、圆角也对不上。
+            // 高度给到 labelLarge 行高 + 上下 md，保证每个分段都是 44dp 以上的可点区。
             Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onSelect(index) },
-                color = if (active) Color.White else Color.Transparent
+                onClick = { onSelect(index) },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(AppRadius.chip),
+                color = if (active) AppColors.CardBg else Color.Transparent
             ) {
                 Text(
                     text = label,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = AppSpacing.md),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (active) AppColors.Ink else AppColors.InkSoft,
+                    color = if (active) AppColors.Primary else AppColors.InkSoft,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                 )
             }
