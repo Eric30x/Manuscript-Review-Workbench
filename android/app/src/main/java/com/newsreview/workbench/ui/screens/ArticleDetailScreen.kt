@@ -1,5 +1,12 @@
 package com.newsreview.workbench.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +60,7 @@ import com.newsreview.workbench.domain.model.Role
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.components.AnchoredNoteDialog
 import com.newsreview.workbench.ui.components.ChannelPickerDialog
 import com.newsreview.workbench.ui.components.WordUploadDialog
@@ -154,7 +162,24 @@ fun ArticleDetailScreen(
         )
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            when (tab) {
+            // 标签切换：往哪边翻，就朝哪边推一下，方向能看出来，而不是硬切一下。
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (
+                        fadeIn(tween(AppMotion.fast)) +
+                            slideInHorizontally(
+                                tween(AppMotion.medium, easing = AppMotion.emphasized)
+                            ) { it / AppMotion.slideFraction * dir }
+                        ) togetherWith (
+                        fadeOut(tween(AppMotion.instant)) +
+                            slideOutHorizontally(tween(AppMotion.fast)) { -it / AppMotion.slideFraction * dir }
+                        )
+                },
+                label = "detailTab"
+            ) { current ->
+                when (current) {
                 0 -> CommentsTab(
                     article = article,
                     report = report,
@@ -180,6 +205,7 @@ fun ArticleDetailScreen(
                 )
 
                 else -> TimelineTab(article = article)
+                }
             }
         }
 

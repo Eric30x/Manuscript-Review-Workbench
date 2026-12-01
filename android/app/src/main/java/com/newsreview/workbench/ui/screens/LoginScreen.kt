@@ -1,8 +1,14 @@
 package com.newsreview.workbench.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,9 +35,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
 import com.newsreview.workbench.domain.model.Role
@@ -39,6 +50,7 @@ import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.components.SegmentedRow
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
 
@@ -75,10 +87,21 @@ fun LoginScreen(
     val roles = if (connected) Role.entries.filter { it != Role.PUBLISHER && it != Role.ADMIN }
     else Role.entries
 
+    // 首帧之后再让身份卡进场，否则动画和首帧一起渲染，看起来就是"它本来就在那儿"。
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.PageBg)
+            // 品牌区渐变：全站唯一一处。顶部一层淡蓝洗下来，到表单区已经淡回页面底色。
+            .background(
+                Brush.verticalGradient(
+                    0f to AppColors.HeroWash,
+                    0.38f to AppColors.PageBg,
+                    1f to AppColors.PageBg
+                )
+            )
             .verticalScroll(rememberScrollState())
             .systemBarsPadding()
             .imePadding()
@@ -87,9 +110,13 @@ fun LoginScreen(
         Spacer(Modifier.height(AppSpacing.huge))
         Text(
             "审稿工作台",
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontSize = 34.sp,
+                lineHeight = 41.sp,
+                letterSpacing = (-0.4).sp
+            ),
             color = AppColors.Ink,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(AppSpacing.xs))
         Text(
@@ -157,8 +184,20 @@ fun LoginScreen(
             )
         }
         Spacer(Modifier.height(AppSpacing.sm))
-        roles.forEach { role ->
-            RoleCard(role = role, enabled = !state.busy, onClick = { enter(role) })
+        roles.forEachIndexed { index, role ->
+            AnimatedVisibility(
+                visible = shown,
+                enter = fadeIn(tween(AppMotion.medium, delayMillis = index * AppMotion.stagger)) +
+                    slideInVertically(
+                        animationSpec = tween(
+                            AppMotion.medium,
+                            delayMillis = index * AppMotion.stagger,
+                            easing = AppMotion.emphasized
+                        )
+                    ) { it / 3 }
+            ) {
+                RoleCard(role = role, enabled = !state.busy, onClick = { enter(role) })
+            }
         }
 
         Spacer(Modifier.height(AppSpacing.xl))
@@ -175,12 +214,26 @@ fun LoginScreen(
 /** 身份卡片：左侧身份与职责，右侧一个明确的「进入」。 */
 @Composable
 private fun RoleCard(role: Role, enabled: Boolean, onClick: () -> Unit) {
+    // 按下时整张卡缩到 0.97，松手弹回。这是全站"可点"的统一反馈。
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) AppMotion.pressScale else 1f,
+        animationSpec = tween(AppMotion.instant),
+        label = "rolePress"
+    )
     Surface(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interaction,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 5.dp)
-            .clip(RoundedCornerShape(AppRadius.inner))
-            .clickable(enabled = enabled, onClick = onClick),
+            .alpha(if (enabled) 1f else 0.55f)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
         shape = RoundedCornerShape(AppRadius.inner),
         color = AppColors.CardBg,
         border = BorderStroke(1.dp, AppColors.Line)

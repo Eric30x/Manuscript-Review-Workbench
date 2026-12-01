@@ -1,5 +1,16 @@
 package com.newsreview.workbench.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +26,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -32,6 +45,46 @@ import com.newsreview.workbench.ui.screens.LoginScreen
 import com.newsreview.workbench.ui.screens.MaterialsScreen
 import com.newsreview.workbench.ui.screens.MissingArticleScreen
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppMotion
+
+/*
+ * 两种页面切换，全站只用这两种：
+ *  shell —— 平级切换（登录 ↔ 首页、切换身份）。淡入 + 轻微放大，看不出方向。
+ *  push  —— 有从属关系（首页 → 详情 → 编辑）。新页从右边滑进来，返回时原路滑回去，
+ *          这样"我从哪来、退到哪去"一眼能看出来。
+ */
+private val shellEnter: EnterTransition =
+    fadeIn(tween(AppMotion.medium)) + scaleIn(tween(AppMotion.medium), initialScale = 0.97f)
+private val shellExit: ExitTransition = fadeOut(tween(AppMotion.instant))
+private val pushEnter: EnterTransition =
+    slideInHorizontally(tween(AppMotion.medium, easing = AppMotion.emphasized)) { it / AppMotion.slideFraction } +
+        fadeIn(tween(AppMotion.fast))
+private val pushExit: ExitTransition =
+    slideOutHorizontally(tween(AppMotion.medium, easing = AppMotion.emphasized)) { -it / (AppMotion.slideFraction * 2) } +
+        fadeOut(tween(AppMotion.instant))
+private val popEnter: EnterTransition =
+    slideInHorizontally(tween(AppMotion.medium, easing = AppMotion.emphasized)) { -it / (AppMotion.slideFraction * 2) } +
+        fadeIn(tween(AppMotion.fast))
+private val popExit: ExitTransition =
+    slideOutHorizontally(tween(AppMotion.medium, easing = AppMotion.emphasized)) { it / AppMotion.slideFraction } +
+        fadeOut(tween(AppMotion.instant))
+
+/** 详情类页面统一走 push 动效，别在每个 composable 里重复写一遍。 */
+private fun NavGraphBuilder.detailScreen(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit
+) {
+    composable(
+        route = route,
+        arguments = arguments,
+        enterTransition = { pushEnter },
+        exitTransition = { pushExit },
+        popEnterTransition = { popEnter },
+        popExitTransition = { popExit },
+        content = { entry -> content(entry) }
+    )
+}
 
 /** 路由表。稿件相关页面都用稿件 id 做参数，返回时不丢上下文。 */
 object Routes {
@@ -81,7 +134,13 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                 startDestination = Routes.LOGIN,
                 modifier = Modifier.padding(innerPadding)
             ) {
-                composable(Routes.LOGIN) {
+                composable(
+                    route = Routes.LOGIN,
+                    enterTransition = { shellEnter },
+                    exitTransition = { shellExit },
+                    popEnterTransition = { shellEnter },
+                    popExitTransition = { shellExit }
+                ) {
                     fun enterHome() {
                         navController.navigate(Routes.HOME) {
                             popUpTo(Routes.LOGIN) { inclusive = true }
@@ -99,7 +158,13 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     )
                 }
 
-                composable(Routes.HOME) {
+                composable(
+                    route = Routes.HOME,
+                    enterTransition = { shellEnter },
+                    exitTransition = { shellExit },
+                    popEnterTransition = { shellEnter },
+                    popExitTransition = { shellExit }
+                ) {
                     HomeScreen(
                         vm = vm,
                         onOpenArticle = { id -> vm.openArticle(id) { navController.navigate(Routes.article(id)) } },
@@ -119,15 +184,15 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     )
                 }
 
-                composable(Routes.LIBRARY) { entry ->
+                detailScreen(Routes.LIBRARY) { entry ->
                     LibraryScreen(vm = vm, onBack = { navController.popScreen(entry) })
                 }
 
-                composable(Routes.MATERIALS) { entry ->
+                detailScreen(Routes.MATERIALS) { entry ->
                     MaterialsScreen(vm = vm, onBack = { navController.popScreen(entry) })
                 }
 
-                composable(
+                detailScreen(
                     route = Routes.ARTICLE,
                     arguments = listOf(
                         navArgument(Routes.ARG_ARTICLE_ID) { type = NavType.StringType },
@@ -152,7 +217,7 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     }
                 }
 
-                composable(
+                detailScreen(
                     route = Routes.AI,
                     arguments = listOf(navArgument(Routes.ARG_ARTICLE_ID) { type = NavType.StringType })
                 ) { entry ->
@@ -169,7 +234,7 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     )
                 }
 
-                composable(
+                detailScreen(
                     route = Routes.EDIT,
                     arguments = listOf(navArgument(Routes.ARG_ARTICLE_ID) { type = NavType.StringType })
                 ) { entry ->
@@ -186,7 +251,15 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     )
                 }
             }
-            if (state.busy) LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth())
+            // 加载条用进出场动画，而不是硬切 —— 硬切会让人以为页面闪了一下。
+            AnimatedVisibility(
+                visible = state.busy,
+                modifier = Modifier.align(Alignment.TopCenter),
+                enter = fadeIn(tween(AppMotion.fast)) + expandVertically(tween(AppMotion.fast)),
+                exit = fadeOut(tween(AppMotion.medium)) + shrinkVertically(tween(AppMotion.medium))
+            ) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
         }
     }
 }

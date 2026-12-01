@@ -2,8 +2,20 @@ package com.newsreview.workbench.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +74,7 @@ import com.newsreview.workbench.ui.components.SubmitDocumentDialog
 import com.newsreview.workbench.ui.components.WordUploadDialog
 import com.newsreview.workbench.ui.relativeTime
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
 import kotlinx.coroutines.launch
@@ -103,6 +118,9 @@ fun HomeScreen(
     var showSubmit by remember { mutableStateOf(false) }
     var upload by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(0) }
+    // 首页卡片错峰入场：进页面时依次浮上来，只播一次（滚动回来不重播）。
+    var cardsShown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { cardsShown = true }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
@@ -161,6 +179,8 @@ fun HomeScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
                         ActionCard(
+                            visible = cardsShown,
+                            delayMillis = 0,
                             icon = Icons.Filled.Add,
                             title = "新建稿件",
                             hint = "从空白开始写",
@@ -169,6 +189,8 @@ fun HomeScreen(
                             onClick = onNewArticle
                         )
                         ActionCard(
+                            visible = cardsShown,
+                            delayMillis = AppMotion.stagger,
                             icon = Icons.AutoMirrored.Filled.Send,
                             title = "提交稿件",
                             hint = "选草稿或导入 Word",
@@ -179,6 +201,8 @@ fun HomeScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
                         ActionCard(
+                            visible = cardsShown,
+                            delayMillis = AppMotion.stagger * 2,
                             icon = Icons.AutoMirrored.Filled.ListIcon,
                             title = "我的稿件",
                             hint = "状态和退改意见",
@@ -191,6 +215,8 @@ fun HomeScreen(
                             }
                         )
                         ActionCard(
+                            visible = cardsShown,
+                            delayMillis = AppMotion.stagger * 3,
                             icon = Icons.Filled.CheckCircle,
                             title = todoTitle,
                             hint = todoHint,
@@ -219,7 +245,11 @@ fun HomeScreen(
             // 2：「我的稿件」卡片滚动到这里
             item {
                 SectionCard(title = "最近稿件") {
-                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        // 切换筛选时列表高度变化做动画，而不是"啪"一下跳成别的长度。
+                        modifier = Modifier.animateContentSize()
+                    ) {
                         SegmentedRow(
                             options = FILTER_LABELS,
                             selected = filter,
@@ -298,7 +328,12 @@ fun HomeScreen(
     }
 }
 
-/** 首页主卡片：图标方块 + 标题 + 一句说明 + 右上角可选计数。按压反馈交给 Surface，别自己 clip + clickable。 */
+/**
+ * 首页主卡片：图标方块 + 标题 + 一句说明 + 右上角可选计数。
+ * 按压反馈交给 Surface（别自己 clip + clickable），缩放动画自己加一层：
+ * 按下去卡片轻微缩到 0.97，松手弹回 —— 这是"点到了"的最直接反馈。
+ * visible / delayMillis 用来做进页面的错峰入场。
+ */
 @Composable
 private fun ActionCard(
     icon: ImageVector,
@@ -308,48 +343,90 @@ private fun ActionCard(
     enabled: Boolean = true,
     badge: Int = 0,
     badgeDanger: Boolean = false,
+    visible: Boolean = true,
+    delayMillis: Int = 0,
     onClick: () -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.height(112.dp).alpha(if (enabled) 1f else 0.55f),
-        shape = RoundedCornerShape(AppRadius.card),
-        color = AppColors.CardBg,
-        border = BorderStroke(1.dp, AppColors.Line)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) AppMotion.pressScale else 1f,
+        animationSpec = tween(AppMotion.instant),
+        label = "cardPress"
+    )
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(tween(AppMotion.medium, delayMillis = delayMillis)) +
+            slideInVertically(
+                animationSpec = tween(AppMotion.medium, delayMillis = delayMillis, easing = AppMotion.emphasized)
+            ) { it / 3 }
     ) {
-        Column(modifier = Modifier.padding(AppSpacing.lg)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .background(AppColors.PrimaryContainer, RoundedCornerShape(AppRadius.chip)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = null, tint = AppColors.Primary, modifier = Modifier.size(18.dp))
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            interactionSource = interaction,
+            modifier = Modifier
+                .height(112.dp)
+                .alpha(if (enabled) 1f else 0.55f)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+            shape = RoundedCornerShape(AppRadius.card),
+            color = AppColors.CardBg,
+            border = BorderStroke(1.dp, AppColors.Line)
+        ) {
+            Column(modifier = Modifier.padding(AppSpacing.lg)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(AppColors.PrimaryContainer, RoundedCornerShape(AppRadius.chip)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = AppColors.Primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    // 计数变化时数字翻一下，而不是硬跳。
+                    AnimatedContent(
+                        targetState = badge,
+                        transitionSpec = {
+                            (fadeIn(tween(AppMotion.fast)) + slideInVertically { -it / 2 }) togetherWith
+                                (fadeOut(tween(AppMotion.instant)) + slideOutVertically { it / 2 })
+                        },
+                        label = "cardBadge"
+                    ) { count ->
+                        if (count > 0) {
+                            if (badgeDanger) Tag(count.toString(), AppColors.DangerBg, AppColors.Danger)
+                            else Tag(count.toString(), AppColors.PrimaryContainer, AppColors.Primary)
+                        } else {
+                            Spacer(Modifier.width(AppSpacing.xs))
+                        }
+                    }
                 }
-                Spacer(Modifier.weight(1f))
-                if (badge > 0) {
-                    if (badgeDanger) Tag(badge.toString(), AppColors.DangerBg, AppColors.Danger)
-                    else Tag(badge.toString(), AppColors.PrimaryContainer, AppColors.Primary)
-                }
+                Spacer(Modifier.height(AppSpacing.md))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = AppColors.Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(AppSpacing.xxs))
+                Text(
+                    hint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AppColors.InkFaint,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Spacer(Modifier.height(AppSpacing.md))
-            Text(
-                title,
-                style = MaterialTheme.typography.titleSmall,
-                color = AppColors.Ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(AppSpacing.xxs))
-            Text(
-                hint,
-                style = MaterialTheme.typography.labelSmall,
-                color = AppColors.InkFaint,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }

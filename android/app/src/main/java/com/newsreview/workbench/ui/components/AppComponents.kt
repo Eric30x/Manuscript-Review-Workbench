@@ -1,5 +1,7 @@
 package com.newsreview.workbench.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +55,7 @@ import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.formatTime
 import com.newsreview.workbench.ui.relativeTime
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
 
@@ -79,13 +83,23 @@ fun SegmentedRow(
     ) {
         options.forEachIndexed { index, label ->
             val active = index == selected
+            val container by animateColorAsState(
+                targetValue = if (active) AppColors.CardBg else Color.Transparent,
+                animationSpec = tween(AppMotion.fast),
+                label = "segmentContainer"
+            )
+            val labelColor by animateColorAsState(
+                targetValue = if (active) AppColors.Primary else AppColors.InkSoft,
+                animationSpec = tween(AppMotion.fast),
+                label = "segmentLabel"
+            )
             // 按压反馈交给 Surface，别自己 clip + clickable，否则水波纹被裁掉、圆角也对不上。
             // 高度给到 labelLarge 行高 + 上下 md，保证每个分段都是 44dp 以上的可点区。
             Surface(
                 onClick = { onSelect(index) },
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(AppRadius.chip),
-                color = if (active) AppColors.CardBg else Color.Transparent
+                color = container
             ) {
                 Text(
                     text = label,
@@ -94,7 +108,7 @@ fun SegmentedRow(
                         .padding(vertical = AppSpacing.md),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (active) AppColors.Primary else AppColors.InkSoft,
+                    color = labelColor,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                 )
             }
@@ -123,11 +137,26 @@ fun FilterChips(
     ) {
         options.forEachIndexed { index, label ->
             val active = index == selected
+            val container by animateColorAsState(
+                targetValue = if (active) AppColors.Primary else AppColors.CardBg,
+                animationSpec = tween(AppMotion.fast),
+                label = "chipContainer"
+            )
+            val outline by animateColorAsState(
+                targetValue = if (active) AppColors.Primary else AppColors.Line,
+                animationSpec = tween(AppMotion.fast),
+                label = "chipOutline"
+            )
+            val labelColor by animateColorAsState(
+                targetValue = if (active) Color.White else AppColors.InkSoft,
+                animationSpec = tween(AppMotion.fast),
+                label = "chipLabel"
+            )
             Surface(
                 onClick = { onSelect(index) },
                 shape = RoundedCornerShape(999.dp),
-                color = if (active) AppColors.Primary else AppColors.CardBg,
-                border = BorderStroke(1.dp, if (active) AppColors.Primary else AppColors.Line)
+                color = container,
+                border = BorderStroke(1.dp, outline)
             ) {
                 Row(
                     modifier = Modifier
@@ -138,7 +167,7 @@ fun FilterChips(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (active) Color.White else AppColors.InkSoft,
+                        color = labelColor,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                     )
                 }

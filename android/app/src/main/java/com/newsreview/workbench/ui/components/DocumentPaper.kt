@@ -1,5 +1,13 @@
 package com.newsreview.workbench.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.newsreview.workbench.domain.rule.WordLists
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
 
@@ -55,13 +65,14 @@ fun DocumentPaper(
     modifier: Modifier = Modifier
 ) {
     val titleStyle = TextStyle(
-        fontSize = 20.sp,
-        lineHeight = 28.sp,
+        fontSize = 22.sp,
+        lineHeight = 30.sp,
         fontWeight = FontWeight.SemiBold,
         color = AppColors.Ink,
         textAlign = TextAlign.Center
     )
-    val bodyStyle = TextStyle(fontSize = 15.sp, lineHeight = 26.sp, color = AppColors.Ink)
+    // 正文 17sp：Apple 的 body 字号（见 apple.md「Typography」），行高跟着放到 28。
+    val bodyStyle = TextStyle(fontSize = 17.sp, lineHeight = 28.sp, color = AppColors.Ink)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -110,17 +121,32 @@ fun DocumentPaper(
             HorizontalDivider(thickness = 1.dp, color = AppColors.Line)
             Spacer(Modifier.height(AppSpacing.sm))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val markColor by animateColorAsState(
+                    targetValue = if (markCount > 0) AppColors.Danger else AppColors.InkFaint,
+                    animationSpec = tween(AppMotion.fast),
+                    label = "markColor"
+                )
                 Text(
                     "字数 $charCount · 段落 $paragraphCount",
                     style = MaterialTheme.typography.labelSmall,
                     color = AppColors.InkFaint
                 )
                 Spacer(Modifier.weight(1f))
-                Text(
-                    if (markCount > 0) "词表命中 $markCount 处" else "未命中词表",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (markCount > 0) AppColors.Danger else AppColors.InkFaint
-                )
+                // 命中数每敲几个字就会变，让它翻一下、颜色渐变，而不是硬跳。
+                AnimatedContent(
+                    targetState = markCount,
+                    transitionSpec = {
+                        (fadeIn(tween(AppMotion.fast)) + slideInVertically { it / 2 }) togetherWith
+                            (fadeOut(tween(AppMotion.instant)) + slideOutVertically { -it / 2 })
+                    },
+                    label = "markCount"
+                ) { count ->
+                    Text(
+                        if (count > 0) "词表命中 $count 处" else "未命中词表",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = markColor
+                    )
+                }
             }
         }
     }
