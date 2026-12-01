@@ -57,7 +57,18 @@ object WordLists {
         WordRule("贵校", "本校", "校内稿件不宜自称“贵校”")
     )
 
-    val all: List<WordRule> = typo + banned + style
+    /**
+     * 匿名化提示：提交材料不得出现可识别本校 / 院系 / 实验室的表述。
+     * 这一类比敏感词更宽，命中只提示，由审核人决定是否改写。
+     */
+    val anonymize: List<WordRule> = listOf(
+        WordRule("学院", "改为“本校”或经确认可公开的单位全称", "点名具体院系存在匿名化风险，需人工确认"),
+        WordRule("实验室", "改为“校内教学科研场所”等通用表述", "实验室名称易指向具体单位，需人工确认"),
+        WordRule("实验中心", "改为通用表述", "同上，需人工确认"),
+        WordRule("创客中心", "改为通用表述", "同上，需人工确认")
+    )
+
+    val all: List<WordRule> = typo + banned + style + anonymize
 
     /** 词库总条数，界面与文档会引用这个数字。 */
     val size: Int get() = all.size

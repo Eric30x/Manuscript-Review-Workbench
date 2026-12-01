@@ -4,8 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,10 +14,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.automirrored.filled.List as ListIcon
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -27,11 +35,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,15 +55,34 @@ import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.StatusChip
 import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.components.EmptyHint
-import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.components.SegmentedRow
+import com.newsreview.workbench.ui.components.SubmitDocumentDialog
 import com.newsreview.workbench.ui.components.WordUploadDialog
 import com.newsreview.workbench.ui.relativeTime
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppRadius
+import com.newsreview.workbench.ui.theme.AppSpacing
+import kotlinx.coroutines.launch
 
 private const val DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
-/** 工作台首页：今天轮到我干什么、我是谁、最近有哪些稿子。 */
+/** 列表筛选：顺序与 FILTER_STATES 一一对应，0 号是「全部」。 */
+private val FILTER_LABELS = listOf("全部", "草稿", "审核中", "已退回", "已签发")
+private val FILTER_STATES = listOf(
+    null,
+    ArticleStatus.DRAFT,
+    ArticleStatus.IN_REVIEW,
+    ArticleStatus.RETURNED,
+    ArticleStatus.SIGNED
+)
+
+/** 「我的稿件」卡片点击后要滚到的位置：0 卡片区、1 演示入口、2 列表。 */
+private const val LIST_ITEM_INDEX = 2
+
+/**
+ * 工作台首页。所有人共用一套版式，不按角色换页面结构；
+ * 只有第四张卡片（待我修改 / 待我处理）的文案与计数随身份变化。
+ */
 @Composable
 fun HomeScreen(
     vm: WorkbenchViewModel,
@@ -70,10 +98,39 @@ fun HomeScreen(
         if (uri != null) vm.importDocx(uri) { id -> if (id != null) onOpenArticle(id) }
     }
     val role = state.role
+    val isWriter = role == Role.WRITER
     var showFlow by remember { mutableStateOf(false) }
+    var showSubmit by remember { mutableStateOf(false) }
     var upload by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(0) }
-    val writerStates = listOf(ArticleStatus.DRAFT, ArticleStatus.IN_REVIEW, ArticleStatus.RETURNED, ArticleStatus.SIGNED)
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    // 「待我修改」是写稿人视角：退回给他的稿子；「待我处理」是审核人视角：轮到他这一级的稿子。
+    val todoList = if (isWriter) {
+        state.articles.filter { it.status == ArticleStatus.RETURNED }
+    } else {
+        state.pendingForMe
+    }
+    val todoTitle = if (isWriter) "待我修改" else "待我处理"
+    val todoHint = if (isWriter) "退回的稿件，改完重提" else "轮到我这一级的稿件"
+    val drafts = state.myArticles.filter { it.status == ArticleStatus.DRAFT }
+
+    fun startImport() {
+        // 连了服务端就走上传弹窗（稿件 + 参考材料）；离线演示就用系统文件选择器挑手机里的 Word。
+        if (state.connected) upload = true
+        else pickDocx.launch(arrayOf(DOCX_MIME, "application/octet-stream"))
+    }
+
+    fun openTodo() {
+        val first = todoList.firstOrNull()
+        if (first == null) vm.notify(if (isWriter) "没有需要你修改的稿件。" else "当前没有轮到你这一级的稿件。")
+        else onOpenArticle(first.id)
+    }
+
+    val filtered = state.myArticles.filter { article ->
+        filter == 0 || article.status == FILTER_STATES[filter]
+    }
 
     Column(
         modifier = Modifier
@@ -82,26 +139,97 @@ fun HomeScreen(
     ) {
         ScreenTopBar(
             title = "审稿工作台",
-            subtitle = "${state.userName}　·　${role?.label ?: "未登录"}",
+            subtitle = "当前身份 · ${role?.label ?: "未登录"}",
             actions = {
                 if (state.connected) TextButton(onClick = vm::refresh, enabled = !state.busy) { Text("刷新") }
-                TextButton(onClick = onSwitchRole, enabled = !state.busy) { Text("切换角色") }
+                TextButton(onClick = onSwitchRole, enabled = !state.busy) { Text("切换身份") }
             }
         )
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = AppSpacing.lg,
+                end = AppSpacing.lg,
+                top = AppSpacing.md,
+                bottom = AppSpacing.xxl
+            ),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
         ) {
-            item { StatRow(state) }
-
+            // 0：两行两列的四张主卡片，对应设计稿首页
             item {
-                SectionCard(title = "待我处理") {
-                    if (state.pendingForMe.isEmpty()) {
-                        EmptyHint("当前没有轮到你这一级的稿件。")
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            state.pendingForMe.forEach { article ->
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+                        ActionCard(
+                            icon = Icons.Filled.Add,
+                            title = "新建稿件",
+                            hint = "从空白开始写",
+                            modifier = Modifier.weight(1f),
+                            enabled = !state.busy,
+                            onClick = onNewArticle
+                        )
+                        ActionCard(
+                            icon = Icons.AutoMirrored.Filled.Send,
+                            title = "提交稿件",
+                            hint = "选草稿或导入 Word",
+                            modifier = Modifier.weight(1f),
+                            enabled = !state.busy,
+                            onClick = { showSubmit = true }
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+                        ActionCard(
+                            icon = Icons.AutoMirrored.Filled.ListIcon,
+                            title = "我的稿件",
+                            hint = "状态和退改意见",
+                            modifier = Modifier.weight(1f),
+                            enabled = !state.busy,
+                            badge = state.myArticles.size,
+                            onClick = {
+                                filter = 0
+                                scope.launch { listState.animateScrollToItem(LIST_ITEM_INDEX) }
+                            }
+                        )
+                        ActionCard(
+                            icon = Icons.Filled.CheckCircle,
+                            title = todoTitle,
+                            hint = todoHint,
+                            modifier = Modifier.weight(1f),
+                            enabled = !state.busy,
+                            badge = todoList.size,
+                            badgeDanger = todoList.any { it.status == ArticleStatus.RETURNED },
+                            onClick = { openTodo() }
+                        )
+                    }
+                }
+            }
+
+            // 1：演示入口，低强调，放在卡片下面
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    TextButton(onClick = onImportWord, enabled = !state.busy) {
+                        Text("没有 Word 文件？加载内置演示样例", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+
+            // 2：「我的稿件」卡片滚动到这里
+            item {
+                SectionCard(title = "最近稿件") {
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                        SegmentedRow(
+                            options = FILTER_LABELS,
+                            selected = filter,
+                            onSelect = { filter = it },
+                            contentPadding = PaddingValues(0.dp)
+                        )
+                        if (filtered.isEmpty()) {
+                            EmptyHint("这一类暂时没有稿件。")
+                        } else {
+                            filtered.forEach { article ->
                                 ArticleRow(article = article, onClick = onOpenArticle)
                             }
                         }
@@ -109,43 +237,10 @@ fun HomeScreen(
                 }
             }
 
-            if (role == Role.WRITER) {
-                item {
-                    SectionCard(title = "写稿人操作") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(
-                                onClick = {
-                                    if (state.connected) upload = true
-                                    else pickDocx.launch(arrayOf(DOCX_MIME, "application/octet-stream"))
-                                },
-                                modifier = Modifier.fillMaxWidth(), enabled = !state.busy
-                            ) {
-                                Text(if (state.connected) "选择并上传 Word 稿件" else "从手机选择 Word 稿件")
-                            }
-                            if (!state.connected) {
-                                OutlinedButton(
-                                    onClick = onImportWord,
-                                    modifier = Modifier.fillMaxWidth(), enabled = !state.busy
-                                ) {
-                                    Text("导入内置样例")
-                                }
-                                OutlinedButton(onClick = onNewArticle, modifier = Modifier.fillMaxWidth()) {
-                                    Text("新建空白稿件")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (!state.connected) item {
+            item {
                 SectionCard(title = "工具") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        InfoBanner(
-                            "流程：写稿人提交 → 编辑初审 → 指导老师二审 → 负责人签发 → 发布归档。" +
-                                "AI 预检不是一级审核，它是每一级都能调用的辅助证据层。"
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             OutlinedButton(onClick = onOpenMaterials, modifier = Modifier.weight(1f)) {
                                 Text("参考资料")
                             }
@@ -157,24 +252,22 @@ fun HomeScreen(
                     }
                 }
             }
-
-            item {
-                SectionCard(title = if (role == Role.WRITER) "我的稿件" else "最近稿件") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val filtered = if (role == Role.WRITER && state.connected) {
-                            SegmentedRow(listOf("全部") + writerStates.map { it.label }, filter, onSelect = { filter = it })
-                            if (filter == 0) state.myArticles else state.myArticles.filter {
-                                it.status == writerStates[filter - 1]
-                            }
-                        } else state.myArticles
-                        if (filtered.isEmpty()) EmptyHint("暂无稿件")
-                        filtered.forEach { article ->
-                            ArticleRow(article = article, onClick = onOpenArticle)
-                        }
-                    }
-                }
-            }
         }
+    }
+
+    if (showSubmit) {
+        SubmitDocumentDialog(
+            drafts = drafts,
+            onPickDraft = { article ->
+                showSubmit = false
+                onOpenArticle(article.id)
+            },
+            onImportWord = {
+                showSubmit = false
+                startImport()
+            },
+            onDismiss = { showSubmit = false }
+        )
     }
 
     if (upload) {
@@ -194,7 +287,7 @@ fun HomeScreen(
                         "3. 退改意见必填，退回后回到被打回的那一级，已通过的环节不重审。\n" +
                         "4. 签发时工作台自动把三审署名行写进文末，并锁定签发版本。\n\n" +
                         "演示脚本：以写稿人进入 → 打开发布状态为“已退回”的开放日稿件 → 看 AI 批注 → 采纳错别字建议、" +
-                        "逐条处理二审意见 → 重新送审 → 依次用一审、二审、终审角色进入并放行 → 终审签发后看文末署名行 → " +
+                        "逐条处理二审意见 → 重新送审 → 依次用一审、二审、终审身份进入并放行 → 终审签发后看文末署名行 → " +
                         "切到发布人员导出并分享签发版。",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppColors.Ink
@@ -205,41 +298,58 @@ fun HomeScreen(
     }
 }
 
+/** 首页主卡片：图标方块 + 标题 + 一句说明 + 右上角可选计数。按压反馈交给 Surface，别自己 clip + clickable。 */
 @Composable
-private fun StatRow(state: WorkbenchState) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        StatTile("待我审核", state.pendingForMe.size.toString(), AppColors.Primary, Modifier.weight(1f))
-        StatTile("全部稿件", state.articles.size.toString(), AppColors.Ink, Modifier.weight(1f))
-        StatTile(
-            "已签发",
-            state.articles.count {
-                it.status == ArticleStatus.SIGNED || it.status == ArticleStatus.PUBLISHED
-            }.toString(),
-            AppColors.Success,
-            Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+private fun ActionCard(
+    icon: ImageVector,
+    title: String,
+    hint: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    badge: Int = 0,
+    badgeDanger: Boolean = false,
+    onClick: () -> Unit
+) {
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(112.dp).alpha(if (enabled) 1f else 0.55f),
+        shape = RoundedCornerShape(AppRadius.card),
         color = AppColors.CardBg,
         border = BorderStroke(1.dp, AppColors.Line)
     ) {
-        Column(Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(AppSpacing.lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .background(AppColors.PrimaryContainer, RoundedCornerShape(AppRadius.chip)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = AppColors.Primary, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                if (badge > 0) {
+                    if (badgeDanger) Tag(badge.toString(), AppColors.DangerBg, AppColors.Danger)
+                    else Tag(badge.toString(), AppColors.PrimaryContainer, AppColors.Primary)
+                }
+            }
+            Spacer(Modifier.height(AppSpacing.md))
             Text(
-                value,
-                style = MaterialTheme.typography.headlineSmall,
-                color = color,
-                fontWeight = FontWeight.Bold
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = AppColors.Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            Text(label, style = MaterialTheme.typography.labelMedium, color = AppColors.InkSoft)
+            Spacer(Modifier.height(AppSpacing.xxs))
+            Text(
+                hint,
+                style = MaterialTheme.typography.labelSmall,
+                color = AppColors.InkFaint,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -247,13 +357,13 @@ private fun StatTile(label: String, value: String, color: Color, modifier: Modif
 @Composable
 private fun ArticleRow(article: Article, onClick: (String) -> Unit) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onClick(article.id) },
-        color = AppColors.PageBg
+        onClick = { onClick(article.id) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(AppRadius.inner),
+        color = AppColors.PageBg,
+        border = BorderStroke(1.dp, AppColors.Line)
     ) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(AppSpacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     article.title,
@@ -264,10 +374,10 @@ private fun ArticleRow(article: Article, onClick: (String) -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(AppSpacing.sm))
                 StatusChip(article.status)
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(AppSpacing.xs))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     meta(article),
@@ -279,16 +389,16 @@ private fun ArticleRow(article: Article, onClick: (String) -> Unit) {
                 )
                 if (article.confirmCount > 0) {
                     Tag("${article.confirmCount} 条待核实", AppColors.WarnBg, AppColors.Warn)
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(AppSpacing.xs))
                 }
                 if (article.pendingCount > 0) {
                     Tag("${article.pendingCount} 条意见", AppColors.DangerBg, AppColors.Danger)
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(AppSpacing.xs))
                 }
                 Text(
                     relativeTime(article.updatedAt),
                     style = MaterialTheme.typography.labelSmall,
-                    color = AppColors.InkSoft
+                    color = AppColors.InkFaint
                 )
             }
         }

@@ -27,10 +27,12 @@ import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppSpacing
 
 /**
- * 词表。三类词对应 L1 文字层的三种处理方式：
- * 错别字命中即可换；敏感词只提示不判定；规范用语给出建议说法。
+ * 词表。四类词对应 L1 文字层的四种处理方式：
+ * 错别字命中即可换；敏感词只提示不判定；规范用语给出建议说法；
+ * 匿名化提示专门盯可识别信息，提交材料前必须逐条确认。
  */
 @Composable
 fun LibraryScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
@@ -81,12 +83,21 @@ fun LibraryScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
                 )
             }
             item {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(AppSpacing.md))
                 WordGroupCard(
                     title = "规范用语",
                     hint = "口语或不适合公开稿件的说法，给出更稳妥的替换。",
                     rules = WordLists.style,
                     accent = AppColors.Primary
+                )
+            }
+            item {
+                Spacer(Modifier.height(AppSpacing.md))
+                WordGroupCard(
+                    title = "匿名化提示",
+                    hint = "能反推出具体院系、场所的说法，对外发布前需要确认或改写。",
+                    rules = WordLists.anonymize,
+                    accent = AppColors.Accent
                 )
             }
         }

@@ -57,12 +57,17 @@ fun SegmentedRow(
     options: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /**
+     * 外边距。默认按"直接贴在页面里"给；嵌进卡片时必须传 PaddingValues(0.dp)，
+     * 否则会和卡片的 padding 叠加成双重缩进，看起来就是控件被挤到中间。
+     */
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(contentPadding)
             .clip(RoundedCornerShape(10.dp))
             .background(AppColors.Line)
             .padding(3.dp),

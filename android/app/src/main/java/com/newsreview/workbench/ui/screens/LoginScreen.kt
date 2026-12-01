@@ -3,7 +3,6 @@ package com.newsreview.workbench.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,9 +37,19 @@ import com.newsreview.workbench.domain.model.Role
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.components.InfoBanner
+import com.newsreview.workbench.ui.components.SegmentedRow
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppRadius
+import com.newsreview.workbench.ui.theme.AppSpacing
 
-/** 可选本地样例，或使用后端配置的演示口令进入。 */
+/**
+ * 进入页。两条进入方式，一条主线：
+ *  本地演示 —— 不连服务端，用内置样例走完整套流程（默认，答辩现场最稳）。
+ *  连接后端 —— 填团队服务地址与演示口令，稿件走真实上传与真实 AI 检查。
+ *
+ * 身份卡片任何时候都能点。条件不满足时把原因说清楚（卡片下方提示 + 点一下给 Snackbar），
+ * 不再把卡片变灰让人猜为什么点不动 —— 这正是演示现场最容易卡住的地方。
+ */
 @Composable
 fun LoginScreen(
     vm: WorkbenchViewModel,
@@ -49,9 +57,23 @@ fun LoginScreen(
     onServerEnter: (Role, String, String) -> Unit
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    var connected by remember { mutableStateOf(vm.serverAddress.isNotBlank()) }
+    var mode by remember { mutableStateOf(0) }
     var address by remember { mutableStateOf(vm.serverAddress) }
     var password by remember { mutableStateOf("") }
+    val connected = mode == 1
+    val missingConfig = connected && (address.isBlank() || password.isBlank())
+
+    fun enter(role: Role) {
+        when {
+            !connected -> onEnter(role)
+            missingConfig -> vm.notify("先把后端地址和演示口令填完，再选身份进入。")
+            else -> onServerEnter(role, address.trim(), password)
+        }
+    }
+
+    // 连接后端时，发布与词库维护这两个身份不走手机端，避免演示时误入。
+    val roles = if (connected) Role.entries.filter { it != Role.PUBLISHER && it != Role.ADMIN }
+    else Role.entries
 
     Column(
         modifier = Modifier
@@ -60,106 +82,129 @@ fun LoginScreen(
             .verticalScroll(rememberScrollState())
             .systemBarsPadding()
             .imePadding()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = AppSpacing.xl)
     ) {
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(AppSpacing.huge))
         Text(
             "审稿工作台",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = AppColors.Ink,
             fontWeight = FontWeight.Bold
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(AppSpacing.xs))
         Text(
             "学校网络平台宣传报道 · 三审流程工作台",
             style = MaterialTheme.typography.bodyMedium,
             color = AppColors.InkSoft
         )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(AppSpacing.xl))
 
-        SectionCard(title = "通知里的那条硬要求") {
-            Text(
-                "对学校网络平台宣传报道内容，需按初审——复审——终审流程由不同审核人员把关，" +
-                    "三审人员姓名须标注在每篇报道的文末。语言文字、图片、视频是否准确，信息是否客观真实，" +
-                    "发布依据与版权归属，政治导向与是否涉密，都在审核范围之内。",
-                style = MaterialTheme.typography.bodySmall,
-                color = AppColors.Ink
-            )
+        SectionCard(title = "进入方式") {
+            Column {
+                SegmentedRow(
+                    options = listOf("本地演示", "连接后端"),
+                    selected = mode,
+                    onSelect = { mode = it },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                )
+                Spacer(Modifier.height(AppSpacing.md))
+                if (connected) {
+                    OutlinedTextField(
+                        value = address,
+                        onValueChange = { address = it },
+                        label = { Text("后端地址") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.busy
+                    )
+                    Spacer(Modifier.height(AppSpacing.sm))
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("演示口令") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.busy,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    Spacer(Modifier.height(AppSpacing.sm))
+                    if (missingConfig) {
+                        InfoBanner("两项都填完才能用后端身份进入。只填地址不填口令，连接会失败。", AppColors.Warn)
+                    } else {
+                        InfoBanner("稿件会上传到团队服务端，AI 检查用服务端的模型跑。")
+                    }
+                } else {
+                    InfoBanner(
+                        "内置样例，不联网也能走完整套流程：上传 Word → AI 检查 → 一审 → 二审 → 签发 → 导出。"
+                    )
+                }
+            }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(AppSpacing.xl))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("连接团队后端", modifier = Modifier.weight(1f))
-            Switch(checked = connected, onCheckedChange = { connected = it }, enabled = !state.busy)
-        }
-        if (connected) {
-            OutlinedTextField(address, { address = it }, label = { Text("后端地址") },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
-            OutlinedTextField(password, { password = it }, label = { Text("演示口令") },
-                singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !state.busy,
-                visualTransformation = PasswordVisualTransformation())
-        } else {
-            InfoBanner("本地演示使用内置样例。打开「连接团队后端」即可上传自己的稿件并运行真实审核。")
-        }
-        Spacer(Modifier.height(20.dp))
-
-        Text(
-            "选择进入角色",
-            style = MaterialTheme.typography.titleMedium,
-            color = AppColors.Ink,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(Modifier.height(4.dp))
-        Spacer(Modifier.height(10.dp))
-        Role.entries.filter { !connected || it !in listOf(Role.PUBLISHER, Role.ADMIN) }.forEach { role ->
-            RoleCard(
-                role = role,
-                name = vm.roleNames[role].orEmpty(),
-                enabled = !state.busy && (!connected || (address.isNotBlank() && password.isNotBlank())),
-                onClick = { if (connected) onServerEnter(role, address, password) else onEnter(role) }
+            Text(
+                "选择进入身份",
+                style = MaterialTheme.typography.titleMedium,
+                color = AppColors.Ink,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${roles.size} 个身份",
+                style = MaterialTheme.typography.labelMedium,
+                color = AppColors.InkFaint
             )
         }
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(AppSpacing.sm))
+        roles.forEach { role ->
+            RoleCard(role = role, enabled = !state.busy, onClick = { enter(role) })
+        }
+
+        Spacer(Modifier.height(AppSpacing.xl))
+        Text(
+            "演示建议：先以「写稿人」进入，打开状态为「已退回」的开放日稿件，" +
+                "看 AI 批注与二审的退改意见。",
+            style = MaterialTheme.typography.labelSmall,
+            color = AppColors.InkFaint
+        )
+        Spacer(Modifier.height(AppSpacing.huge))
     }
 }
 
+/** 身份卡片：左侧身份与职责，右侧一个明确的「进入」。 */
 @Composable
-private fun RoleCard(role: Role, name: String, enabled: Boolean, onClick: () -> Unit) {
+private fun RoleCard(role: Role, enabled: Boolean, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 5.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(AppRadius.inner))
             .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AppRadius.inner),
         color = AppColors.CardBg,
         border = BorderStroke(1.dp, AppColors.Line)
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(AppSpacing.lg),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        role.label,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = AppColors.Ink,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Tag(name, AppColors.PrimaryContainer, AppColors.Primary)
-                }
-                Spacer(Modifier.height(4.dp))
+                Text(
+                    role.label,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = AppColors.Ink,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(AppSpacing.xs))
                 Text(
                     role.duty,
                     style = MaterialTheme.typography.bodySmall,
                     color = AppColors.InkSoft
                 )
             }
-            Spacer(Modifier.width(10.dp))
-            Text("进入", style = MaterialTheme.typography.labelLarge, color = AppColors.Primary)
+            Spacer(Modifier.width(AppSpacing.md))
+            Tag("进入", AppColors.PrimaryContainer, AppColors.Primary)
         }
     }
 }
-

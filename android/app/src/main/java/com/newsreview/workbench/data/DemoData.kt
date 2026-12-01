@@ -33,13 +33,16 @@ object DemoData {
     const val ARTICLE_CLUB = "a-club"
     const val ARTICLE_SPORTS = "a-sports"
 
-    /** 演示用角色-姓名映射（"登录"后按角色显示）。 */
+    /**
+     * 演示用角色-身份映射（"登录"后按角色显示）。
+     * 一律用身份代替姓名：截图会作为提交材料，界面与正文里不留任何人名。
+     */
     val roleNames: Map<Role, String> = mapOf(
-        Role.WRITER to "林小舟",
-        Role.REVIEW_L1 to "沈佳",
-        Role.REVIEW_L2 to "顾言",
-        Role.FINAL to "郑毅",
-        Role.PUBLISHER to "何书",
+        Role.WRITER to "写稿人",
+        Role.REVIEW_L1 to "一审 · 编辑",
+        Role.REVIEW_L2 to "二审 · 指导老师",
+        Role.FINAL to "终审 · 负责人",
+        Role.PUBLISHER to "发布人员",
         Role.ADMIN to "管理员"
     )
 
@@ -53,9 +56,9 @@ object DemoData {
             kind = MaterialKind.NOTICE,
             lines = listOf(
                 "时间：6月15日（周六）9:00-11:30",
-                "地点：本校教学实验室、科研实验室、创客中心",
+                "地点：本校教学科研场所、创客空间",
                 "面向对象：高三考生及家长",
-                "注意事项：来访者由志愿者分组引导，实验室内不得触碰设备"
+                "注意事项：来访者由志愿者分组引导，开放场所内不得触碰设备"
             )
         ),
         ReferenceMaterial(
@@ -75,8 +78,8 @@ object DemoData {
             kind = MaterialKind.AGENDA,
             lines = listOf(
                 "1. 签到与分组（9:00-9:20）",
-                "2. 实验室参观，讲解：实验中心 张明老师",
-                "3. 交流环节，致辞：周宁 · 校团委组织部部长",
+                "2. 场所参观，讲解：场馆负责人",
+                "3. 交流环节，致辞：校团委组织部负责人",
                 "主持：本校宣传中心"
             )
         ),
@@ -85,8 +88,8 @@ object DemoData {
             name = "采访录音转写",
             kind = MaterialKind.TRANSCRIPT,
             lines = listOf(
-                "[00:12:04] 周宁：明年我们会启动试点，先在三个院系推，如果评估通过，再考虑全校铺开。",
-                "[00:13:41] 张明：这次开放了教学、科研和创客中心三处。",
+                "[00:12:04] 校团委负责人：明年我们会启动试点，先在三个院系推，如果评估通过，再考虑全校铺开。",
+                "[00:13:41] 场馆负责人：这次开放了教学科研场所、创客空间两处。",
                 "[00:15:02] 家长：孩子对机器人方向比较感兴趣。"
             )
         )
@@ -97,15 +100,15 @@ object DemoData {
             id = "cue-1",
             startMs = 12 * 60_000L + 4_000L,
             endMs = 12 * 60_000L + 21_000L,
-            speaker = "周宁",
+            speaker = "校团委负责人",
             text = "明年我们会启动试点，先在三个院系推，如果评估通过，再考虑全校铺开。"
         ),
         TranscriptCue(
             id = "cue-2",
             startMs = 13 * 60_000L + 41_000L,
             endMs = 13 * 60_000L + 48_000L,
-            speaker = "张明",
-            text = "这次开放了教学、科研和创客中心三处。"
+            speaker = "场馆负责人",
+            text = "这次开放了教学科研场所、创客空间两处。"
         ),
         TranscriptCue(
             id = "cue-3",
@@ -125,26 +128,26 @@ object DemoData {
         val l1 = roleNames.getValue(Role.REVIEW_L1)
         val l2 = roleNames.getValue(Role.REVIEW_L2)
         val paragraphs = listOf(
-            "6月15日，本校举办校园开放日，向考生和家长开放了教学实验室、科研实验室和创客中心。",
+            "6月15日，本校举办校园开放日，向考生和家长开放了教学科研场所、创客空间。",
             "在大学生志愿者带领下，来访者走进实验场所，观看老师操作精密仪器，了解设备如何用于教学和研究。",
             "考生和家长围绕智能控制、机器人及电力电子技术等方向与现场老师交流，并通过演示了解相关专业的学习内容。",
-            "活动邀请校团委副书记 周宁出席并致辞。",
-            "开放日为来访者提供了接触实验室的机会，也让他们对相关专业的学习和实践有了更直观的认识。",
+            "活动邀请校团委负责人出席并致辞。",
+            "开放日为来访者提供了走进教学科研场所的机会，也让他们对相关专业的学习和实践有了更直观的认识。",
             "据统计，本次开放日共有 200 人到场，现场反应热烈。",
             "据内部通知，本次活动共投入志愿者 41 人。",
-            "周宁在交流中表示「明年将启动试点，先在三个院系推行」。"
+            "受访人在交流中表示「明年将启动试点，先在三个院系推行」。"
         )
         val comments = listOf(
             comment("c-1", l2, Role.REVIEW_L2, null, "校园开放日报名情况", "核实到场人数：标题写“报名情况”，正文写“200 人到场”，推送写“200 人到场”，口径不统一。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
             comment("c-2", l2, Role.REVIEW_L2, null, "校园开放日报名情况", "标题表述再精简，尽量压到 20 字以内。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
             comment("c-3", l2, Role.REVIEW_L2, 1, "在大学生志愿者带领下", "补充清晰的活动日期与时段，读者需要知道是哪一天哪一段。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
-            comment("c-4", l2, Role.REVIEW_L2, 3, "校团委副书记 周宁", "确认嘉宾职务，以活动方确认的信息为准。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
+            comment("c-4", l2, Role.REVIEW_L2, 3, "校团委负责人", "确认嘉宾职务，以活动方确认的信息为准。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
             comment("c-5", l2, Role.REVIEW_L2, 5, "200 人到场", "统一报名人数口径，写明是报名还是签到。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
             comment("c-6", l2, Role.REVIEW_L2, 7, "明年将启动试点", "核对采访引语，原话里有限定条件，别漏。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
             comment("c-7", l2, Role.REVIEW_L2, 6, "据内部通知", "“内部通知”不宜出现在对外发布的稿件里，改为可公开表述。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
             comment("c-8", l2, Role.REVIEW_L2, null, "全篇", "标题、正文、推送文案三处口径需统一。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
             comment("c-9", l2, Role.REVIEW_L2, 4, "有了更直观的认识", "“更直观的认识”偏主观，改为可核查的表述。", CommentStatus.OPEN, hoursAgo = 20, sourceVersion = 1),
-            comment("c-10", l1, Role.REVIEW_L1, 0, "创客中心", "场所名称统一为“创客中心”，与通知一致。", CommentStatus.DONE, hoursAgo = 30, sourceVersion = 1),
+            comment("c-10", l1, Role.REVIEW_L1, 0, "创客空间", "场所名称统一为“创客空间”，与通知一致。", CommentStatus.DONE, hoursAgo = 30, sourceVersion = 1),
             comment("c-11", l1, Role.REVIEW_L1, null, "校园开放日报名情况", "标题去掉口语化表达。", CommentStatus.DONE, hoursAgo = 30, sourceVersion = 1),
             comment("c-12", l1, Role.REVIEW_L1, 2, "电力电子技术", "补上专业方向表述。", CommentStatus.DONE, hoursAgo = 30, sourceVersion = 1)
         )
@@ -158,7 +161,7 @@ object DemoData {
             title = "校园开放日报名情况",
             pushText = "校园开放日顺利举行，200 人到场",
             paragraphs = paragraphs,
-            images = listOf(ArticleImage(caption = "图 1 · 实验室参观现场", placeholder = "实验室参观现场")),
+            images = listOf(ArticleImage(caption = "图 1 · 开放场所参观现场", placeholder = "开放场所参观现场")),
             status = ArticleStatus.RETURNED,
             channel = Channel.COLLEGE_WECHAT,
             currentStep = ReviewStep.SECOND,

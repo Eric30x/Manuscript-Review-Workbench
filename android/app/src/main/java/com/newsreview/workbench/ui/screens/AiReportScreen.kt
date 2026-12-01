@@ -45,7 +45,7 @@ import com.newsreview.workbench.ui.theme.AppColors
 /**
  * AI 预检报告。这里要讲清楚三件事：
  * ① AI 不是一级审核，它不签字、不改变稿件状态；
- * ② 每条结论都给证据链，把握度是依据增量之和，不是凭空给的分数；
+ * ② 每条结论都给材料对照，能指到参考材料的具体行；
  * ③ 拿不准就标"待核实"，绝不替审核人下结论。
  */
 @Composable
@@ -170,6 +170,7 @@ fun AiReportScreen(
             items(items = shown) { finding ->
                 FindingCard(
                     finding = finding,
+                    onJump = { onJump(finding.paragraphIndex) },
                     showActions = role != null && role != Role.ADMIN,
                     onApply = { vm.applySuggestion(article.id, finding.id) },
                     onToggleIgnore = { vm.setFindingIgnored(article.id, finding.id, !finding.ignored) },
@@ -224,7 +225,7 @@ fun AiReportScreen(
                             LevelLine("L3 判断层", "引语有没有丢限定条件、结论有没有事实支撑、篇幅结构够不够。")
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "把握度 = 证据链各项增量之和；低于阈值的自动进「待核实」，由审核人定夺。",
+                                "拿不准的自动进「待核实」，由审核人定夺。",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = AppColors.InkSoft
                             )

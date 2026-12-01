@@ -62,7 +62,8 @@ class ArticleChecker(
         private val ON_SITE_SCOPES = listOf("到场", "参加", "参与", "出席", "观摩")
         private val ROLE_LEAD_IN = listOf("邀请", "会议由", "主持", "由", "出席", "请")
         private val DISCARDED_CONDITIONS = listOf("如果评估通过", "如果", "待评估", "初步", "可能", "预计")
-        private const val PLACE_NAMES = "教学实验室|科研实验室|创客中心"
+        /** 稿件里点名的活动场所。与内置样例的匿名化写法保持一致（不指向具体单位）。 */
+        private const val PLACE_NAMES = "教学科研场所|创客空间"
     }
 
     fun check(
