@@ -245,7 +245,7 @@ fun HomeScreen(
                                 Text("参考资料")
                             }
                             OutlinedButton(onClick = onOpenLibrary, modifier = Modifier.weight(1f)) {
-                                Text("敏感词与规范用语")
+                                Text("词表与规范用语")
                             }
                         }
                         TextButton(onClick = { showFlow = true }) { Text("三审制要求与演示脚本") }

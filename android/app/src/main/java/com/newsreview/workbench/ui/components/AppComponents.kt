@@ -3,6 +3,8 @@ package com.newsreview.workbench.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -94,6 +97,51 @@ fun SegmentedRow(
                     color = if (active) AppColors.Primary else AppColors.InkSoft,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                 )
+            }
+        }
+    }
+}
+
+/**
+ * 可横向滚动的筛选 pill 行（词表页的五类筛选）。
+ * 选中态用 Primary 实心；未选中是白底 + hairline 边框，不做多色。
+ */
+@Composable
+fun FilterChips(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp)
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(contentPadding)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+    ) {
+        options.forEachIndexed { index, label ->
+            val active = index == selected
+            Surface(
+                onClick = { onSelect(index) },
+                shape = RoundedCornerShape(999.dp),
+                color = if (active) AppColors.Primary else AppColors.CardBg,
+                border = BorderStroke(1.dp, if (active) AppColors.Primary else AppColors.Line)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .padding(horizontal = AppSpacing.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (active) Color.White else AppColors.InkSoft,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
             }
         }
     }

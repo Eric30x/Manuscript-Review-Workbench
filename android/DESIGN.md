@@ -18,6 +18,12 @@
 2. `PageBg` 打底，内容装进 `CardBg` 白卡 + `1dp Line` 边框。层次靠边框，不靠阴影、不用 elevation。
 3. 间距与圆角只能取 `AppSpacing` / `AppRadius`（图标尺寸除外）。要新增一档，先加到 token 里。
 
+## 唯一的例外：正文词表标色
+
+正文里被词表命中的词允许直接标色：错别字 `MarkRed` / 敏感词 `Warn` / 规范用语 `Accent` / 匿名化 `Primary`。
+这是全站唯一允许一屏出现多色的地方，因为颜色在这里是"这条要怎么处理"的图例，不是装饰。
+除此之外，任何页面都不许再引入第二种强调色。
+
 ## 间距 AppSpacing
 
 `xxs 2 · xs 4 · sm 8 · md 12 · lg 16 · xl 20 · xxl 24 · huge 32`（单位 dp）
@@ -50,6 +56,9 @@
 - `SegmentedRow`：分段切换。**嵌进卡片时必须传 `contentPadding = PaddingValues(0.dp)`**，否则双重缩进。
 - `InfoBanner` / `EmptyHint`：解释性提示 / 空态。空态必须写清"下一步做什么"。
 - 弹窗：`SubmitDocumentDialog`（选草稿或导入 Word）、`WordUploadDialog`、`ChannelPickerDialog`、`NoteInputDialog`、`AnchoredNoteDialog`。
+- `FilterChips(options, selected, onSelect)`：横向滚动筛选 pill，选中态主色实心 + 白字，最小高度 44dp。页内筛选一律用它，不要另做 Tabs。
+- `DocumentPaper(title, onTitleChange, body, onBodyChange, charCount, paragraphCount, markCount)`：文稿纸（居中标题 + 连续正文 + 页脚计数）。**编辑稿件的正文一律走它，不要拆成"一段一个输入框"**。
+- `WordRow`（词表页内部）：一行一个词条「原词 → 建议」，说明只在不是通用句时出现（`WordLists.GENERIC_NOTE`）。
 
 ## 交互规则
 
@@ -58,6 +67,7 @@
 3. 参数没填完就点击，要 `notify("...")` 说明缺什么，而不是默默无响应。
 4. 一屏只有 1 个主按钮；退回类危险动作，按钮文案直接写"退回"。
 5. 首页不按角色换版式，只有第四张卡片的文案与计数随身份变化。
+6. 提示文案不要承诺当前身份做不到的事（例：写稿人身份下不该出现"这张表可增删改"）。
 
 ## 文案规则（匿名红线）
 

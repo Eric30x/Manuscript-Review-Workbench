@@ -3,7 +3,6 @@ package com.newsreview.workbench.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,25 +11,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
@@ -39,13 +33,18 @@ import com.newsreview.workbench.domain.model.ArticleStatus
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.components.ChannelPickerDialog
+import com.newsreview.workbench.ui.components.DocumentPaper
 import com.newsreview.workbench.ui.components.InfoBanner
+import com.newsreview.workbench.ui.components.wordMarkCount
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppSpacing
 
 /**
  * 写稿人编辑页。保存 = 生成一个新版本（留痕），并立即重跑一遍 AI 预检。
  * 送审会带上发布渠道，渠道决定了后续要满足哪些硬性要求。
+ *
+ * 正文是一整篇连续文本（一张"文稿纸"，见 DocumentPaper），段落之间空一行，
+ * 不再是"一段一个输入框"。
  */
 @Composable
 fun EditScreen(
@@ -63,21 +62,22 @@ fun EditScreen(
 
     var title by remember(articleId) { mutableStateOf(article.title) }
     var pushText by remember(articleId) { mutableStateOf(article.pushText) }
-    var paragraphs by remember(articleId) { mutableStateOf(article.paragraphs) }
+    var body by remember(articleId) { mutableStateOf(article.paragraphs.joinToString("\n\n")) }
     var note by remember(articleId) { mutableStateOf(defaultNote(article)) }
     var showChannelPicker by remember { mutableStateOf(false) }
 
     fun save(onSaved: () -> Unit) {
-        val body = paragraphs.map { it.trim() }.filter { it.isNotEmpty() }
+        // 空行只用来分段，不写成空段落。
+        val paragraphs = body.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
         if (title.isBlank()) {
             vm.notify("标题不能为空")
             return
         }
-        if (body.isEmpty()) {
+        if (paragraphs.isEmpty()) {
             vm.notify("正文至少要有一段")
             return
         }
-        vm.saveRevision(article.id, title.trim(), pushText.trim(), body, note.ifBlank { "编辑稿件" }, onSaved)
+        vm.saveRevision(article.id, title.trim(), pushText.trim(), paragraphs, note.ifBlank { "编辑稿件" }, onSaved)
     }
 
     Column(
@@ -104,64 +104,24 @@ fun EditScreen(
                     if (state.connected) "保存后可对新正文重新核验。" else "保存后将按新正文重检。"
             )
             Spacer(Modifier.height(AppSpacing.md))
-            SectionCard(title = "基本信息") {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("标题（建议 24 字以内）") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+            DocumentPaper(
+                title = title,
+                onTitleChange = { title = it },
+                body = body,
+                onBodyChange = { body = it },
+                charCount = body.count { !it.isWhitespace() },
+                paragraphCount = body.split("\n").count { it.isNotBlank() },
+                markCount = wordMarkCount(body)
+            )
+            if (!state.connected) {
                 Spacer(Modifier.height(AppSpacing.md))
-                if (!state.connected) OutlinedTextField(
-                    value = pushText,
-                    onValueChange = { pushText = it },
-                    label = { Text("推送文案（订阅号列表里独立出现的那句话）") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            Spacer(Modifier.height(AppSpacing.md))
-            SectionCard(title = "正文") {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-                    paragraphs.forEachIndexed { index, text ->
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "第 ${index + 1} 段",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = AppColors.InkSoft
-                                )
-                                Spacer(Modifier.weight(1f))
-                                if (index > 0) {
-                                    TextButton(onClick = { paragraphs = paragraphs.swap(index, index - 1) }) {
-                                        Text("上移", style = MaterialTheme.typography.labelMedium)
-                                    }
-                                }
-                                if (index < paragraphs.lastIndex) {
-                                    TextButton(onClick = { paragraphs = paragraphs.swap(index, index + 1) }) {
-                                        Text("下移", style = MaterialTheme.typography.labelMedium)
-                                    }
-                                }
-                                if (paragraphs.size > 1) {
-                                    TextButton(onClick = { paragraphs = paragraphs.removedAt(index) }) {
-                                        Text("删除", style = MaterialTheme.typography.labelMedium)
-                                    }
-                                }
-                            }
-                            OutlinedTextField(
-                                value = text,
-                                onValueChange = { paragraphs = paragraphs.replacedAt(index, it) },
-                                minLines = 3,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = { paragraphs = paragraphs + "" },
+                SectionCard(title = "推送文案") {
+                    OutlinedTextField(
+                        value = pushText,
+                        onValueChange = { pushText = it },
+                        label = { Text("订阅号列表里独立出现的那句话") },
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("＋ 添加段落")
-                    }
+                    )
                 }
             }
             Spacer(Modifier.height(AppSpacing.md))
@@ -218,16 +178,3 @@ private fun defaultNote(article: Article): String = when (article.status) {
     ArticleStatus.IN_REVIEW -> "修订"
     else -> "首次提交"
 }
-
-private fun List<String>.swap(from: Int, to: Int): List<String> =
-    toMutableList().also { list ->
-        val tmp = list[from]
-        list[from] = list[to]
-        list[to] = tmp
-    }
-
-private fun List<String>.replacedAt(index: Int, value: String): List<String> =
-    toMutableList().also { it[index] = value }
-
-private fun List<String>.removedAt(index: Int): List<String> =
-    filterIndexed { i, _ -> i != index }

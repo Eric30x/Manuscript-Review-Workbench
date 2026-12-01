@@ -18,6 +18,12 @@ object WordLists {
         val wholeWord: Boolean = false
     )
 
+    /**
+     * 词表页对这句说明做折叠：10 条错别字里 8 条都是同一句，
+     * 逐条重复同一条灰色说明只会变成噪音。仅当说明更有信息量时才显示。
+     */
+const val GENERIC_NOTE = "常见错别字"
+
     val typo: List<WordRule> = listOf(
         WordRule("再接再励", "再接再厉", "常见错别字"),
         WordRule("迫不急待", "迫不及待", "常见错别字"),
@@ -28,7 +34,7 @@ object WordLists {
         WordRule("反应热烈", "反响热烈", "“反应”多指生理或化学变化，稿件中宜用“反响”"),
         WordRule("规化", "规划", "常见错别字"),
         WordRule("深收师生欢迎", "深受师生欢迎", "常见错别字"),
-        WordRule("渡过难关", "渡过难关", "此处用“度过”更规范（时间意义）")
+        WordRule("渡过难关", "度过难关", "此处用“度过”更规范（时间意义）")
     )
 
     val banned: List<WordRule> = listOf(
