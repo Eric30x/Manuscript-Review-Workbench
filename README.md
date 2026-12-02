@@ -41,6 +41,23 @@ python -m uvicorn backend.server.main:app --host 0.0.0.0 --port 8000
 | 指导老师 → 负责人 | 指导老师查第 1 版意见和第 2 版结果，确认无误后通过。切换负责人，确认签发 | 「已签发」可导出锁定的 Word，文末有三审署名 |
 | 写稿人 | 退出再进 App，登录后打开稿件 | 能查到签发状态、两版稿件、意见和流转记录，并重新下载签发版 |
 
+## 正式版号与安卓接口
+
+首次送审成功生成第 1 版，每次重新送审成功增加 1。送审前上传或编辑 Word 只保存草稿修订。写稿人查看当前草稿，审核人在退回期间查看最近一次正式送审的稿件。
+
+稿件列表、详情和审核动作响应的显示字段如下。
+
+| 字段 | 含义 |
+|---|---|
+| `latest_version` | 当前可见正文的修订 ID。用于 `actions` 请求的 `version`、AI 核验和查询原文的 URL。 |
+| `is_current_draft` | 当前可见正文是否尚未送审。 |
+| `latest_submitted_version_no` | 最近一次正式送审的版号。首次送审前为 `null`。 |
+| `versions[].submitted_no` | 详情及动作响应中，每条修订对应的正式版号。草稿修订为 `null`。 |
+
+例如，第一次送审第 1 版后又上传两份草稿，最后一份修订的 ID 为 `3`。此时作者看到 `latest_version: 3`、`is_current_draft: true`、`latest_submitted_version_no: 1`。成功重提修订 `3` 后，后两个字段变为 `false` 和 `2`。历史批注中的 `comments[].version` 仍是修订 ID，可匹配 `versions[].version` 获取显示用的 `submitted_no`，并用该修订 ID 定位原文。`signed_version` 也是修订 ID。
+
+已有稿件根据保存的送审与重提记录确定正式版号。部署时保留原数据目录与数据库即可。
+
 ## 开发验证
 
 ```powershell

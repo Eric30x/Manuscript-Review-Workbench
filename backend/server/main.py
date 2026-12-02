@@ -96,22 +96,44 @@ def _load_or_404(article_id: str, role: str | None) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-def _version_or_404(record: dict[str, Any], version: int) -> dict[str, Any]:
+def _version_or_404(record: dict[str, Any], version: int, role: str | None) -> dict[str, Any]:
+    if role != record.get("owner") and version not in workflow.submitted_version_numbers(record):
+        raise HTTPException(status_code=404, detail="该修订尚未送审或不存在")
     try:
         return store.version_record(record, version)
     except NotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-def _file_entry(entry: dict[str, Any]) -> dict[str, Any]:
+def _manuscript_view(record: dict[str, Any], role: str | None) -> dict[str, Any]:
+    numbers = workflow.submitted_version_numbers(record)
+    versions = [
+        {**item, "submitted_no": numbers.get(item["version"])}
+        for item in record["versions"]
+        if role == record.get("owner") or item["version"] in numbers
+    ]
+    current = versions[-1]
+    return {
+        "title": current.get("title") or record["title"],
+        "versions": versions,
+        "latest_version": current["version"],
+        "is_current_draft": current["submitted_no"] is None,
+        "latest_submitted_version_no": max(numbers.values(), default=None),
+    }
+
+
+def _file_entry(entry: dict[str, Any], role: str | None) -> dict[str, Any]:
     """列表页只给够用的字段，别把 sha256 之类一股脑塞给手机。"""
+    view = _manuscript_view(entry, role)
     return {
         "article_id": entry["article_id"],
-        "title": entry["title"],
+        "title": view["title"],
         "created_at": entry["created_at"],
         "updated_at": entry.get("updated_at"),
-        "latest_version": store.latest_version(entry),
-        "version_count": len(entry.get("versions", [])),
+        "latest_version": view["latest_version"],
+        "is_current_draft": view["is_current_draft"],
+        "latest_submitted_version_no": view["latest_submitted_version_no"],
+        "version_count": len(view["versions"]),
         "status": entry.get("status", "DRAFT"),
         "current_step": entry.get("current_step"),
         "channel": entry.get("channel"),
@@ -154,11 +176,11 @@ def _reject_bad_docx(exc: Exception) -> HTTPException:
 
 def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any]:
     record = _load_or_404(article_id, role)
-    entry = _version_or_404(record, version)
+    entry = _version_or_404(record, version, role)
 
     manuscript_path = store.manuscript_path(article_id, version)
     material_paths = store.material_paths(article_id, version)
-    if record.get("owner") and version != store.latest_version(record):
+    if record.get("owner") and version != _manuscript_view(record, role)["latest_version"]:
         raise HTTPException(409, "请检查当前稿件版本，历史批注可直接查询")
     if record.get("status") == "SIGNED":
         raise HTTPException(409, "已签发版本已锁定")
@@ -211,7 +233,7 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
     with store.lock:
         current = _load_or_404(article_id, role)
         if current.get("owner") and (
-            current.get("status") == "SIGNED" or version != store.latest_version(current)
+            current.get("status") == "SIGNED" or version != _manuscript_view(current, role)["latest_version"]
         ):
             raise HTTPException(409, "稿件状态或版本已变化，请刷新后重试")
         store.save_check(article_id, version, payload)
@@ -329,18 +351,19 @@ def list_manuscripts(role: workflow.Account, pending: bool = False) -> dict[str,
             if role is not None and record.get("status") == "IN_REVIEW"
             and workflow.REVIEWERS.get(record.get("current_step")) == role
         ]
-    return {"count": len(records), "articles": [_file_entry(record) for record in records]}
+    return {"count": len(records), "articles": [_file_entry(record, role) for record in records]}
 
 
 @app.get("/api/manuscripts/{article_id}", summary="稿件详情与审核记录")
 def get_manuscript(article_id: str, role: workflow.Account) -> dict[str, Any]:
     with store.lock:
         record = _load_or_404(article_id, role)
-        version = store.latest_version(record)
+        view = _manuscript_view(record, role)
+        version = view["latest_version"]
         preserved = store.load_check(article_id, version)
         return {
             **record,
-            "latest_version": version,
+            **view,
             "paragraphs": read_docx_paragraphs(store.manuscript_path(article_id, version)),
             "issues": preserved["issues"] if preserved else [],
             "reviewed_return": preserved.get("reviewed_return") if preserved else None,
@@ -407,9 +430,7 @@ def check_version(article_id: str, version: int, role: workflow.Account) -> dict
 @app.post("/api/manuscripts/{article_id}/check", summary="一键 AI 检查（最新版）")
 def check_latest(article_id: str, role: workflow.Account) -> dict[str, Any]:
     record = _load_or_404(article_id, role)
-    version = store.latest_version(record)
-    if version == 0:
-        raise HTTPException(status_code=404, detail=f"稿件 {article_id} 还没有任何版本。")
+    version = _manuscript_view(record, role)["latest_version"]
     return _run_check(article_id, version, role)
 
 
@@ -419,7 +440,7 @@ def check_latest(article_id: str, role: workflow.Account) -> dict[str, Any]:
 )
 def get_check(article_id: str, version: int, role: workflow.Account) -> dict[str, Any]:
     record = _load_or_404(article_id, role)
-    _version_or_404(record, version)
+    _version_or_404(record, version, role)
     payload = store.load_check(article_id, version)
     if payload is None:
         raise HTTPException(status_code=404, detail=f"第 {version} 版还没有跑过 AI 检查。")
@@ -429,7 +450,7 @@ def get_check(article_id: str, version: int, role: workflow.Account) -> dict[str
 @app.get("/api/manuscripts/{article_id}/versions/{version}/paragraphs", summary="查询历史版本原文")
 def get_version_paragraphs(article_id: str, version: int, role: workflow.Account) -> dict[str, str]:
     record = _load_or_404(article_id, role)
-    _version_or_404(record, version)
+    _version_or_404(record, version, role)
     return read_docx_paragraphs(store.manuscript_path(article_id, version))
 
 
@@ -439,7 +460,7 @@ def get_version_paragraphs(article_id: str, version: int, role: workflow.Account
 )
 def download_manuscript(article_id: str, version: int, role: workflow.Account) -> FileResponse:
     record = _load_or_404(article_id, role)
-    entry = _version_or_404(record, version)
+    entry = _version_or_404(record, version, role)
     path = store.manuscript_path(article_id, version)
     return FileResponse(path, filename=entry["manuscript"]["name"])
 
@@ -450,7 +471,7 @@ def download_manuscript(article_id: str, version: int, role: workflow.Account) -
 )
 def download_material(article_id: str, version: int, index: int, role: workflow.Account) -> FileResponse:
     record = _load_or_404(article_id, role)
-    entry = _version_or_404(record, version)
+    entry = _version_or_404(record, version, role)
     materials = entry["materials"]
     if index < 0 or index >= len(materials):
         raise HTTPException(status_code=404, detail=f"第 {version} 版没有第 {index} 份参考材料。")

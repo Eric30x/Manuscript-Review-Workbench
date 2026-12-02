@@ -15,6 +15,7 @@ from __future__ import annotations
 import io
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -101,7 +102,7 @@ def test_health_reports_ai_state(client):
     assert body["base_url"].startswith("http")
 
 
-def test_upload_creates_version_one_and_keeps_material_names(client):
+def test_upload_creates_first_revision_and_keeps_material_names(client):
     body = upload(client)
     assert body["version"] == 1
     assert body["article_id"].startswith("ms-")
@@ -241,51 +242,104 @@ def test_demo_workflow_persists_signed_version_and_historical_notes(client, monk
     path = "/api/manuscripts/" + submitted.json()["article_id"]
     assert client.get(path).status_code == 401
     assert client.get(path, headers=accounts["REVIEW_L1"]).status_code == 403
-    assert client.post(path + "/versions/1/check", headers=accounts["WRITER"]).status_code == 200
-    assert act("WRITER", "SUBMIT").json()["current_step"] == "FIRST"
-    assert act("FINAL", "SIGN").status_code == 403
+    writer = accounts["WRITER"]
+    reviewer = accounts["REVIEW_L2"]
+
+    def revise(text, title=None):
+        return client.post(path + "/versions", headers=writer,
+                           files={"manuscript": ("稿件新版.docx", docx_bytes(text))},
+                           data={"title": title} if title else None)
+
+    def assert_display_fields(payload, revision, submitted_no, *, draft):
+        assert payload["latest_version"] == revision
+        assert payload["latest_submitted_version_no"] == submitted_no
+        assert payload["is_current_draft"] is draft
+
+    assert_display_fields(client.get(path, headers=writer).json(), 1, None, draft=True)
+    assert revise(MANUSCRIPT_PARAGRAPHS).json()["version"] == 2
+    assert_display_fields(client.get("/api/manuscripts", headers=writer).json()["articles"][0],
+                          2, None, draft=True)
+    assert act("WRITER", "SUBMIT", 2, channel="INVALID").status_code == 422
+    assert_display_fields(client.get(path, headers=writer).json(), 2, None, draft=True)
+    assert client.post(path + "/versions/2/check", headers=writer).status_code == 200
+    first = act("WRITER", "SUBMIT", 2).json()
+    assert first["current_step"] == "FIRST"
+    assert_display_fields(first, 2, 1, draft=False)
+    assert [item["submitted_no"] for item in first["versions"]] == [None, 1]
+    assert act("FINAL", "SIGN", 2).status_code == 403
     pending = client.get("/api/manuscripts?pending=true", headers=accounts["REVIEW_L1"]).json()
     assert pending["count"] == 1
-    assert act("REVIEW_L1", "PASS").json()["current_step"] == "SECOND"
-    assert act("REVIEW_L2", "RETURN", paragraph_id="P2", quote="无法定位", note="核对人数").status_code == 422
-    sent_back = act("REVIEW_L2", "RETURN", paragraph_id="P2", quote=quote, note="请区分报名和签到人数")
+    assert_display_fields(pending["articles"][0], 2, 1, draft=False)
+    assert act("REVIEW_L1", "PASS", 2).json()["current_step"] == "SECOND"
+    assert act("REVIEW_L2", "RETURN", 2, paragraph_id="P2", quote="无法定位", note="核对人数").status_code == 422
+    sent_back = act("REVIEW_L2", "RETURN", 2, paragraph_id="P2", quote=quote, note="请区分报名和签到人数")
     assert sent_back.status_code == 200, sent_back.text
     assert sent_back.json()["comments"][-1]["quote"] == quote
-    assert act("WRITER", "RESUBMIT").status_code == 409
+    assert act("WRITER", "RESUBMIT", 2).status_code == 409
 
     corrupt = client.post(path + "/versions", headers=accounts["WRITER"],
                           files={"manuscript": ("坏稿.docx", b"invalid")})
     assert corrupt.status_code == 400
-    assert client.get(path, headers=accounts["WRITER"]).json()["latest_version"] == 1
+    assert_display_fields(client.get(path, headers=writer).json(), 2, 1, draft=False)
     corrected = "校园开放日共有200人报名，126人签到。"
-    revision = client.post(path + "/versions", headers=accounts["WRITER"],
-                           files={"manuscript": ("稿件新版.docx", docx_bytes([corrected]))})
-    assert revision.status_code == 201 and revision.json()["version"] == 2
+    assert revise(["待修改的草稿"], title="待修改的标题").json()["version"] == 3
+    revision = revise([corrected], title="修改后的标题")
+    assert revision.status_code == 201 and revision.json()["version"] == 4
+    draft = client.get(path, headers=writer).json()
+    assert_display_fields(draft, 4, 1, draft=True)
+    assert draft["paragraphs"]["P1"] == corrected
+    assert_display_fields(client.get("/api/manuscripts", headers=writer).json()["articles"][0],
+                          4, 1, draft=True)
 
-    def recheck(_client, _manuscript, materials, *, review_note):
+    # 退回期间审核人继续查看上次送审的正文、标题和批注。
+    review_detail = client.get(path, headers=reviewer).json()
+    assert_display_fields(review_detail, 2, 1, draft=False)
+    assert [item["version"] for item in review_detail["versions"]] == [2]
+    assert review_detail["title"] == "稿件初稿"
+    assert quote in review_detail["paragraphs"]["P2"]
+    assert_display_fields(client.get("/api/manuscripts", headers=reviewer).json()["articles"][0],
+                          2, 1, draft=False)
+    for suffix in ("paragraphs", "manuscript", "materials/0", "check"):
+        assert client.get(path + "/versions/4/" + suffix, headers=reviewer).status_code == 404
+    assert client.post(path + "/versions/4/check", headers=reviewer).status_code == 404
+
+    def recheck(_client, manuscript, materials, *, review_note):
+        assert server_main.read_docx_paragraphs(manuscript) == {"P1": corrected}
         assert review_note == "请区分报名和签到人数"
         assert sorted(path.name for path in materials) == ["报名统计.docx", "签到汇总.docx"]
         return {"issues": []}
 
     monkeypatch.setattr(server_main, "review_docx_files", recheck)
-    checked = client.post(path + "/versions/2/check", headers=accounts["WRITER"])
+    checked = client.post(path + "/check", headers=writer)
     assert checked.status_code == 200, checked.text
-    assert checked.json()["issues"] == [] and checked.json()["reviewed_return"]["version"] == 1
-    assert client.get(path + "/versions/1/check", headers=accounts["WRITER"]).json()["issue_count"] == 1
-    assert act("WRITER", "RESUBMIT", 2).json()["current_step"] == "SECOND"
-    assert act("REVIEW_L1", "PASS", 2).status_code == 403
-    assert act("REVIEW_L2", "PASS", 2).json()["current_step"] == "FINAL"
-    assert act("FINAL", "SIGN", 2).json()["signed_version"] == 2
+    assert checked.json()["version"] == 4
+    assert checked.json()["issues"] == [] and checked.json()["reviewed_return"]["version"] == 2
+    assert client.get(path + "/versions/2/check", headers=writer).json()["issue_count"] == 1
+    assert act("WRITER", "RESUBMIT", 3).status_code == 409
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = [pool.submit(act, "WRITER", "RESUBMIT", 4) for _ in range(2)]
+        results = sorted((result.result() for result in responses), key=lambda response: response.status_code)
+    assert [response.status_code for response in results] == [200, 403]
+    second = results[0].json()
+    assert_display_fields(second, 4, 2, draft=False)
+    assert second["current_step"] == "SECOND"
+    assert [item["submitted_no"] for item in second["versions"]] == [None, 1, None, 2]
+    assert second["versions"][-1]["checked"] is True
+    assert act("REVIEW_L1", "PASS", 4).status_code == 403
+    assert act("REVIEW_L2", "PASS", 4).json()["current_step"] == "FINAL"
+    assert act("FINAL", "SIGN", 4).json()["signed_version"] == 4
 
     # 创建新的存储实例，模拟同一数据目录的服务重启。
     monkeypatch.setattr(server_main, "store", ArticleStore(server_main.store.root))
     detail = client.get(path, headers=accounts["WRITER"]).json()
-    assert detail["status"] == "SIGNED" and detail["comments"][0]["version"] == 1
+    assert detail["status"] == "SIGNED" and detail["comments"][0]["version"] == 2
+    assert_display_fields(detail, 4, 2, draft=False)
     assert detail["paragraphs"]["P1"] == corrected
-    history = client.get(path + "/versions/1/paragraphs", headers=accounts["REVIEW_L2"])
+    history = client.get(path + "/versions/2/paragraphs", headers=reviewer)
     assert quote in history.json()["P2"]
     downloaded = client.get(path + "/signed", headers=accounts["WRITER"])
     assert downloaded.status_code == 200
     body = [p.text for p in Document(io.BytesIO(downloaded.content)).paragraphs]
     assert body == [corrected, "初审：沈佳　复审：顾言　终审：郑毅"]
-    assert client.post(path + "/versions/2/check", headers=accounts["WRITER"]).status_code == 409
+    assert client.post(path + "/versions/4/check", headers=writer).status_code == 409

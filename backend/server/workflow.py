@@ -18,6 +18,7 @@ ACCOUNTS = {
 }
 STEPS = ("FIRST", "SECOND", "FINAL")
 REVIEWERS = dict(zip(STEPS, ("REVIEW_L1", "REVIEW_L2", "FINAL")))
+SUBMISSION_ACTIONS = ("SUBMIT", "RESUBMIT")
 SESSION_SECONDS = 8 * 60 * 60
 
 
@@ -111,6 +112,15 @@ def latest_return(record: dict[str, Any]) -> dict[str, Any] | None:
     return next((event for event in reversed(record.get("timeline", [])) if event["action"] == "RETURN"), None)
 
 
+def submitted_version_numbers(record: dict[str, Any]) -> dict[int, int]:
+    """按成功送审的顺序分配版号；旧稿件也可以直接沿用其流转记录。"""
+    numbers: dict[int, int] = {}
+    for event in record.get("timeline", []):
+        if event["action"] in SUBMISSION_ACTIONS:
+            numbers.setdefault(event["version"], len(numbers) + 1)
+    return numbers
+
+
 def transition(
     record: dict[str, Any], role: str, request: ActionRequest, timestamp: str,
 ) -> dict[str, Any]:
@@ -129,7 +139,7 @@ def transition(
         "version": version, "step": step, "note": note,
         "paragraph_id": request.paragraph_id, "quote": request.quote,
     }
-    if action in ("SUBMIT", "RESUBMIT"):
+    if action in SUBMISSION_ACTIONS:
         if request.channel not in ("COLLEGE_WECHAT", "SCHOOL_SITE", "INNER_NOTICE"):
             raise HTTPException(422, "发布渠道无效")
         returned = latest_return(record)
