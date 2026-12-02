@@ -312,6 +312,7 @@ fun CommentCard(
     canToggle: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    versionLabel: String? = null,
     onJump: (() -> Unit)? = null
 ) {
     val open = comment.status == CommentStatus.OPEN
@@ -356,8 +357,8 @@ fun CommentCard(
                     }
                 }
             }
-            comment.sourceVersion?.let {
-                Text("第 $it 版意见", style = MaterialTheme.typography.labelSmall)
+            versionLabel?.let {
+                Text("${it}意见", style = MaterialTheme.typography.labelSmall)
             }
             if (onJump != null) {
                 TextButton(onClick = onJump) { Text("定位原文") }
@@ -436,7 +437,7 @@ fun VersionRow(version: ArticleVersion, isCurrent: Boolean, modifier: Modifier =
         verticalAlignment = Alignment.Top
     ) {
         Tag(
-            "第 ${version.no} 版",
+            version.displayLabel,
             if (isCurrent) AppColors.PrimaryContainer else AppColors.Line,
             if (isCurrent) AppColors.Primary else AppColors.InkSoft
         )

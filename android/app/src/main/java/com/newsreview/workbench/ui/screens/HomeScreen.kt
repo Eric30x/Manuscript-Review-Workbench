@@ -296,13 +296,13 @@ private fun ArticleRow(article: Article, onClick: (String) -> Unit) {
 }
 
 private fun meta(article: Article): String = buildList {
-    article.latestVersionNo?.let { add("第 $it 版") }
+    add(article.versionLabel)
     article.channel?.let { add(it.label) }
     when (article.status) {
         ArticleStatus.IN_REVIEW -> article.currentStep?.let { add("当前：${it.label}") }
         ArticleStatus.RETURNED -> article.returnedAt?.let { add("退回至：${it.label}") }
         ArticleStatus.SIGNED -> add("已含三审署名行")
         ArticleStatus.PUBLISHED -> add("已发布归档")
-        ArticleStatus.DRAFT -> add("草稿未送审")
+        ArticleStatus.DRAFT -> Unit
     }
 }.joinToString(" · ")

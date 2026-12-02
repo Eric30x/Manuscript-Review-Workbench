@@ -86,7 +86,7 @@ fun AiReportScreen(
             .fillMaxSize()
     ) {
         ScreenTopBar(
-            title = "AI 预检报告",
+            title = article.checkLabel,
             subtitle = article.title,
             onBack = onBack,
             actions = {
@@ -266,14 +266,14 @@ private fun ServerReport(
     onJump: (Int) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(title = "AI 核验", subtitle = article.title, onBack = onBack)
+        ScreenTopBar(title = article.checkLabel, subtitle = article.title, onBack = onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                SectionCard(title = "第 ${article.currentVersion?.no ?: 1} 版") {
+                SectionCard(title = "核验摘要") {
                     Text(when {
                         !article.serverChecked -> "尚未核验"
                         article.findings.isEmpty() -> "未发现有材料可对照的人数疑点"

@@ -94,6 +94,22 @@ enum class RevisionKind(val label: String) { INSERT("插入"), DELETE("删除") 
 
 data class TrackedRevision(val kind: RevisionKind, val text: String)
 
+/**
+ * 正式版号的统一显示口径。首页列表、稿件详情、AI 核验页都走这一处，避免各页面各写一套。
+ * 草稿 + 已有送审版本时，作者端要能看出「这一稿还没送审，上次送的是第几版」。
+ */
+fun versionLabelOf(
+    isCurrentDraft: Boolean,
+    latestSubmittedVersionNo: Int?,
+    fallbackRevisionId: Int? = null
+): String = when {
+    isCurrentDraft && latestSubmittedVersionNo != null -> "待送审草稿 · 上次送审第 $latestSubmittedVersionNo 版"
+    isCurrentDraft -> "待送审草稿"
+    latestSubmittedVersionNo != null -> "第 $latestSubmittedVersionNo 版"
+    fallbackRevisionId != null -> "第 $fallbackRevisionId 版"
+    else -> "草稿"
+}
+
 /** 一个版本。Word 自带修订默认接受，但把改动记下来留痕。 */
 data class ArticleVersion(
     val no: Int,
@@ -101,8 +117,16 @@ data class ArticleVersion(
     val author: String,
     val note: String,
     val paragraphs: List<String>,
-    val acceptedRevisions: List<TrackedRevision> = emptyList()
-)
+    val acceptedRevisions: List<TrackedRevision> = emptyList(),
+    /**
+     * 正式版号。只有送审 / 重新送审成功才产生，草稿修订为 null。
+     * 修订 ID（no）用于技术定位，正式版号（submittedNo）只用于显示。
+     */
+    val submittedNo: Int? = null
+) {
+    /** 版本标签：送审过的显示「第 N 版」，还是草稿的显示「草稿」。 */
+    val displayLabel: String get() = submittedNo?.let { "第 $it 版" } ?: "草稿"
+}
 
 enum class ActorAction(val label: String) {
     SUBMIT("提交送审"),
@@ -182,10 +206,44 @@ data class Article(
     val serverChecked: Boolean = false,
     val reviewedReturnNote: String? = null,
     val allowedActions: Set<String> = emptySet(),
-    val summaryVersionNo: Int? = null
+    val summaryVersionNo: Int? = null,
+    /** 接口按角色给出的「当前正文是否为草稿」；为 null 时按版本表推算。 */
+    val draftOverride: Boolean? = null,
+    /** 接口给出的「最近一次正式送审版号」；为 null 时按版本表推算。 */
+    val latestSubmittedNoOverride: Int? = null
 ) {
     val currentVersion: ArticleVersion? get() = versions.maxByOrNull { it.no }
+
+    /** 当前可见正文的修订 ID。送审、AI 核验、查历史原文都用它。 */
     val latestVersionNo: Int? get() = currentVersion?.no ?: summaryVersionNo
+
+    /** 当前可见正文是否尚未送审（草稿）。接口给了就信接口，没给才按版本表推算。 */
+    val isCurrentDraft: Boolean get() = draftOverride
+        ?: (currentVersion != null && currentVersion?.submittedNo == null)
+
+    /** 最近一次正式送审的版号；首次送审前为 null。 */
+    val latestSubmittedVersionNo: Int? get() = latestSubmittedNoOverride
+        ?: versions.mapNotNull { it.submittedNo }.maxOrNull()
+
+    /** 正式版号的统一显示口径：首页列表、稿件详情共用一套。 */
+    val versionLabel: String get() = versionLabelOf(isCurrentDraft, latestSubmittedVersionNo, latestVersionNo)
+
+    /** AI 核验页的页头口径。 */
+    val checkLabel: String get() = when {
+        isCurrentDraft -> "草稿核验"
+        latestSubmittedVersionNo != null -> "第 $latestSubmittedVersionNo 版核验"
+        else -> "第 ${latestVersionNo ?: 1} 版核验"
+    }
+
+    /** 按修订 ID 查它所属的正式版号，给历史批注标签用。 */
+    fun submittedNoOf(revisionId: Int?): Int? =
+        revisionId?.let { id -> versions.firstOrNull { it.no == id }?.submittedNo }
+
+    /** 批注来源的显示标签；查不到时退回「第 N 版」以保留修订号。 */
+    fun revisionLabel(revisionId: Int?): String? = revisionId?.let { id ->
+        versions.firstOrNull { it.no == id }?.displayLabel ?: "第 $id 版"
+    }
+
     val pendingCount: Int get() = comments.count { it.status == CommentStatus.OPEN }
     val confirmCount: Int get() = findings.count { it.needsConfirm && !it.ignored && !it.resolved }
     val signedLine: String?

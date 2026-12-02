@@ -126,7 +126,7 @@ class WorkbenchRepository {
             pushText = "",
             paragraphs = paragraphs,
             status = ArticleStatus.DRAFT,
-            versions = listOf(ArticleVersion(1, now, writerName(), "由 Word 导入", paragraphs)),
+            versions = listOf(ArticleVersion(1, now, writerName(), "由 Word 导入", paragraphs, submittedNo = null)),
             referenceIds = emptyList(),
             updatedAt = now
         )
@@ -138,6 +138,8 @@ class WorkbenchRepository {
     fun submit(id: String, channel: Channel) = updateArticle(id) { article ->
         val step = if (article.status == ArticleStatus.RETURNED) ReviewFlow.stepForResubmit(article) else ReviewStep.FIRST
         val action = if (article.status == ArticleStatus.RETURNED) ActorAction.RESUBMIT else ActorAction.SUBMIT
+        // 送审成功才生成正式版号：当前正文那一版往前 +1，草稿在这一步转正。
+        val submittedNo = (article.versions.mapNotNull { it.submittedNo }.maxOrNull() ?: 0) + 1
         article.copy(
             channel = channel,
             status = ArticleStatus.IN_REVIEW,
@@ -145,6 +147,9 @@ class WorkbenchRepository {
             returnedAt = null,
             returnedBy = null,
             returnNote = null,
+            versions = article.versions.map { version ->
+                if (version.no == article.currentVersion?.no) version.copy(submittedNo = submittedNo) else version
+            },
             timeline = article.timeline + TimelineEntry(
                 at = System.currentTimeMillis(),
                 actor = writerName(),
@@ -170,7 +175,8 @@ class WorkbenchRepository {
                     createdAt = System.currentTimeMillis(),
                     author = writerName(),
                     note = note,
-                    paragraphs = paragraphs
+                    paragraphs = paragraphs,
+                    submittedNo = null
                 ),
                 updatedAt = System.currentTimeMillis()
             )
@@ -221,7 +227,8 @@ class WorkbenchRepository {
                 createdAt = System.currentTimeMillis(),
                 author = reviewerName(),
                 note = "签发版（含三审署名行）",
-                paragraphs = signedParagraphs
+                paragraphs = signedParagraphs,
+                submittedNo = article.latestSubmittedVersionNo
             ),
             timeline = timeline,
             updatedAt = System.currentTimeMillis()
