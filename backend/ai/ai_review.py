@@ -1,7 +1,32 @@
 import json
 import os
+import unicodedata
 from pathlib import Path
 from docx import Document
+
+DEFAULT_MAX_TOKENS = 2048
+
+_PUNCT_MAP = str.maketrans(
+    {
+        "，": ",",
+        "。": ".",
+        "：": ":",
+        "；": ";",
+        "！": "!",
+        "？": "?",
+        "（": "(",
+        "）": ")",
+        "“": '"',
+        "”": '"',
+        "「": '"',
+        "」": '"',
+        "‘": "'",
+        "’": "'",
+        "—": "-",
+        "–": "-",
+        "－": "-",
+    }
+)
 
 
 SYSTEM_PROMPT = """
@@ -27,6 +52,53 @@ evidence 可以有多条。只提出有材料可对照的疑点。没有疑点�
 """.strip()
 
 
+def _strip_code_fence(content: str) -> str:
+    text = content.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if len(lines) >= 3 and lines[-1].strip() == "```":
+            return "\n".join(lines[1:-1]).strip()
+    return text
+
+
+def _normalize_with_map(text: str) -> tuple[str, list[int]]:
+    """忽略空白并归一化全半角/常见中英文标点，同时保留每个字符回映到原文的下标。"""
+    chars: list[str] = []
+    index_map: list[int] = []
+    for idx, ch in enumerate(text):
+        if ch.isspace():
+            continue
+        folded = unicodedata.normalize("NFKC", ch).translate(_PUNCT_MAP)
+        for out_ch in folded:
+            if out_ch.isspace():
+                continue
+            chars.append(out_ch)
+            index_map.append(idx)
+    return "".join(chars), index_map
+
+
+def locate_quote(quote, text: str) -> str | None:
+    """在原文中定位引用，并返回原文逐字片段；无法定位时返回 None。"""
+    if not isinstance(quote, str) or not quote.strip() or not isinstance(text, str) or not text:
+        return None
+    if quote in text:
+        return quote
+
+    norm_quote, _ = _normalize_with_map(quote)
+    # 防止纯标点或单字符误命中，仍守住严格回溯底线。
+    if len(norm_quote) < 2 or not any(ch.isalnum() or "\u4e00" <= ch <= "\u9fff" for ch in norm_quote):
+        return None
+
+    norm_text, index_map = _normalize_with_map(text)
+    pos = norm_text.find(norm_quote)
+    if pos < 0:
+        return None
+
+    orig_start = index_map[pos]
+    orig_end = index_map[pos + len(norm_quote) - 1] + 1
+    return text[orig_start:orig_end]
+
+
 def check_manuscript(
     client,
     paragraphs: dict[str, str],
@@ -35,6 +107,10 @@ def check_manuscript(
     review_note: str | None = None,
 ) -> dict:
     """根据段落与参考材料生成批注，并检查模型的引用能否定位。"""
+    # 阶段一仅做有材料对照的人数核验；未附任何材料时直接返回空结果，避免模型编造出处。
+    if not materials:
+        return {"issues": []}
+
     review_input = {"paragraphs": paragraphs, "materials": materials}
     if review_note:
         review_input["previous_reviewer_feedback"] = review_note
@@ -46,14 +122,23 @@ def check_manuscript(
         ],
         response_format={"type": "json_object"},
         extra_body={"thinking": {"type": "disabled"}},
-        max_tokens=1024,
+        max_tokens=DEFAULT_MAX_TOKENS,
     )
+    if not getattr(response, "choices", None):
+        raise ValueError("AI 未返回可用结果，请重试。")
+
     choice = response.choices[0]
-    content = choice.message.content
+    content = getattr(choice.message, "content", None)
+    if choice.finish_reason == "length":
+        raise ValueError("AI 返回内容过长被截断，请重试或精简参考材料。")
     if choice.finish_reason != "stop" or not content or not content.strip():
         raise ValueError("AI 未返回完整批注，请重试。")
 
-    result = json.loads(content)
+    try:
+        result = json.loads(_strip_code_fence(content))
+    except json.JSONDecodeError as exc:
+        raise ValueError("AI 返回的内容不是合法 JSON，请重试。") from exc
+
     if not isinstance(result, dict) or not isinstance(result.get("issues"), list):
         raise ValueError("AI 返回的批注格式不正确。")
 
@@ -62,9 +147,12 @@ def check_manuscript(
             raise ValueError("AI 返回的批注格式不正确。")
 
         paragraph_id = issue.get("paragraph_id")
-        quote = issue.get("quote")
-        if not isinstance(paragraph_id, str) or not quote_in(quote, paragraphs.get(paragraph_id, "")):
+        paragraph_text = paragraphs.get(paragraph_id, "") if isinstance(paragraph_id, str) else ""
+        matched_quote = locate_quote(issue.get("quote"), paragraph_text)
+        if matched_quote is None:
             raise ValueError("批注原句无法在稿件对应段落中定位。")
+        # 回写为原文逐字片段，确保安卓端 indexOf 高亮定位 100% 命中。
+        issue["quote"] = matched_quote
 
         if not issue.get("reason") or not issue.get("suggestion"):
             raise ValueError("批注缺少核验意见或修改建议。")
@@ -75,15 +163,18 @@ def check_manuscript(
 
         for item in evidence:
             source = item.get("source") if isinstance(item, dict) else None
-            if not isinstance(source, str) or not quote_in(item.get("quote"), materials.get(source, "")):
+            material_text = materials.get(source, "") if isinstance(source, str) else ""
+            matched_evidence = locate_quote(item.get("quote"), material_text) if isinstance(item, dict) else None
+            if matched_evidence is None:
                 raise ValueError("证据摘录无法在对应参考材料中定位。")
+            item["quote"] = matched_evidence
 
     return result
 
 
 def quote_in(quote, text: str) -> bool:
-    """空白引用也视为无法定位。"""
-    return isinstance(quote, str) and bool(quote.strip()) and quote in text
+    """空白引用也视为无法定位；支持轻度空白与全半角标点容错。"""
+    return locate_quote(quote, text) is not None
 
 def read_docx_paragraphs(file_path: Path) -> dict[str, str]:
     document = Document(str(file_path))
