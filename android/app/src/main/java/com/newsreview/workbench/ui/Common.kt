@@ -3,6 +3,7 @@ package com.newsreview.workbench.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -33,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.newsreview.workbench.domain.model.ArticleStatus
 import com.newsreview.workbench.domain.model.Evidence
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppRadius
+import com.newsreview.workbench.ui.theme.AppSpacing
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -101,17 +104,41 @@ fun SectionCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AppRadius.card),
         color = AppColors.CardBg,
         border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.Line)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(AppSpacing.lg)) {
             if (title != null) {
-                Text(title, fontWeight = FontWeight.SemiBold, color = AppColors.Ink)
-                Spacer(Modifier.height(10.dp))
+                EyebrowTitle(title)
+                Spacer(Modifier.height(AppSpacing.md))
             }
             content()
         }
+    }
+}
+
+/**
+ * 卡片标题的固定写法：一根 3dp 主色竖条 + 标题。
+ * 全站卡片的标题都走这里，页面之间才不会一个标题一个样。
+ */
+@Composable
+fun EyebrowTitle(title: String, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .width(AppRadius.bar)
+                .height(14.dp)
+                .clip(RoundedCornerShape(AppRadius.bar))
+                .background(AppColors.Primary)
+        )
+        Spacer(Modifier.width(AppSpacing.sm))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = AppColors.Ink,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
@@ -136,7 +163,7 @@ fun Tag(text: String, background: Color, foreground: Color, modifier: Modifier =
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             style = MaterialTheme.typography.labelMedium,
             color = foreground
         )

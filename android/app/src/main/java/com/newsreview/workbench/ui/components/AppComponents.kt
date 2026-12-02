@@ -1,9 +1,12 @@
 package com.newsreview.workbench.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +55,9 @@ import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.formatTime
 import com.newsreview.workbench.ui.relativeTime
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppMotion
+import com.newsreview.workbench.ui.theme.AppRadius
+import com.newsreview.workbench.ui.theme.AppSpacing
 
 /** 分段选择器（"批注与意见 / 稿件原文 / 流转记录"）。 */
 @Composable
@@ -57,36 +65,112 @@ fun SegmentedRow(
     options: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /**
+     * 外边距。默认按"直接贴在页面里"给；嵌进卡片时必须传 PaddingValues(0.dp)，
+     * 否则会和卡片的 padding 叠加成双重缩进，看起来就是控件被挤到中间。
+     */
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .padding(contentPadding)
+            .clip(RoundedCornerShape(AppRadius.inner))
             .background(AppColors.Line)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+            .padding(AppRadius.bar),
+        horizontalArrangement = Arrangement.spacedBy(AppRadius.bar)
     ) {
         options.forEachIndexed { index, label ->
             val active = index == selected
+            val container by animateColorAsState(
+                targetValue = if (active) AppColors.CardBg else Color.Transparent,
+                animationSpec = tween(AppMotion.fast),
+                label = "segmentContainer"
+            )
+            val labelColor by animateColorAsState(
+                targetValue = if (active) AppColors.Primary else AppColors.InkSoft,
+                animationSpec = tween(AppMotion.fast),
+                label = "segmentLabel"
+            )
+            // 按压反馈交给 Surface，别自己 clip + clickable，否则水波纹被裁掉、圆角也对不上。
+            // 高度给到 labelLarge 行高 + 上下 md，保证每个分段都是 44dp 以上的可点区。
             Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onSelect(index) },
-                color = if (active) Color.White else Color.Transparent
+                onClick = { onSelect(index) },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(AppRadius.chip),
+                color = container
             ) {
                 Text(
                     text = label,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = AppSpacing.md),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (active) AppColors.Ink else AppColors.InkSoft,
+                    color = labelColor,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
                 )
+            }
+        }
+    }
+}
+
+/**
+ * 可横向滚动的筛选 pill 行（词表页的五类筛选）。
+ * 选中态用 Primary 实心；未选中是白底 + hairline 边框，不做多色。
+ */
+@Composable
+fun FilterChips(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp)
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(contentPadding)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+    ) {
+        options.forEachIndexed { index, label ->
+            val active = index == selected
+            val container by animateColorAsState(
+                targetValue = if (active) AppColors.Primary else AppColors.CardBg,
+                animationSpec = tween(AppMotion.fast),
+                label = "chipContainer"
+            )
+            val outline by animateColorAsState(
+                targetValue = if (active) AppColors.Primary else AppColors.Line,
+                animationSpec = tween(AppMotion.fast),
+                label = "chipOutline"
+            )
+            val labelColor by animateColorAsState(
+                targetValue = if (active) Color.White else AppColors.InkSoft,
+                animationSpec = tween(AppMotion.fast),
+                label = "chipLabel"
+            )
+            Surface(
+                onClick = { onSelect(index) },
+                shape = RoundedCornerShape(999.dp),
+                color = container,
+                border = BorderStroke(1.dp, outline)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .padding(horizontal = AppSpacing.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = labelColor,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
             }
         }
     }
@@ -399,7 +483,7 @@ fun TimelineRow(entry: TimelineEntry, isLast: Boolean, modifier: Modifier = Modi
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                "${entry.actor} · ${entry.role.label}",
+                timelineActorLabel(entry),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppColors.Ink,
                 fontWeight = FontWeight.SemiBold
@@ -426,6 +510,23 @@ private fun dotColor(entry: TimelineEntry): Color = when (entry.action) {
     ActorAction.SIGN -> AppColors.Success
     ActorAction.PUBLISH -> AppColors.Success
     else -> AppColors.Primary
+}
+
+/**
+ * 流转记录里的"经办人"行。
+ *
+ * 演示/后端数据里的 actor 往往就是身份名本身（我们也不打算写真名），直接拼会变成
+ * 「写稿人 · 写稿人」「一审 · 编辑 · 一审 · 编辑初审」这种重复。
+ * 规则：两者互相包含时只保留更长的那一个（信息更多）；确实不同才拼成「经办人 · 身份」。
+ */
+private fun timelineActorLabel(entry: TimelineEntry): String {
+    val actor = entry.actor.trim()
+    val role = entry.role.label
+    return when {
+        actor.isEmpty() || actor == role -> role
+        role.contains(actor) || actor.contains(role) -> if (role.length >= actor.length) role else actor
+        else -> "$actor · $role"
+    }
 }
 
 @Composable

@@ -26,9 +26,9 @@ enum class ArticleStatus(val label: String) {
 }
 
 enum class Channel(val label: String, val hint: String) {
-    COLLEGE_WECHAT("学院公众号", "三审齐全后才能发布"),
+    COLLEGE_WECHAT("校内公众号", "三审齐全后才能发布"),
     SCHOOL_SITE("学校官网", "需终审签发版 + 三审署名"),
-    INNER_NOTICE("院内通知", "按院系流程发布")
+    INNER_NOTICE("校内通知", "按校内流程发布")
 }
 
 enum class FindingLevel(val label: String) {

@@ -3,6 +3,7 @@ package com.newsreview.workbench.ui.components
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,9 +29,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.newsreview.workbench.domain.model.Channel
+import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppRadius
+import com.newsreview.workbench.ui.theme.AppSpacing
 
 /** 送审前选发布渠道。渠道决定了后面要满足哪些硬性要求（例如官网必须有三审署名行）。 */
 @Composable
@@ -107,6 +113,70 @@ fun NoteInputDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("取消") }
         }
+    )
+}
+
+@Composable
+fun SubmitDocumentDialog(
+    drafts: List<Article>,
+    onPickDraft: (Article) -> Unit,
+    onImportWord: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("提交稿件") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "先选一份要提交的稿件；还没写过，就导入 Word 新建。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppColors.InkSoft
+                )
+                Spacer(Modifier.height(AppSpacing.md))
+                Text("已有草稿", style = MaterialTheme.typography.labelMedium, color = AppColors.InkSoft)
+                Spacer(Modifier.height(AppSpacing.sm))
+                if (drafts.isEmpty()) {
+                    Text(
+                        "还没有草稿。导入 Word 后会生成一份新的。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppColors.InkFaint
+                    )
+                } else {
+                    drafts.forEach { draft ->
+                        Surface(
+                            onClick = { onPickDraft(draft) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(AppRadius.inner),
+                            color = AppColors.CardBg,
+                            border = BorderStroke(1.dp, AppColors.Line)
+                        ) {
+                            Column(Modifier.padding(AppSpacing.md)) {
+                                Text(
+                                    draft.title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = AppColors.Ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(AppSpacing.xs))
+                                Text(
+                                    draft.versionLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AppColors.InkFaint
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(AppSpacing.sm))
+                    }
+                }
+                Spacer(Modifier.height(AppSpacing.xs))
+                Text("或者", style = MaterialTheme.typography.labelMedium, color = AppColors.InkFaint)
+                TextButton(onClick = onImportWord) { Text("导入 Word · 支持 .docx") }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
     )
 }
 
