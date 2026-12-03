@@ -169,7 +169,7 @@ fun EvidenceSheet(
             if (finding.evidence.isEmpty()) {
                 SheetBlock("参考材料") {
                     Text(
-                        "没有找到任何上传材料支持这条表述。",
+                        "这一条没有找到材料依据（未上传参考材料，或材料中查不到支持该表述的原文）。",
                         style = MaterialTheme.typography.bodySmall,
                         color = AppColors.Warn
                     )

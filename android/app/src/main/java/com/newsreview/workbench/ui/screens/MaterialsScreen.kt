@@ -59,7 +59,13 @@ fun MaterialsScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                InfoBanner("AI 的每条依据都能指回下面的具体行；引语还会跟录音逐句比对。材料只在本机，不出设备。")
+                InfoBanner("上传参考材料后，AI 的每条依据都能指回下面的具体行；引语还会跟录音逐句比对。材料只在本机，不出设备。")
+            }
+
+            if (state.materials.isEmpty()) {
+                item {
+                    InfoBanner("还没有上传参考材料。参考材料是选填的：不传也能核验，只是结论里不会有材料对照。")
+                }
             }
 
             items(state.materials, key = { it.id }) { material ->

@@ -49,7 +49,7 @@ import com.newsreview.workbench.ui.theme.AppSpacing
 /**
  * AI 预检报告。这里要讲清楚三件事：
  * ① AI 不是一级审核，它不签字、不改变稿件状态；
- * ② 每条结论都给材料对照，能指到参考材料的具体行；
+ * ② 上传了参考材料时，每条结论都给可定位的材料对照；没有材料时只标注疑点；
  * ③ 拿不准就标"待核实"，绝不替审核人下结论。
  */
 @Composable
@@ -113,7 +113,7 @@ fun AiReportScreen(
             item {
                 InfoBanner(
                     "AI 预检不是一级审核：它不签字、不改状态，只是每一级都能调用的辅助证据层。" +
-                        "下面每一条都带证据链，拿不准的会标成「待核实」。"
+                        "上传参考材料时会给出可定位的出处；没上传时只标疑点，拿不准的一律标成「待核实」。"
                 )
             }
 
@@ -280,7 +280,7 @@ private fun ServerReport(
             item {
                 InfoBanner(
                     "AI 预检不是一级审核：它不签字、不改状态，只是每一级都能调用的辅助证据层。" +
-                        "下面每一条都带材料依据，拿不准的会标成「待人工核实」。"
+                        "上传参考材料时会给出可定位的出处；没上传时只按稿子本身标疑点，拿不准的会标成「待人工核实」。"
                 )
             }
             item {
@@ -340,12 +340,15 @@ private fun ServerReport(
                         color = AppColors.Ink,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(Modifier.height(AppSpacing.sm))
-                    MaterialCompareBox(
-                        paragraphIndex = finding.paragraphIndex,
-                        quote = finding.quote,
-                        evidence = finding.evidence
-                    )
+                    // 有材料依据才显示对照框；没有材料时只列出问题本身，不出现空对照。
+                    if (finding.evidence.isNotEmpty()) {
+                        Spacer(Modifier.height(AppSpacing.sm))
+                        MaterialCompareBox(
+                            paragraphIndex = finding.paragraphIndex,
+                            quote = finding.quote,
+                            evidence = finding.evidence
+                        )
+                    }
                     Spacer(Modifier.height(AppSpacing.sm))
                     Text(finding.detail, style = MaterialTheme.typography.bodySmall, color = AppColors.Ink)
                     if (finding.suggestions.isNotEmpty()) {

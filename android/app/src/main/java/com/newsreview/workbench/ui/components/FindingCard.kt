@@ -81,7 +81,8 @@ fun FindingCard(
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(8.dp))
-        MaterialCompare(finding)
+        // 没有材料依据时不再显示「材料对照」框，避免出现空对照；问题本身仍然照常列出。
+        if (finding.evidence.isNotEmpty()) MaterialCompare(finding)
         Spacer(Modifier.height(8.dp))
         Text(finding.detail, style = MaterialTheme.typography.bodySmall, color = AppColors.Ink)
         if (finding.suggestions.isNotEmpty()) {

@@ -205,8 +205,14 @@ fun WordUploadDialog(
                     Text(if (manuscript == null) "选择稿件 .docx" else "稿件已选 · 重新选择")
                 }
                 TextButton(onClick = { openMaterials.launch(arrayOf(docx, "application/octet-stream")) }, enabled = !busy) {
-                    Text("选择参考材料（已选 ${materials.size} 份）")
+                    Text(if (materials.isEmpty()) "参考材料 · 选填" else "参考材料 · 已选 ${materials.size} 份")
                 }
+                Text(
+                    "参考材料是选填的：不上传时，AI 只按稿子本身找错别字、语病和表达问题；" +
+                        "上传通知 / 签到表 / 议程后，才会把时间、人数、职务等逐条与材料对照。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AppColors.InkSoft
+                )
                 if (revision) Text("未选择新材料时会沿用上一版材料。")
             }
         },

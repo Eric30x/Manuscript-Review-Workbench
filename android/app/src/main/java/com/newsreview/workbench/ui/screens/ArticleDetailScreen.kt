@@ -362,7 +362,7 @@ private fun CommentsTab(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "每条批注都带证据链，可逐条指回材料原文。",
+                        "每条批注都可逐条定位；上传了参考材料时会一并指向材料原文。",
                         style = MaterialTheme.typography.labelSmall,
                         color = AppColors.InkSoft
                     )
@@ -568,8 +568,15 @@ private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpe
                                     )
                                 }
                             }
+                            if (article.attachments.isEmpty()) {
+                                Text(
+                                    "还没有附带参考材料。不传也能核验，只是结论里不会有材料对照。",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AppColors.InkFaint
+                                )
+                            }
                             Text(
-                                "AI 给出的每一条依据，都能指回上面这些材料的具体行。",
+                                "上传了参考材料时，AI 给出的每一条依据都能指回上面这些材料的具体行。",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = AppColors.InkSoft
                             )
