@@ -93,7 +93,10 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         runNetwork({ api.originalParagraph(id, version, index) }, onReady)
     }
 
-    private fun <T> runNetwork(call: () -> T, onSuccess: (T) -> Unit) {
+    private fun <T> runNetwork(call: () -> T, onSuccess: (T) -> Unit) = runNetwork(call, onSuccess, null)
+
+    /** 带失败回调的重载：上传弹窗要把失败原因留在弹窗上，所以多一条 onError 通道。 */
+    private fun <T> runNetwork(call: () -> T, onSuccess: (T) -> Unit, onError: ((String) -> Unit)?) {
         if (state.value.busy) return
         repo.setBusy(true)
         viewModelScope.launch {
@@ -102,13 +105,18 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                notify(error.message ?: "请求失败，请重试")
+                val message = error.message ?: "请求失败，请重试"
+                notify(message)
+                onError?.invoke(message)
             } finally {
                 repo.setBusy(false)
             }
         }
     }
     fun consumeNotice() = repo.consumeNotice()
+
+    /** 上传弹窗打开时清掉上一次的失败原因。 */
+    fun clearUploadError() = repo.setUploadError(null)
 
     // ---------------------------------------------------------------- 写稿人
 
@@ -156,13 +164,18 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun uploadWord(manuscript: Uri, materials: List<Uri>, id: String?, onReady: (String) -> Unit) {
         val api = server ?: return
-        runNetwork({
-            val articleId = api.upload(word(manuscript), materials.map(::word), id)
-            api.article(articleId)
-        }) { article ->
-            repo.updateRemote(article)
-            onReady(article.id)
-        }
+        repo.setUploadError(null)
+        runNetwork(
+            call = {
+                val articleId = api.upload(word(manuscript), materials.map(::word), id)
+                api.article(articleId)
+            },
+            onSuccess = { article ->
+                repo.updateRemote(article)
+                onReady(article.id)
+            },
+            onError = { message -> repo.setUploadError(message) }
+        )
     }
 
     private fun word(uri: Uri): WordUpload {

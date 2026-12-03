@@ -26,7 +26,9 @@ data class WorkbenchState(
     val transcript: List<TranscriptCue> = DemoData.transcript(),
     val notice: String? = null,
     val connected: Boolean = false,
-    val busy: Boolean = false
+    val busy: Boolean = false,
+    /** 上传弹窗里的内联错误：上传失败时让原因留在弹窗上，而不是一闪而过的提示条。 */
+    val uploadError: String? = null
 ) {
     val userName: String get() = role?.let { DemoData.roleNames[it] } ?: ""
 
@@ -98,6 +100,8 @@ class WorkbenchRepository {
     fun notify(message: String) = mutate { it.copy(notice = message) }
 
     fun consumeNotice() = mutate { it.copy(notice = null) }
+
+    fun setUploadError(message: String?) = mutate { it.copy(uploadError = message) }
 
     // ------------------------------------------------------------ 查询
 

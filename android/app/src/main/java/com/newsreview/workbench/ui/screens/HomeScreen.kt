@@ -137,7 +137,10 @@ fun HomeScreen(
 
     fun startImport() {
         // 连了服务端就走上传弹窗（稿件 + 参考材料）；离线演示就用系统文件选择器挑手机里的 Word。
-        if (state.connected) upload = true
+        if (state.connected) {
+            vm.clearUploadError()
+            upload = true
+        }
         else pickDocx.launch(arrayOf(DOCX_MIME, "application/octet-stream"))
     }
 
@@ -296,9 +299,13 @@ fun HomeScreen(
     }
 
     if (upload) {
-        WordUploadDialog(revision = false, busy = state.busy, onDismiss = { upload = false }) { file, materials ->
-            vm.uploadWord(file, materials, null) { upload = false }
-        }
+        WordUploadDialog(
+            revision = false,
+            busy = state.busy,
+            error = state.uploadError,
+            onDismiss = { upload = false; vm.clearUploadError() },
+            onUpload = { file, materials -> vm.uploadWord(file, materials, null) { upload = false } }
+        )
     }
 
     if (showFlow) {

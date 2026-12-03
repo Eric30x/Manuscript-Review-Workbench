@@ -185,7 +185,8 @@ fun WordUploadDialog(
     revision: Boolean,
     busy: Boolean,
     onDismiss: () -> Unit,
-    onUpload: (Uri, List<Uri>) -> Unit
+    onUpload: (Uri, List<Uri>) -> Unit,
+    error: String? = null
 ) {
     val docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     var manuscript by remember { mutableStateOf<Uri?>(null) }
@@ -214,6 +215,8 @@ fun WordUploadDialog(
                     color = AppColors.InkSoft
                 )
                 if (revision) Text("未选择新材料时会沿用上一版材料。")
+                // 上传失败时把原因留在弹窗里：否则提示条会被弹窗挡住，看起来像"点了没反应"。
+                if (error != null) Text(error, style = MaterialTheme.typography.labelSmall, color = AppColors.Danger)
             }
         },
         confirmButton = {

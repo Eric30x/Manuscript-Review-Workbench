@@ -263,10 +263,15 @@ fun ArticleDetailScreen(
     }
 
     if (showRevisionUpload) {
-        WordUploadDialog(revision = true, busy = state.busy, onDismiss = { showRevisionUpload = false }) {
-            file, materials ->
-            vm.uploadWord(file, materials, article.id) { showRevisionUpload = false }
-        }
+        WordUploadDialog(
+            revision = true,
+            busy = state.busy,
+            error = state.uploadError,
+            onDismiss = { showRevisionUpload = false; vm.clearUploadError() },
+            onUpload = { file, materials ->
+                vm.uploadWord(file, materials, article.id) { showRevisionUpload = false }
+            }
+        )
     }
 
     if (state.connected && (showReturnDialog || showCommentDialog)) {
