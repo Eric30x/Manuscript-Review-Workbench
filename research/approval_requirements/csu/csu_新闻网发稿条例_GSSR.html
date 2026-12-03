@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    <!-- 360/QQ: using chrome core default -->
+    <meta name="renderer" content="webkit">
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title data-p="/sp/" data-r="false" data-m="c3lzLmluZGV4" data-f="false" data-x="relaxed" data-wx="false" data-l="en">中南大学新闻网</title>
+    <link rel="shortcut icon" href="/sp/favicon.ico"/>
+    <link rel="bookmark" href="/sp/favicon.ico"/>
+    <link href="/sp/layui/css/layui-4b9ed78fbac57bdd1ad965828bb747a9.css" rel="stylesheet"/>
+    <link href="/sp/layui/ext/formSelects-v4-de749d79a75737bd867c25aaa42f89f1.css" rel="stylesheet"/>
+    <link href="/sp/selectivity/selectivity-full-ec4188e4f20492d5d0bf511a85501f48.css" rel="stylesheet"/>
+    <link href="/sp/city-picker/css/city-picker.min-3752548e0052bfc27f64419a275016dc.css" rel="stylesheet"/>
+    <link href="/sp/font-awesome/css/all.min-a846ca597e49a54d51a1344193574794.css" rel="stylesheet"/>
+    <link href="/sp/css/common-7ebbaf493f34640f91eb65d30014ddf1.css" rel="stylesheet"/>
+
+    <!-- v 参数用于破除浏览器旧缓存：layui 内建弹窗默认标题曾写成 HTML 实体（&#x4FE1;&#x606F;），
+         标题转义修复后若客户端仍用缓存里的旧 layui.js，会继续显示成实体原文 -->
+    
+    <script src="/sp/layui/layui_en_US-d17d5780cd0e7cc116a9b5e534350d02.js?v=4"></script>
+    <script src="/sp/layui/ext/formSelects-v4.min-97addc3887d2380b4f197168ca34ea82.js"></script>
+    <script src="/sp/js/moment.min-da9d597b16092c9b54a0c99a158e98cd.js"></script>
+    <script src="/sp/js/moment-timezone-with-data-fcc0a5d930f37c28f83a16c1ea1a7d1a.js"></script>
+    <script src="/sp/js/base-6ba438e61670f62fd04b2ec6d96a0f5a.js?v=2"></script>
+    <script src="/sp/js/common-cded7230ee151dd2998c888fdaf1966b.js?v=3"></script>
+    <script src="/sp/js/jquery.cookie-c5342c010b3c145a5ae85ebf70ccd5d9.js"></script>
+    <script src="/sp/js/jquery.base64-977fd3a00d1870f0041d35fa251ed5f7.js"></script>
+    <script src="/sp/selectivity/selectivity-full-e8c6a2cd7811b2951cc66da36e15ff73.js"></script>
+    <script src="/sp/js/verify-2099595c6c4b61f2e85857b611bdf699.js"></script>
+    <script src="/sp/js/tdrag-9e1ad1dd6532777e4ad074841d3f541e.js"></script>
+    <script src="/sp/city-picker/js/city-picker.data.min-528356a672e21415a229ddccf580e7d3.js"></script>
+    <script src="/sp/city-picker/js/city-picker.min-937d9d2615e2d8d01c5d2405f70d56f9.js"></script>
+    <!--[if lt IE 9]>
+    <script src="/sp/html5.min-720189c61acaa42010a07a70541c04b1.js"></script>
+    <script src="/sp/respond.min-43f8e67af3194f1791c6e415195b6ca8.js"></script>
+    <![endif]-->
+    <link rel="canonical" href="https://news.csu.edu.cn/sp/"/><link href="/sp/css/news-ssr-24adbd87f2452939403187402b1d59ec.css" rel="stylesheet"/><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
+    
+    
+    <script type="text/javascript">
+        var __XHT_SUPPORT_INFO ="\u6682\u672A\u63D0\u4F9B\u8054\u7CFB\u65B9\u5F0F";
+    </script>
+</head>
+
+<header class="index-header">
+    <div class="header-top">
+        <a class="znzy-btn" href="https://www.csu.edu.cn" target="_blank">中南主页</a>
+        <div class="header-wrapper">
+            <img class="logo-img" src="/sp/images/news/logo-21018cdba3c58df5bb0808d04b115ef8.png" alt="中南大学新闻网"
+                 onerror="this.style.display='none'"/>
+            <div class="right">
+                <form action="/sp/ssr/news/search" method="get"
+                      style="display:flex;align-items:center;gap:12px;">
+                    <input class="header-search" type="text" name="keyword" placeholder="搜索新闻..."/>
+                    <button class="header-submit-btn" type="submit">在线投稿</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="header-bottom">
+        <div class="header-wrapper">
+            <nav class="menu">
+                <a class="menu-item active" href="/sp/ssr/news/home">首页</a>
+                <a class="menu-item" href="/sp/ssr/news/list?type=yw">要闻</a>
+                <a class="menu-item" href="/sp/ssr/news/list?type=zt">专题</a>
+                <a class="menu-item" href="/sp/ssr/news/list?type=sx">时讯</a>
+                <a class="menu-item" href="/sp/ssr/news/list?type=mt">媒体</a>
+                <a class="menu-item" href="/sp/ssr/news/list?type=rw">人物</a>
+                <a class="menu-item" href="/sp/ssr/news/list?type=gy">光影</a>
+            </nav>
+            <span class="time">2026/12/03 19:02:52</span>
+        </div>
+    </div>
+</header>
+<div class="header-placeholder"></div>
+
+<div class="news-home">
+
+    <!-- 头条 -->
+    <div class="row tt">
+        <div class="wrapper" style="cursor:pointer">
+            <div class="tt-title"></div>
+            <a class="tt-content" href="/sp/ssr/news/info?id=132843">
+                <div class="tt-scroll-inner">
+                    <span></span>
+                    <span>中央第十五巡视组巡视中南大学党委工作动员会召开</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- 要闻轮播 + 列表 -->
+    <div class="row yw">
+        <div class="wrapper">
+            
+            <div class="yw-swiper swiper">
+                <div class="swiper-wrapper">
+                    <div class="swiper-slide">
+                        <a href="/sp/ssr/news/info?id=133242">
+                            <img src="/sp/common/file/download?id=2a6fd0fbc13448b2b55594a5f52ed98c&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="slide-img" onerror="this.style.display='none'"/>
+                            <div class="slide-title">
+                                <span></span>
+                                <span>中南大学情景思政课《掘无止境》首演</span>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="swiper-slide">
+                        <a href="/sp/ssr/news/info?id=133065">
+                            <img src="/sp/common/file/download?id=ca7007dc40ef44d4816375b95b040034&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="slide-img" onerror="this.style.display='none'"/>
+                            <div class="slide-title">
+                                <span></span>
+                                <span>比亚迪杯中南大学第二十四届田径运动会举行</span>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="swiper-slide">
+                        <a href="/sp/ssr/news/info?id=133062">
+                            <img src="/sp/common/file/download?id=095be35071594bcb9610ca78d6b3a53f&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="slide-img" onerror="this.style.display='none'"/>
+                            <div class="slide-title">
+                                <span></span>
+                                <span>【特别报道】中南师生共度民族文化节  体验多彩民族风</span>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="swiper-slide">
+                        <a href="/sp/ssr/news/info?id=133042">
+                            <img src="/sp/common/file/download?id=b693fdf65b404dbc8c2ec0ed7a38239f&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="slide-img" onerror="this.style.display='none'"/>
+                            <div class="slide-title">
+                                <span></span>
+                                <span>2026年度新进教职工入职：成就学生、成就中南、成就自己</span>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="swiper-slide">
+                        <a href="/sp/ssr/news/info?id=132843">
+                            <img src="/sp/common/file/download?id=bddde87e8b094db6b2c773a27fa2faff&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="slide-img" onerror="this.style.display='none'"/>
+                            <div class="slide-title">
+                                <span></span>
+                                <span>中央第十五巡视组巡视中南大学党委工作动员会召开</span>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="swiper-slide">
+                        <a href="/sp/ssr/news/info?id=132827">
+                            <img src="/sp/common/file/download?id=628b3b09217e4bb7bb3527060aade5ab&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="slide-img" onerror="this.style.display='none'"/>
+                            <div class="slide-title">
+                                <span></span>
+                                <span>校党委书记安实讲授2026级“新生第一课”：青春向党 挺膺担当 走好新时代的长征路</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                <div class="swiper-pagination"></div>
+                <div class="swiper-button-prev"></div>
+                <div class="swiper-button-next"></div>
+            </div>
+            
+            <div class="right">
+                <a class="item has-image" href="/sp/ssr/news/info?id=132843">
+                    <img src="/sp/common/file/download?id=bddde87e8b094db6b2c773a27fa2faff&amp;.me=c3lzLmluZGV4" alt="" class="item-img"
+                         onerror="this.style.display='none'"/>
+                    <div class="front">
+                        <div class="time">
+                            <span class="day">26</span>
+                            <span>2026/10</span>
+                        </div>
+                        <div class="content">
+                            <div class="bt-content">
+                                <span></span>
+                                <span>中央第十五巡视组巡视中南大学党委工作动员会召开</span>
+                            </div>
+                        </div>
+                    </div>
+                </a><a class="item has-image" href="/sp/ssr/news/info?id=133308">
+                    <img src="/sp/common/file/download?id=9ea5ece0a2fb440685de1adde9506c7a&amp;.me=c3lzLmluZGV4" alt="" class="item-img"
+                         onerror="this.style.display='none'"/>
+                    <div class="front">
+                        <div class="time">
+                            <span class="day">03</span>
+                            <span>2026/12</span>
+                        </div>
+                        <div class="content">
+                            <div class="bt-content">
+                                <span></span>
+                                <span>中南大学召开党的二十届五中全会精神融入思政课集体备课会</span>
+                            </div>
+                        </div>
+                    </div>
+                </a><a class="item has-image" href="/sp/ssr/news/info?id=133295">
+                    <img src="/sp/common/file/download?id=687cee9706ab476e85ea8d10568bc804&amp;.me=c3lzLmluZGV4" alt="" class="item-img"
+                         onerror="this.style.display='none'"/>
+                    <div class="front">
+                        <div class="time">
+                            <span class="day">03</span>
+                            <span>2026/12</span>
+                        </div>
+                        <div class="content">
+                            <div class="bt-content">
+                                <span></span>
+                                <span>中南大学联合主办2026 IEEE国际智能轨道交通大会</span>
+                            </div>
+                        </div>
+                    </div>
+                </a><a class="item has-image" href="/sp/ssr/news/info?id=133296">
+                    <img src="/sp/common/file/download?id=765e40dd229b4771996a0d93571e6541&amp;.me=c3lzLmluZGV4" alt="" class="item-img"
+                         onerror="this.style.display='none'"/>
+                    <div class="front">
+                        <div class="time">
+                            <span class="day">03</span>
+                            <span>2026/12</span>
+                        </div>
+                        <div class="content">
+                            <div class="bt-content">
+                                <span></span>
+                                <span>中南大学启动校史修编工作</span>
+                            </div>
+                        </div>
+                    </div>
+                </a><a class="item has-image" href="/sp/ssr/news/info?id=133224">
+                    <img src="/sp/common/file/download?id=dc0eac1a321b4a0ba1f0568203158743&amp;.me=c3lzLmluZGV4" alt="" class="item-img"
+                         onerror="this.style.display='none'"/>
+                    <div class="front">
+                        <div class="time">
+                            <span class="day">03</span>
+                            <span>2026/12</span>
+                        </div>
+                        <div class="content">
+                            <div class="bt-content">
+                                <span></span>
+                                <span>中南大学李海峰教授当选国际电气电子工程师学会会士</span>
+                            </div>
+                        </div>
+                    </div>
+                </a><a class="item has-image" href="/sp/ssr/news/info?id=133299">
+                    <img src="/sp/common/file/download?id=03a9b2292bea49348a26ec77fdff5386&amp;.me=c3lzLmluZGV4" alt="" class="item-img"
+                         onerror="this.style.display='none'"/>
+                    <div class="front">
+                        <div class="time">
+                            <span class="day">02</span>
+                            <span>2026/12</span>
+                        </div>
+                        <div class="content">
+                            <div class="bt-content">
+                                <span></span>
+                                <span>【学习】习近平：在纪念朱德同志诞辰140周年座谈会上的讲话</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 时讯 + 媒体 -->
+    <div class="row">
+        <div class="wrapper">
+            <div class="sx">
+                <div class="header">
+                    <div class="icon icon-sx"></div>
+                    <div class="header-title">时讯</div>
+                    <a class="more" href="/sp/ssr/news/list?type=sx" style="color:#fff">更多</a>
+                </div>
+                <div class="main">
+                    
+                    <div class="list">
+                        <a class="list-item" href="/sp/ssr/news/info?id=132843">
+                            <div class="item-date">
+                                <div class="item-date-day">26</div>
+                                <div class="item-date-month">10-2026</div>
+                            </div>
+                            <div class="item-body">
+                                <span class="item-title">中央第十五巡视组巡视中南大学党委工作动员会召开</span>
+                            </div>
+                        </a><a class="list-item" href="/sp/ssr/news/info?id=133295">
+                            <div class="item-date">
+                                <div class="item-date-day">03</div>
+                                <div class="item-date-month">12-2026</div>
+                            </div>
+                            <div class="item-body">
+                                <span class="item-title">中南大学联合主办2026 IEEE国际智能轨道交通大会</span>
+                            </div>
+                        </a><a class="list-item" href="/sp/ssr/news/info?id=133296">
+                            <div class="item-date">
+                                <div class="item-date-day">03</div>
+                                <div class="item-date-month">12-2026</div>
+                            </div>
+                            <div class="item-body">
+                                <span class="item-title">中南大学启动校史修编工作</span>
+                            </div>
+                        </a><a class="list-item" href="/sp/ssr/news/info?id=133224">
+                            <div class="item-date">
+                                <div class="item-date-day">03</div>
+                                <div class="item-date-month">12-2026</div>
+                            </div>
+                            <div class="item-body">
+                                <span class="item-title">中南大学李海峰教授当选国际电气电子工程师学会会士</span>
+                            </div>
+                        </a><a class="list-item" href="/sp/ssr/news/info?id=133293">
+                            <div class="item-date">
+                                <div class="item-date-day">02</div>
+                                <div class="item-date-month">12-2026</div>
+                            </div>
+                            <div class="item-body">
+                                <span class="item-title">学校召开离退休干部党建工作部署会</span>
+                            </div>
+                        </a><a class="list-item" href="/sp/ssr/news/info?id=133299">
+                            <div class="item-date">
+                                <div class="item-date-day">02</div>
+                                <div class="item-date-month">12-2026</div>
+                            </div>
+                            <div class="item-body">
+                                <span class="item-title">【学习】习近平：在纪念朱德同志诞辰140周年座谈会上的讲话</span>
+                            </div>
+                        </a><a class="list-item" href="/sp/ssr/news/info?id=133236">
+                            <div class="item-date">
+                                <div class="item-date-day">01</div>
+                                <div class="item-date-month">12-2026</div>
+                            </div>
+                            <div class="item-body">
+                                <span class="item-title">中南大学举办2026关键矿产安全开采高端论坛 </span>
+                            </div>
+                        </a><a class="list-item" href="/sp/ssr/news/info?id=133274">
+                            <div class="item-date">
+                                <div class="item-date-day">01</div>
+                                <div class="item-date-month">12-2026</div>
+                            </div>
+                            <div class="item-body">
+                                <span class="item-title">【学习】习近平对法治宣传教育工作作出重要指示</span>
+                            </div>
+                        </a><a class="list-item" href="/sp/ssr/news/info?id=133269">
+                            <div class="item-date">
+                                <div class="item-date-day">01</div>
+                                <div class="item-date-month">12-2026</div>
+                            </div>
+                            <div class="item-body">
+                                <span class="item-title">【学习】习近平：使互联网成为思想引领、道德培育、文化传承的重要阵地</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="mt">
+                <div class="header">
+                    <div class="icon icon-mt"></div>
+                    <div class="header-title">媒体</div>
+                    <a class="more" href="/sp/ssr/news/list?type=mt">更多</a>
+                </div>
+                <div class="main">
+                    
+                    <a class="mt-item" href="/sp/ssr/news/info?id=133231">
+                        <div class="time-box">
+                            <span class="day">30</span>
+                            <span>2026/11</span>
+                        </div>
+                        <div class="mt-title">
+                            <span>[<span>新华社</span>] </span>
+                            <span>赤诚，镌刻岁月——走近“七一勋章”获得者（上）</span>
+                        </div>
+                    </a><a class="mt-item" href="/sp/ssr/news/info?id=133230">
+                        <div class="time-box">
+                            <span class="day">30</span>
+                            <span>2026/11</span>
+                        </div>
+                        <div class="mt-title">
+                            <span>[<span>新华社</span>] </span>
+                            <span>初心，融入奉献——走近“七一勋章”获得者（下）</span>
+                        </div>
+                    </a><a class="mt-item" href="/sp/ssr/news/info?id=133229">
+                        <div class="time-box">
+                            <span class="day">30</span>
+                            <span>2026/11</span>
+                        </div>
+                        <div class="mt-title">
+                            <span>[<span>央广网</span>] </span>
+                            <span>120支队伍角逐！ “满天星杯”2026中南大学校友及大学生创新创业大赛复赛开赛</span>
+                        </div>
+                    </a><a class="mt-item" href="/sp/ssr/news/info?id=133198">
+                        <div class="time-box">
+                            <span class="day">25</span>
+                            <span>2026/11</span>
+                        </div>
+                        <div class="mt-title">
+                            <span>[<span>人民网</span>] </span>
+                            <span>湘雅二医院教授参编WHO首部成人1型糖尿病指南发布</span>
+                        </div>
+                    </a><a class="mt-item" href="/sp/ssr/news/info?id=133141">
+                        <div class="time-box">
+                            <span class="day">20</span>
+                            <span>2026/11</span>
+                        </div>
+                        <div class="mt-title">
+                            <span>[<span>中国青年报</span>] </span>
+                            <span>AI走进大学课堂：教什么，怎么教</span>
+                        </div>
+                    </a><a class="mt-item" href="/sp/ssr/news/info?id=133303">
+                        <div class="time-box">
+                            <span class="day">03</span>
+                            <span>2026/12</span>
+                        </div>
+                        <div class="mt-title">
+                            <span>[<span>红网</span>] </span>
+                            <span>湘雅二医院在湖南省医务社会工作服务职业技能大赛中斩获一等奖</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 专题 -->
+    <div class="row zt">
+        <div class="wrapper">
+            <div class="header">
+                <div class="icon icon-zt"></div>
+                <div class="header-title">专题</div>
+                <a class="more" href="/sp/ssr/news/list?type=zt">更多</a>
+            </div>
+            <div class="main">
+                
+                <a class="zt-item" href="/sp/ssr/news/list?type=zt&amp;tag=27">
+                    <img src="/sp/common/file/download?id=195a9cf1e4b74e0b8fd376cc6be6852d&amp;.me=c3lzLmluZGV4" alt="" class="zt-img"/>
+                    
+                </a><a class="zt-item" href="/sp/ssr/news/list?type=zt&amp;tag=111">
+                    <img src="/sp/common/file/download?id=d8c1a19a63fe450295c8a40dc16a24df&amp;.me=c3lzLmluZGV4" alt="" class="zt-img"/>
+                    
+                </a><a class="zt-item" href="/sp/ssr/news/list?type=zt&amp;tag=26">
+                    <img src="/sp/common/file/download?id=78608dda9dad47c28396e009344162a7&amp;.me=c3lzLmluZGV4" alt="" class="zt-img"/>
+                    
+                </a><a class="zt-item" href="/sp/ssr/news/list?type=zt&amp;tag=107">
+                    <img src="/sp/common/file/download?id=d903d92d47cd40b2aca9079c86469ebe&amp;.me=c3lzLmluZGV4" alt="" class="zt-img"/>
+                    
+                </a><a class="zt-item" href="/sp/ssr/news/list?type=zt&amp;tag=30">
+                    <img src="/sp/common/file/download?id=4edce03016e64f5681d8d8956a264d7f&amp;.me=c3lzLmluZGV4" alt="" class="zt-img"/>
+                    
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 光影 (Swiper Coverflow) -->
+    <div class="row gy">
+        <div class="header" style="width:90%;max-width:1300px;margin:0 auto;">
+            <div class="icon icon-gy"></div>
+            <div class="header-title">光影</div>
+            <a class="more" href="/sp/ssr/news/list?type=gy">更多</a>
+        </div>
+        
+        <div class="gy-swiper swiper" id="gy-coverflow-swiper"
+             style="width:90%;max-width:1300px;margin:0 auto;">
+            <div class="swiper-wrapper" id="gy-swiper-wrapper"></div>
+            <div class="swiper-pagination"></div>
+        </div>
+        <div style="display:none;" id="gy-data-source">
+            
+                <div class="gy-data-item" data-id="133218" data-fm="/common/file/download?id=3c5799e90dfc44df9dcd66a7c72f87c6&amp;.me=c3lzLmluZGV4" data-bt="【湖南新闻联播】机器人技术人才紧缺  湖南高校培养提速" data-tag="媒体"></div>
+            
+                <div class="gy-data-item" data-id="133210" data-fm="/common/file/download?id=974594dc4a034646ba2e08b66c45501a&amp;.me=c3lzLmluZGV4" data-bt="秋意浓" data-tag="视听"></div>
+            
+                <div class="gy-data-item" data-id="133209" data-fm="/common/file/download?id=7314fe70f4604cd69a194e3630b11c47&amp;.me=c3lzLmluZGV4" data-bt="比亚迪杯中南大学第二十四届田径运动会举行" data-tag="视听"></div>
+            
+                <div class="gy-data-item" data-id="132971" data-fm="/common/file/download?id=a941c05d1ad040d1aaeb200613dff86a&amp;.me=c3lzLmluZGV4" data-bt="心之所向" data-tag="视听"></div>
+            
+                <div class="gy-data-item" data-id="132965" data-fm="/common/file/download?id=f24e792ca5c343e1b45934ca11547e2c&amp;.me=c3lzLmluZGV4" data-bt="中南里的我们" data-tag="视听"></div>
+            
+                <div class="gy-data-item" data-id="133217" data-fm="/common/file/download?id=6ffdf639ef284de8be8d6175f268b3eb&amp;.me=c3lzLmluZGV4" data-bt="秋意浓" data-tag="图说"></div>
+            
+                <div class="gy-data-item" data-id="133014" data-fm="/common/file/download?id=bee9066b890c49eebbaf2c8e15bcf2a9&amp;.me=c3lzLmluZGV4" data-bt="中国物理学会2026秋季学术会议在中南大学举行" data-tag="视听"></div>
+            
+                <div class="gy-data-item" data-id="132974" data-fm="/common/file/download?id=f2053f747c2d4cdd9ff9ed81dc036c0f&amp;.me=c3lzLmluZGV4" data-bt="长征永远在路上" data-tag="视听"></div>
+            
+                <div class="gy-data-item" data-id="133216" data-fm="/common/file/download?id=28ebfa88629e42f3a1dbbb190bd409c8&amp;.me=c3lzLmluZGV4" data-bt="【湖南卫视】中国物理学会2026秋季学术会议在长沙开幕" data-tag="媒体"></div>
+            
+                <div class="gy-data-item" data-id="132809" data-fm="/common/file/download?id=8a7e3936ab7046df8b962e5eb2cffe50&amp;.me=c3lzLmluZGV4" data-bt="“长征·丰碑”专场晚会" data-tag="图说"></div>
+            
+                <div class="gy-data-item" data-id="132975" data-fm="/common/file/download?id=8ba759d2fbb34b79a0965e828a7c2505&amp;.me=c3lzLmluZGV4" data-bt="青春 正在队列" data-tag="视听"></div>
+            
+                <div class="gy-data-item" data-id="132983" data-fm="/common/file/download?id=3510820eb33447f588e112e106f867ab&amp;.me=c3lzLmluZGV4" data-bt="中南“隅”见秋" data-tag="视听"></div>
+            
+        </div>
+    </div>
+
+    <!-- 人物 (Swiper + Controller) -->
+    <div class="row rw">
+        <div class="wrapper">
+            <div class="header">
+                <div class="icon icon-rw"></div>
+                <div class="header-title">人物</div>
+                <a class="more" href="/sp/ssr/news/list?type=rw">更多</a>
+            </div>
+            <div class="main">
+                
+                <div class="rw-detail-swiper swiper" id="rw-detail-swiper">
+                    <div class="swiper-wrapper">
+                        <div class="swiper-slide">
+                            <div class="rw-detail">
+                                <a href="/sp/ssr/news/info?id=132459">
+                                    <img class="rw-avatar" src="/sp/common/file/download?id=948603bb69fb44c494d151f1081b09bb&amp;.me=c3lzLmluZGV4" alt=""/>
+                                    
+                                    <div class="rw-info">
+                                        <div class="rw-name">梁慧</div>
+                                        <div class="rw-desc"></div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="swiper-slide">
+                            <div class="rw-detail">
+                                <a href="/sp/ssr/news/info?id=132327">
+                                    <img class="rw-avatar" src="/sp/common/file/download?id=d9f28996b94a43a4aea724b289de7cab&amp;.me=c3lzLmluZGV4" alt=""/>
+                                    
+                                    <div class="rw-info">
+                                        <div class="rw-name">刘傥</div>
+                                        <div class="rw-desc"></div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="swiper-slide">
+                            <div class="rw-detail">
+                                <a href="/sp/ssr/news/info?id=132319">
+                                    <img class="rw-avatar" src="/sp/common/file/download?id=3b572ab34a7a4a1c90b60889955e2a48&amp;.me=c3lzLmluZGV4" alt=""/>
+                                    
+                                    <div class="rw-info">
+                                        <div class="rw-name">张丽娜</div>
+                                        <div class="rw-desc"></div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="swiper-slide">
+                            <div class="rw-detail">
+                                <a href="/sp/ssr/news/info?id=132305">
+                                    <img class="rw-avatar" src="/sp/common/file/download?id=d6fd2c0e520d48a5a3c7151f16e544ac&amp;.me=c3lzLmluZGV4" alt=""/>
+                                    
+                                    <div class="rw-info">
+                                        <div class="rw-name">蒋卫红</div>
+                                        <div class="rw-desc"></div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="swiper-slide">
+                            <div class="rw-detail">
+                                <a href="/sp/ssr/news/info?id=132307">
+                                    <img class="rw-avatar" src="/sp/common/file/download?id=f3da5094a449432bb7b6b1dde9913035&amp;.me=c3lzLmluZGV4" alt=""/>
+                                    
+                                    <div class="rw-info">
+                                        <div class="rw-name">周智广</div>
+                                        <div class="rw-desc"></div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="swiper-slide">
+                            <div class="rw-detail">
+                                <a href="/sp/ssr/news/info?id=132299">
+                                    <img class="rw-avatar" src="/sp/common/file/download?id=0daec70a83364b0b886d0a7f0d964a3b&amp;.me=c3lzLmluZGV4" alt=""/>
+                                    
+                                    <div class="rw-info">
+                                        <div class="rw-name">王锷</div>
+                                        <div class="rw-desc"></div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="rw-thumbs swiper" id="rw-thumbs-swiper"
+                     style="margin-top:30px;">
+                    <div class="swiper-wrapper" style="justify-content:center;">
+                        <div class="swiper-slide rw-thumb" style="width:auto;flex-shrink:0;">
+                            <a href="/sp/ssr/news/info?id=132459">
+                                <img src="/sp/common/file/download?id=948603bb69fb44c494d151f1081b09bb&amp;.me=c3lzLmluZGV4" alt=""/>
+                                
+                                <div class="thumb-name">梁慧</div>
+                            </a>
+                        </div>
+                        <div class="swiper-slide rw-thumb" style="width:auto;flex-shrink:0;">
+                            <a href="/sp/ssr/news/info?id=132327">
+                                <img src="/sp/common/file/download?id=d9f28996b94a43a4aea724b289de7cab&amp;.me=c3lzLmluZGV4" alt=""/>
+                                
+                                <div class="thumb-name">刘傥</div>
+                            </a>
+                        </div>
+                        <div class="swiper-slide rw-thumb" style="width:auto;flex-shrink:0;">
+                            <a href="/sp/ssr/news/info?id=132319">
+                                <img src="/sp/common/file/download?id=3b572ab34a7a4a1c90b60889955e2a48&amp;.me=c3lzLmluZGV4" alt=""/>
+                                
+                                <div class="thumb-name">张丽娜</div>
+                            </a>
+                        </div>
+                        <div class="swiper-slide rw-thumb" style="width:auto;flex-shrink:0;">
+                            <a href="/sp/ssr/news/info?id=132305">
+                                <img src="/sp/common/file/download?id=d6fd2c0e520d48a5a3c7151f16e544ac&amp;.me=c3lzLmluZGV4" alt=""/>
+                                
+                                <div class="thumb-name">蒋卫红</div>
+                            </a>
+                        </div>
+                        <div class="swiper-slide rw-thumb" style="width:auto;flex-shrink:0;">
+                            <a href="/sp/ssr/news/info?id=132307">
+                                <img src="/sp/common/file/download?id=f3da5094a449432bb7b6b1dde9913035&amp;.me=c3lzLmluZGV4" alt=""/>
+                                
+                                <div class="thumb-name">周智广</div>
+                            </a>
+                        </div>
+                        <div class="swiper-slide rw-thumb" style="width:auto;flex-shrink:0;">
+                            <a href="/sp/ssr/news/info?id=132299">
+                                <img src="/sp/common/file/download?id=0daec70a83364b0b886d0a7f0d964a3b&amp;.me=c3lzLmluZGV4" alt=""/>
+                                
+                                <div class="thumb-name">王锷</div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 融媒 + 校报 -->
+    <div class="row">
+        <div class="wrapper">
+            <div class="rm">
+                <div class="header">
+                    <div class="icon icon-rm"></div>
+                    <div class="header-title">融媒</div>
+                </div>
+                <div class="main">
+                    
+                    <div class="rm-grid">
+                        <a class="rm-item" href="地址"
+                           target="_blank">
+                            <img src="/sp/common/file/download?id=595f2c313782412f9b96b3633e0c51d1&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="rm-qrcode"/>
+                            <img src="/sp/common/file/download?id=cde4d53b472a42a7a9c75f88f110dc20&amp;.me=c3lzLmluZGV4" alt=""/>
+                            
+                        </a><a class="rm-item" href="https://weibo.com/u/1871765890"
+                           target="_blank">
+                            
+                            <img src="/sp/common/file/download?id=ee4d38af416e4c01b50e21763c14b724&amp;.me=c3lzLmluZGV4" alt=""/>
+                            
+                        </a><a class="rm-item" href="javascript:;"
+                           target="_self">
+                            <img src="/sp/common/file/download?id=76768a1a5f474788a6f69e060333adcc&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="rm-qrcode"/>
+                            <img src="/sp/common/file/download?id=d9a00abf92094b558c14b1916f85daf2&amp;.me=c3lzLmluZGV4" alt=""/>
+                            
+                        </a><a class="rm-item" href="http://www.moe.gov.cn/index.html"
+                           target="_blank">
+                            
+                            <img src="/sp/common/file/download?id=06afed93be774654821f7d7ab503bfa4&amp;.me=c3lzLmluZGV4" alt=""/>
+                            
+                        </a><a class="rm-item" href="1"
+                           target="_blank">
+                            <img src="/sp/common/file/download?id=f3b8e4cd8c0e4ca299013bf3392d077b&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="rm-qrcode"/>
+                            <img src="/sp/common/file/download?id=c545bc9521d940dca89875057b76e2ce&amp;.me=c3lzLmluZGV4" alt=""/>
+                            
+                        </a><a class="rm-item" href="2"
+                           target="_blank">
+                            <img src="/sp/common/file/download?id=cff845101cb443a394a3cba3929c03a3&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="rm-qrcode"/>
+                            <img src="/sp/common/file/download?id=de4998d5eeea491a9c90fbddd840addf&amp;.me=c3lzLmluZGV4" alt=""/>
+                            
+                        </a><a class="rm-item" href="2"
+                           target="_blank">
+                            <img src="/sp/common/file/download?id=ec4ddfb2fbfe4005ae648c14b4978c5b&amp;.me=c3lzLmluZGV4" alt=""
+                                 class="rm-qrcode"/>
+                            <img src="/sp/common/file/download?id=c5502212e2064a63878d51df7ce81b54&amp;.me=c3lzLmluZGV4" alt=""/>
+                            
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="xb">
+                <div class="header">
+                    <div class="icon icon-xb"></div>
+                    <div class="header-title">校报</div>
+                    <a class="more" href="https://zndxb.ihwrm.com/" target="_blank">更多</a>
+                </div>
+                <div class="main">
+                    
+                    <a href="https://zndxb.ihwrm.com/index/index/index/release_id/235764.html" target="_blank">
+                        <img src="/sp/common/file/download?id=165f47f9cfb244c28b2f5046e9236eeb&amp;.me=c3lzLmluZGV4" alt="" class="xb-img"
+                             onerror="this.style.display='none'"/>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<footer class="index-footer">
+    
+    <div class="footer-bottom">
+        Copyright © 2014-2026 中南大学党委宣传部（新闻中心）版权所有 湘ICP备05005659号-1
+    </div>
+</footer>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        var ywEl = document.querySelector('.yw-swiper');
+        if (ywEl && ywEl.querySelectorAll('.swiper-slide').length > 1) {
+            new Swiper(ywEl, {
+                loop: true, speed: 1200, spaceBetween: 0, slidesPerView: 1,
+                autoplay: {delay: 3000, disableOnInteraction: false},
+                pagination: {el: ywEl.querySelector('.swiper-pagination'), clickable: true},
+                navigation: {
+                    nextEl: ywEl.querySelector('.swiper-button-next'),
+                    prevEl: ywEl.querySelector('.swiper-button-prev')
+                }
+            });
+        }
+
+        var gyWrapper = document.getElementById('gy-swiper-wrapper');
+        var gyDataSource = document.getElementById('gy-data-source');
+        if (gyWrapper && gyDataSource) {
+            var gyItems = gyDataSource.querySelectorAll('.gy-data-item');
+            var gyData = [];
+            gyItems.forEach(function (el) {
+                gyData.push({
+                    id: el.getAttribute('data-id'),
+                    fm: el.getAttribute('data-fm'),
+                    bt: el.getAttribute('data-bt'),
+                    tag: el.getAttribute('data-tag')
+                });
+            });
+            for (var i = 0; i < gyData.length; i += 2) {
+                var slide = document.createElement('div');
+                slide.className = 'swiper-slide';
+                var col = document.createElement('div');
+                col.className = 'gy-col';
+                for (var j = i; j < i + 2 && j < gyData.length; j++) {
+                    var item = gyData[j];
+                    var gyItem = document.createElement('a');
+                    gyItem.className = 'gy-item';
+                    gyItem.href = '/ssr/news/info?id=' + item.id;
+                    gyItem.innerHTML = '<div class="gy-item-img" style="background-image:url(' + item.fm + ')"></div><div class="gy-bt-top"><div class="gy-tag">' + item.tag + '</div><div class="gy-bt">' + item.bt + '</div></div>';
+                    gyItem.addEventListener('mouseenter', function (e) {
+                        var imgs = this.querySelectorAll('.gy-item-img');
+                        var bts = this.querySelectorAll('.gy-bt-top');
+                        imgs.forEach(function (el) {
+                            el.animate([{transform: 'scale(1)', opacity: '1'}, {
+                                transform: 'scale(1.4)',
+                                opacity: '1'
+                            }], {duration: 300, fill: 'forwards'});
+                        });
+                        bts.forEach(function (el) {
+                            el.animate([{bottom: '-30px'}, {bottom: '0px'}], {duration: 300, fill: 'forwards'});
+                        });
+                    });
+                    gyItem.addEventListener('mouseleave', function (e) {
+                        var imgs = this.querySelectorAll('.gy-item-img');
+                        var bts = this.querySelectorAll('.gy-bt-top');
+                        imgs.forEach(function (el) {
+                            el.animate([{transform: 'scale(1.2)', opacity: '0.6'}, {
+                                transform: 'scale(1)',
+                                opacity: '1'
+                            }], {duration: 300, fill: 'forwards'});
+                        });
+                        bts.forEach(function (el) {
+                            el.animate([{bottom: '0px'}, {bottom: '-30px'}], {duration: 300, fill: 'forwards'});
+                        });
+                    });
+                    col.appendChild(gyItem);
+                }
+                slide.appendChild(col);
+                gyWrapper.appendChild(slide);
+            }
+            var gySwiper = document.getElementById('gy-coverflow-swiper');
+            new Swiper(gySwiper, {
+                effect: 'coverflow', grabCursor: true, slidesPerView: 3, centeredSlides: true,
+                coverflowEffect: {rotate: 30, stretch: 10, depth: 100, modifier: 1, slideShadows: false},
+                pagination: {el: gySwiper.querySelector('.swiper-pagination'), clickable: true},
+                speed: 500, loop: true, spaceBetween: 10,
+                autoplay: {delay: 3000, disableOnInteraction: true, pauseOnMouseEnter: true}
+            });
+        }
+
+        var rwDetailEl = document.getElementById('rw-detail-swiper');
+        var rwThumbsEl = document.getElementById('rw-thumbs-swiper');
+        if (rwDetailEl && rwThumbsEl) {
+            var rwThumbsSwiper = new Swiper(rwThumbsEl, {
+                spaceBetween: 0,
+                slidesPerView: 5,
+                slideToClickedSlide: true,
+                watchSlidesProgress: true
+            });
+            var rwDetailSwiper = new Swiper(rwDetailEl, {
+                effect: 'fade',
+                fadeEffect: {crossFade: true},
+                speed: 1000,
+                spaceBetween: 0,
+                slidesPerView: 1,
+                autoplay: {delay: 3000, disableOnInteraction: false, pauseOnMouseEnter: true},
+                thumbs: {swiper: rwThumbsSwiper}
+            });
+            rwThumbsEl.querySelectorAll('.swiper-slide').forEach(function (s, i) {
+                s.addEventListener('mouseenter', function () {
+                    rwDetailSwiper.slideTo(i);
+                    rwDetailSwiper.autoplay.stop();
+                });
+                s.addEventListener('mouseleave', function () {
+                    rwDetailSwiper.autoplay.start();
+                });
+            });
+        }
+
+        var timeEl = document.querySelector('.index-header .time');
+        if (timeEl) setInterval(function () {
+            var n = new Date();
+            timeEl.textContent = n.getFullYear() + '/' + String(n.getMonth() + 1).padStart(2, '0') + '/' + String(n.getDate()).padStart(2, '0') + '   ' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') + ':' + String(n.getSeconds()).padStart(2, '0');
+        }, 1000);
+
+        // 头条标题动态滚动：根据内容实际高度生成 keyframes（对齐 Vue getTtBtStyle）
+        (function initTtScroll() {
+            var ttInner = document.querySelector('.tt-content.scroll .tt-scroll-inner');
+            if (!ttInner) return;
+            var containerH = 70; // .tt-content 容器高度
+            var innerH = ttInner.scrollHeight;
+            if (innerH <= containerH) return;
+            var diff = innerH - containerH;
+            var styleId = 'keyframes-tt-scroll';
+            if (!document.getElementById(styleId)) {
+                var style = document.createElement('style');
+                style.id = styleId;
+                var css = '@keyframes tt-scroll-dyn {';
+                css += '0%,10% { transform: translateY(0); }';
+                css += '40%,90% { transform: translateY(-' + diff + 'px); }';
+                css += '100% { transform: translateY(0); }';
+                css += '}';
+                style.textContent = css;
+                document.head.appendChild(style);
+            }
+            ttInner.style.animation = 'tt-scroll-dyn 8s linear infinite';
+        })();
+
+        // 要闻右侧列表标题滚动：高度超过3行时自动滚动（对齐 Vue getTtBtStyle）
+        (function initYwBtScroll() {
+            var btEls = document.querySelectorAll('.yw .right .item .bt-content');
+            btEls.forEach(function (el) {
+                var containerH = 72; // .content height = line-height 24 * 3
+                if (el.scrollHeight <= containerH) return;
+                var diff = el.scrollHeight - containerH;
+                var id = 'keyframes-yw-bt-' + (Math.random() + '').slice(2, 8);
+                var style = document.createElement('style');
+                style.id = id;
+                var css = '@keyframes ' + id + ' {';
+                css += '0%,10% { transform: translateY(0); }';
+                css += '40%,90% { transform: translateY(-' + diff + 'px); }';
+                css += '100% { transform: translateY(0); }';
+                css += '}';
+                style.textContent = css;
+                document.head.appendChild(style);
+                el.style.animation = id + ' 8s linear infinite';
+            });
+        })();
+
+    });
+</script>
+</body>
+</html>

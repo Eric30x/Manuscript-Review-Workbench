@@ -1,0 +1,4 @@
+# Research workspace: commit traceable text/image sources; keep binary build artifacts out
+submission/*.apk
+*.zip
+__pycache__/
