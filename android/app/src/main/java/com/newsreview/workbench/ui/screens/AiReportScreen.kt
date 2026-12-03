@@ -30,8 +30,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
 import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleStatus
+import com.newsreview.workbench.domain.model.FindingCategory
 import com.newsreview.workbench.domain.model.FindingLevel
 import com.newsreview.workbench.domain.model.Role
+import com.newsreview.workbench.domain.model.VerifyStatus
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
@@ -316,8 +318,20 @@ private fun ServerReport(
                 SectionCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Tag("第 ${finding.paragraphIndex + 1} 段", AppColors.Line, AppColors.InkSoft)
+                        if (finding.category != FindingCategory.OTHER) {
+                            Spacer(Modifier.width(AppSpacing.sm))
+                            Tag(finding.category.label, AppColors.Line, AppColors.InkSoft)
+                        }
                         Spacer(Modifier.width(AppSpacing.sm))
-                        Tag("待人工核实", AppColors.WarnBg, AppColors.Warn)
+                        // 状态由后端 verification 算好，这里只负责上色，不再写死「待人工核实」。
+                        val status = finding.status
+                        val (statusBg, statusFg) = when (status) {
+                            VerifyStatus.CONFLICT, VerifyStatus.HUMAN_CONFIRMED ->
+                                AppColors.DangerBg to AppColors.Danger
+                            VerifyStatus.SUPPORTED -> AppColors.SuccessBg to AppColors.Success
+                            else -> AppColors.WarnBg to AppColors.Warn
+                        }
+                        Tag(status?.label ?: "待人工核实", statusBg, statusFg)
                     }
                     Spacer(Modifier.height(AppSpacing.sm))
                     Text(

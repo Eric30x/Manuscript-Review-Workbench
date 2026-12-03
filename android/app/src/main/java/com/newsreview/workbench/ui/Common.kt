@@ -10,26 +10,27 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.newsreview.workbench.domain.model.ArticleStatus
 import com.newsreview.workbench.domain.model.Evidence
@@ -59,7 +60,6 @@ fun relativeTime(millis: Long): String {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScreenTopBar(
     title: String,
@@ -67,33 +67,63 @@ fun ScreenTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    TopAppBar(
-        title = {
-            Column {
-                Text(title, fontWeight = FontWeight.SemiBold)
-                if (subtitle != null) {
+    // 为什么不用 Material3 的 TopAppBar：它按"单行标题"设计，高度固定 56/64dp。
+    // 这里标题下面还有一行副标题，长稿件标题一换行，副标题就被挤出可视区裁掉。
+    // 改成自己排：整条高度随内容长（heightIn 只给最小高度），标题最多两行，副标题单独占一行。
+    Surface(color = Color.White) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .padding(
+                        start = if (onBack != null) AppSpacing.xs else AppSpacing.lg,
+                        end = AppSpacing.sm
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(
+                            start = if (onBack != null) AppSpacing.xxs else AppSpacing.sm,
+                            top = AppSpacing.md,
+                            bottom = AppSpacing.md
+                        )
+                ) {
                     Text(
-                        subtitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = AppColors.InkSoft
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = AppColors.Ink,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    if (subtitle != null) {
+                        Spacer(Modifier.height(AppSpacing.xxs))
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AppColors.InkSoft,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
+                actions()
             }
-        },
-        navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
-            }
-        },
-        actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.White,
-            titleContentColor = AppColors.Ink,
-            navigationIconContentColor = AppColors.Ink
-        )
-    )
+            HorizontalDivider(thickness = 1.dp, color = AppColors.Line)
+        }
+    }
 }
 
 @Composable

@@ -106,6 +106,7 @@ fun HomeScreen(
     onNewArticle: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenMaterials: () -> Unit,
+    onOpenTodo: () -> Unit,
     onSwitchRole: () -> Unit
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -138,12 +139,6 @@ fun HomeScreen(
         // 连了服务端就走上传弹窗（稿件 + 参考材料）；离线演示就用系统文件选择器挑手机里的 Word。
         if (state.connected) upload = true
         else pickDocx.launch(arrayOf(DOCX_MIME, "application/octet-stream"))
-    }
-
-    fun openTodo() {
-        val first = todoList.firstOrNull()
-        if (first == null) vm.notify(if (isWriter) "没有需要你修改的稿件。" else "当前没有轮到你这一级的稿件。")
-        else onOpenArticle(first.id)
     }
 
     val filtered = state.myArticles.filter { article ->
@@ -224,7 +219,7 @@ fun HomeScreen(
                             enabled = !state.busy,
                             badge = todoList.size,
                             badgeDanger = todoList.any { it.status == ArticleStatus.RETURNED },
-                            onClick = { openTodo() }
+                            onClick = onOpenTodo
                         )
                     }
                 }

@@ -47,12 +47,72 @@ enum class FindingKind(val label: String) {
     STRUCTURE("篇幅结构")
 }
 
+/**
+ * 核验类型。与后端 ai/verification.py 的 CATEGORY_LABELS 一一对应。
+ * kind 说「这条批注长什么样」，category 说「它在核验哪一类事实」，两者互补。
+ */
+enum class FindingCategory(val label: String) {
+    COUNT("人数统计口径"),
+    TIME("时间核验"),
+    LOCATION("地点核验"),
+    PERSON("人物职务核验"),
+    QUOTE("引语核验"),
+    SUPPORT("事实支撑"),
+    OTHER("其它");
+
+    companion object {
+        /** 认不出的取值一律归 OTHER，不抛异常。 */
+        fun from(raw: String?): FindingCategory =
+            entries.firstOrNull { it.name == raw?.trim()?.uppercase() } ?: OTHER
+    }
+}
+
+/**
+ * 一条证据相对稿件陈述的关系。与后端 verification.RELATION_* 一一对应。
+ * 关系由模型判断，但每条引用仍会逐字回材料里校验，判错也只影响提示、不改变最终审核。
+ */
+enum class EvidenceRelation(val label: String) {
+    SUPPORTS("支持"),
+    CONFLICTS("冲突"),
+    UNKNOWN("待判");
+
+    companion object {
+        fun from(raw: String?): EvidenceRelation = when (raw?.trim()?.lowercase()) {
+            "supports" -> SUPPORTS
+            "conflicts" -> CONFLICTS
+            else -> UNKNOWN
+        }
+    }
+}
+
+/**
+ * 核验状态。与后端 verification.STATUS_LABELS 一一对应。
+ *
+ * 前四种由后端确定性算出，后两种只能由人工写入。本地规则引擎产出的批注不带状态
+ * （status == null），界面对这种情况回退到 resolved / ignored / needsConfirm 的老口径。
+ */
+enum class VerifyStatus(val label: String) {
+    SUPPORTED("已有证据支持"),
+    CONFLICT("存在证据冲突"),
+    MISSING_EVIDENCE("缺乏证据"),
+    NEEDS_HUMAN("待人工核实"),
+    HUMAN_CONFIRMED("人工已确认"),
+    HUMAN_IGNORED("人工已忽略");
+
+    companion object {
+        fun from(raw: String?): VerifyStatus? =
+            entries.firstOrNull { it.name == raw?.trim()?.uppercase() }
+    }
+}
+
 /** 证据链的一环：一条可核查的依据。confidence 是这些增量之和，不是拍出来的数。 */
 data class Evidence(
     val label: String,
     val delta: Double,
     val source: String? = null,
-    val quote: String? = null
+    val quote: String? = null,
+    /** 该条材料相对稿件陈述是支持、冲突还是待判。本地规则引擎默认 UNKNOWN。 */
+    val relation: EvidenceRelation = EvidenceRelation.UNKNOWN
 )
 
 /** AI 批注。每一条都必须带依据（evidence），拿不准就 needsConfirm。 */
@@ -71,7 +131,11 @@ data class Finding(
     val suggestions: List<String> = emptyList(),
     val needsConfirm: Boolean = false,
     val resolved: Boolean = false,
-    val ignored: Boolean = false
+    val ignored: Boolean = false,
+    /** 核验类型（在核验什么事实）。本地规则引擎默认 OTHER。 */
+    val category: FindingCategory = FindingCategory.OTHER,
+    /** 服务端算出的核验状态；本地规则引擎为 null，界面按老口径显示。 */
+    val status: VerifyStatus? = null
 )
 
 enum class CommentStatus(val label: String) { OPEN("待处理"), DONE("已处理") }

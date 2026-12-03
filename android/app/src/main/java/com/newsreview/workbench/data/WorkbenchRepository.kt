@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 data class WorkbenchState(
     val role: Role? = null,
     val articles: List<Article> = emptyList(),
-    val materials: List<ReferenceMaterial> = DemoData.materials(),
+    val materials: List<ReferenceMaterial> = DemoData.materials() + DemoData.realMaterials(),
     val transcript: List<TranscriptCue> = DemoData.transcript(),
     val notice: String? = null,
     val connected: Boolean = false,
@@ -65,7 +65,7 @@ class WorkbenchRepository {
         _state.value = WorkbenchState(
             role = null,
             articles = seeded,
-            materials = DemoData.materials(),
+            materials = DemoData.materials() + DemoData.realMaterials(),
             transcript = DemoData.transcript()
         )
     }
@@ -103,7 +103,9 @@ class WorkbenchRepository {
 
     fun reportOf(id: String): CheckReport? {
         val article = _state.value.article(id) ?: return null
-        return if (_state.value.connected) CheckReport(article.findings, emptyList()) else checkOf(article)
+        // 稿件上已带核验结果（服务端返回 / 内置真实样例）就直接用；没有才现算一遍本地词库。
+        if (article.findings.isNotEmpty()) return CheckReport(article.findings, emptyList())
+        return checkOf(article)
     }
 
     private fun checkOf(article: Article): CheckReport = checker.check(
@@ -112,7 +114,13 @@ class WorkbenchRepository {
         transcript = if (article.referenceIds.contains(DemoData.MATERIAL_TRANSCRIPT)) _state.value.transcript else emptyList()
     )
 
-    private fun checked(article: Article): Article = article.copy(findings = checkOf(article).findings)
+    /**
+     * 跑一遍本地检查。已带核验结果的稿件默认保留原结果：服务端结论、内置真实样例都不能被
+     * 本地词库悄悄覆盖；只有显式 recheck（force = true）才重算。
+     */
+    private fun checked(article: Article, force: Boolean = false): Article =
+        if (!force && article.findings.isNotEmpty()) article
+        else article.copy(findings = checkOf(article).findings)
 
     // ------------------------------------------------------------ 写稿人动作
 
@@ -320,7 +328,7 @@ class WorkbenchRepository {
     }
 
     /** 重新跑一遍 AI 检查（改稿之后调用）。 */
-    fun recheck(id: String) = updateArticle(id) { checked(it) }
+    fun recheck(id: String) = updateArticle(id) { checked(it, force = true) }
 
     // ------------------------------------------------------------ 内部
 

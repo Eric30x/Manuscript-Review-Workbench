@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
@@ -54,6 +55,7 @@ import com.newsreview.workbench.domain.check.CheckReport
 import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleStatus
 import com.newsreview.workbench.domain.model.CommentStatus
+import com.newsreview.workbench.domain.model.Finding
 import com.newsreview.workbench.domain.model.ReviewComment
 import com.newsreview.workbench.domain.model.ReviewStep
 import com.newsreview.workbench.domain.model.Role
@@ -65,9 +67,13 @@ import com.newsreview.workbench.ui.components.AnchoredNoteDialog
 import com.newsreview.workbench.ui.components.ChannelPickerDialog
 import com.newsreview.workbench.ui.components.WordUploadDialog
 import com.newsreview.workbench.ui.components.CommentCard
+import com.newsreview.workbench.ui.components.DocumentBodyText
+import com.newsreview.workbench.ui.components.DocumentFooter
 import com.newsreview.workbench.ui.components.EmptyHint
+import com.newsreview.workbench.ui.components.EvidenceSheet
 import com.newsreview.workbench.ui.components.InlineNotes
 import com.newsreview.workbench.ui.components.InfoBanner
+import com.newsreview.workbench.ui.components.IssueNavStrip
 import com.newsreview.workbench.ui.components.NoteInputDialog
 import com.newsreview.workbench.ui.components.ParagraphBlock
 import com.newsreview.workbench.ui.components.SegmentedRow
@@ -401,147 +407,200 @@ private fun CommentsTab(
 @Composable
 private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpenAi: () -> Unit) {
     val list = rememberLazyListState()
+    var sheetFinding by remember { mutableStateOf<Finding?>(null) }
+    val activeFindings = article.findings.filter { !it.ignored && !it.resolved }
+    // 段落前面还排了标题、疑点导航、推送文案、分隔线这几个 item，定位时要跳过它们。
+    val headerItems = 2 +
+        (if (activeFindings.isNotEmpty()) 1 else 0) +
+        (if (article.pushText.isNotBlank()) 1 else 0)
     LaunchedEffect(target, article.currentVersion?.no) {
-        if (target in article.paragraphs.indices) list.scrollToItem(target + 3)
+        if (target in article.paragraphs.indices) list.scrollToItem(headerItems + target)
     }
-    LazyColumn(
-        state = list,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppColors.PageBg)
     ) {
-        item {
-            SectionCard {
-                Text(
-                    article.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = AppColors.Ink,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "正文 ${article.paragraphs.size} 段 · ${article.versionLabel} · " +
-                        "${article.channel?.label ?: "未选渠道"} · 更新于 ${relativeTime(article.updatedAt)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = AppColors.InkSoft
-                )
-                if (article.pushText.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            shape = RoundedCornerShape(AppRadius.card),
+            color = AppColors.CardBg,
+            border = BorderStroke(1.dp, AppColors.Line)
+        ) {
+            LazyColumn(
+                state = list,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = AppSpacing.xl, vertical = AppSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+            ) {
+                item {
                     Text(
-                        "推送文案：${article.pushText}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppColors.InkSoft
+                        article.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = AppColors.Ink,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(AppSpacing.sm))
+                    Text(
+                        "正文 ${article.paragraphs.size} 段 · ${article.versionLabel} · " +
+                            "${article.channel?.label ?: "未选渠道"} · 更新于 ${relativeTime(article.updatedAt)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AppColors.InkFaint,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
-            }
-        }
 
-        item {
-            InfoBanner(
-                if (connected) "标色原句需要核实，可在 AI 检查里查看材料原文。"
-                else "红底是词库建议，橙底是待人工核实。命中段落下会显示对应批注，点开可看依据。"
-            )
-        }
+                if (activeFindings.isNotEmpty()) {
+                    item { IssueNavStrip(items = activeFindings, onSelect = { sheetFinding = it }) }
+                }
 
-        item { Text("正文", fontWeight = FontWeight.SemiBold) }
-        itemsIndexed(article.paragraphs) { index, text ->
-            val paragraphFindings = article.findings.filter {
-                it.paragraphIndex == index && !it.ignored && !it.resolved
-            }
-            val paragraphComments = article.comments.filter { it.paragraphIndex == index }
-            val hasNotes = paragraphFindings.isNotEmpty() || paragraphComments.isNotEmpty()
-            val locate = index == target
-            // 干净的段落不套卡片，靠留白和字重读起来更像一份公文；
-            // 有批注、或者刚被「定位原文」跳到的段落才加边框，让它从正文里跳出来。
-            if (!hasNotes && !locate) {
-                ParagraphBlock(index = index, text = text, findings = article.findings)
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(AppRadius.inner),
-                    color = if (locate) AppColors.WarnBg else AppColors.CardBg,
-                    border = BorderStroke(1.dp, if (locate) AppColors.Warn else AppColors.Line),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(AppSpacing.md)) {
-                        if (locate) {
-                            Tag("定位到的段落", AppColors.CardBg, AppColors.Warn)
-                            Spacer(Modifier.height(AppSpacing.sm))
+                if (article.pushText.isNotBlank()) {
+                    item { InfoBanner("推送文案：${article.pushText}") }
+                }
+
+                item { HorizontalDivider(thickness = 1.dp, color = AppColors.Line) }
+
+                // 正文按"一张纸"排下来：居中标题 + 首行缩进的段落。段落本身不套卡片框，
+                // 只有被「定位原文」跳到的那段才加一层浅底，让它在整篇里跳出来。
+                itemsIndexed(article.paragraphs) { index, text ->
+                    val paragraphFindings = activeFindings.filter { it.paragraphIndex == index }
+                    val paragraphComments = article.comments.filter { it.paragraphIndex == index }
+                    val locate = index == target
+                    if (locate) {
+                        Surface(
+                            shape = RoundedCornerShape(AppRadius.inner),
+                            color = AppColors.WarnBg,
+                            border = BorderStroke(1.dp, AppColors.Warn),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(AppSpacing.md)) {
+                                Tag("定位到的段落", AppColors.CardBg, AppColors.Warn)
+                                Spacer(Modifier.height(AppSpacing.sm))
+                                DocumentBodyText(
+                                    text = text,
+                                    findings = paragraphFindings,
+                                    onFindingTap = { sheetFinding = it }
+                                )
+                                if (paragraphComments.isNotEmpty()) {
+                                    Spacer(Modifier.height(AppSpacing.sm))
+                                    InlineNotes(
+                                        findings = emptyList(),
+                                        comments = paragraphComments,
+                                        onOpenAi = onOpenAi
+                                    )
+                                }
+                            }
                         }
-                        ParagraphBlock(index = index, text = text, findings = article.findings)
-                        if (hasNotes) {
-                            Spacer(Modifier.height(AppSpacing.sm))
-                            InlineNotes(
+                    } else {
+                        Column(Modifier.fillMaxWidth()) {
+                            DocumentBodyText(
+                                text = text,
                                 findings = paragraphFindings,
-                                comments = paragraphComments,
-                                onOpenAi = onOpenAi
+                                onFindingTap = { sheetFinding = it }
                             )
+                            if (paragraphComments.isNotEmpty()) {
+                                Spacer(Modifier.height(AppSpacing.sm))
+                                InlineNotes(
+                                    findings = emptyList(),
+                                    comments = paragraphComments,
+                                    onOpenAi = onOpenAi
+                                )
+                            }
                         }
                     }
                 }
-            }
-        }
 
-        article.signedLine?.let { signedLine ->
-            item { SignerLineBlock(signedLine = signedLine) }
-        }
+                article.signedLine?.let { signedLine ->
+                    item { SignerLineBlock(signedLine = signedLine) }
+                }
 
-        if (article.images.isNotEmpty()) {
-            item {
-                SectionCard(title = "配图占位") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        article.images.forEach { image ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(56.dp)
-                                        .height(40.dp)
-                                        .background(AppColors.Line, RoundedCornerShape(8.dp)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        "图",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = AppColors.InkSoft
-                                    )
-                                }
-                                Spacer(Modifier.width(10.dp))
-                                Column {
-                                    Text(image.caption, style = MaterialTheme.typography.bodyMedium, color = AppColors.Ink)
-                                    Text(
-                                        "图片同属审核范围：需核对画面是否准确、有无不宜公开信息",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = AppColors.InkSoft
-                                    )
+                if (article.images.isNotEmpty()) {
+                    item {
+                        SectionCard(title = "配图占位") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                article.images.forEach { image ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(56.dp)
+                                                .height(40.dp)
+                                                .background(AppColors.Line, RoundedCornerShape(8.dp)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                "图",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = AppColors.InkSoft
+                                            )
+                                        }
+                                        Spacer(Modifier.width(10.dp))
+                                        Column {
+                                            Text(image.caption, style = MaterialTheme.typography.bodyMedium, color = AppColors.Ink)
+                                            Text(
+                                                "图片同属审核范围：需核对画面是否准确、有无不宜公开信息",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = AppColors.InkSoft
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
 
-        item {
-            SectionCard(title = "附件与参考资料") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    article.attachments.forEach { attachment ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Tag(attachment.type, AppColors.PrimaryContainer, AppColors.Primary)
-                            Spacer(Modifier.width(8.dp))
+                item {
+                    SectionCard(title = "附件与参考资料") {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            article.attachments.forEach { attachment ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Tag(attachment.type, AppColors.PrimaryContainer, AppColors.Primary)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        "${attachment.name}　${attachment.size}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = AppColors.Ink
+                                    )
+                                }
+                            }
                             Text(
-                                "${attachment.name}　${attachment.size}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AppColors.Ink
+                                "AI 给出的每一条依据，都能指回上面这些材料的具体行。",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AppColors.InkSoft
                             )
                         }
                     }
-                    Text(
-                        "AI 给出的每一条依据，都能指回上面这些材料的具体行。",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AppColors.InkSoft
+                }
+
+                item {
+                    InfoBanner(
+                        if (connected) "点正文里带底色的字句，会弹出它的证据对照；标色原句仍需人工核实。"
+                        else "红底是词库建议，橙底是待人工核实。点带底色的字句可看依据。"
                     )
                 }
+
+                // 文档收尾：全文字数 + 段数，对齐 Word/WPS 底部状态栏的收束感，放在整篇最末。
+                item { DocumentFooter(paragraphs = article.paragraphs) }
             }
         }
+    }
+
+    sheetFinding?.let { finding ->
+        EvidenceSheet(
+            finding = finding,
+            paragraphText = article.paragraphs.getOrElse(finding.paragraphIndex) { "" },
+            onDismiss = { sheetFinding = null },
+            onOpenAll = {
+                sheetFinding = null
+                onOpenAi()
+            },
+            onJump = { sheetFinding = null }
+        )
     }
 }
 

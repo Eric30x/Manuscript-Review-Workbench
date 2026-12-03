@@ -171,17 +171,42 @@ class WorkbenchApi(private val baseUrl: String) {
             },
             findings = data.getJSONArray("issues").objects().mapIndexedNotNull { index, item ->
                 val paragraph = item.paragraphIndex() ?: return@mapIndexedNotNull null
-                val quote = item.getString("quote")
-                val start = paragraphs.getOrNull(paragraph)?.indexOf(quote) ?: -1
-                if (start < 0) return@mapIndexedNotNull null
+                val quote = item.text("quote").orEmpty()
+                if (quote.isEmpty()) return@mapIndexedNotNull null
+                // 服务端已经把 quote 在正文里的字符区间算好了（quote 一定找得到）。
+                // 老服务端 / 缺字段时才回退到本段 indexOf；实在定位不到就留 -1，宁可不高亮也不画错。
+                val located = paragraphs.getOrNull(paragraph)?.indexOf(quote) ?: -1
+                val start = item.optInt("char_start", -1).takeIf { it >= 0 } ?: located
+                val end = item.optInt("char_end", -1).takeIf { it > start } ?: (start + quote.length)
                 Finding(
-                    id = "$latest-$index", level = FindingLevel.L2, kind = FindingKind.CONSISTENCY,
-                    paragraphIndex = paragraph, start = start, end = start + quote.length,
-                    quote = quote, title = "人数口径待核实", detail = item.getString("reason"),
-                    evidence = item.getJSONArray("evidence").objects().map {
-                        Evidence("材料摘录", 0.0, it.getString("source"), it.getString("quote"))
+                    id = item.text("issue_id") ?: "$latest-$index",
+                    level = item.text("level")?.let { runCatching { FindingLevel.valueOf(it) }.getOrNull() }
+                        ?: FindingLevel.L2,
+                    kind = item.text("kind")?.let { runCatching { FindingKind.valueOf(it) }.getOrNull() }
+                        ?: FindingKind.CONSISTENCY,
+                    paragraphIndex = paragraph, start = start, end = end,
+                    quote = quote,
+                    title = item.text("title")?.takeIf { it.isNotBlank() } ?: "待核实",
+                    detail = item.text("reason").orEmpty(),
+                    evidence = item.optJSONArray("evidence")?.objects().orEmpty().map { evidence ->
+                        val relation = EvidenceRelation.from(evidence.text("relation"))
+                        Evidence(
+                            label = when (relation) {
+                                EvidenceRelation.CONFLICTS -> "冲突证据"
+                                EvidenceRelation.SUPPORTS -> "支持证据"
+                                EvidenceRelation.UNKNOWN -> "材料摘录"
+                            },
+                            delta = 0.0,
+                            source = evidence.text("source"),
+                            quote = evidence.text("quote"),
+                            relation = relation
+                        )
                     },
-                    confidence = 0.0, suggestions = listOf(item.getString("suggestion")), needsConfirm = true
+                    confidence = 0.0,
+                    suggestions = listOfNotNull(item.text("suggestion")?.takeIf { it.isNotBlank() }),
+                    needsConfirm = item.optBoolean("needs_human", true),
+                    category = FindingCategory.from(item.text("category")),
+                    status = VerifyStatus.from(item.text("status"))
                 )
             },
             comments = data.getJSONArray("comments").objects().map {

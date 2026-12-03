@@ -44,6 +44,7 @@ import com.newsreview.workbench.ui.screens.LibraryScreen
 import com.newsreview.workbench.ui.screens.LoginScreen
 import com.newsreview.workbench.ui.screens.MaterialsScreen
 import com.newsreview.workbench.ui.screens.MissingArticleScreen
+import com.newsreview.workbench.ui.screens.TodoScreen
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppMotion
 
@@ -95,6 +96,7 @@ object Routes {
     const val HOME = "home"
     const val LIBRARY = "library"
     const val MATERIALS = "materials"
+    const val TODO = "todo"
     const val ARTICLE = "article/{$ARG_ARTICLE_ID}?paragraph={$ARG_PARAGRAPH}"
     const val AI = "ai/{$ARG_ARTICLE_ID}"
     const val EDIT = "edit/{$ARG_ARTICLE_ID}"
@@ -175,6 +177,7 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                         onNewArticle = { navController.navigate(Routes.edit(vm.createBlankArticle())) },
                         onOpenLibrary = { navController.navigate(Routes.LIBRARY) },
                         onOpenMaterials = { navController.navigate(Routes.MATERIALS) },
+                        onOpenTodo = { navController.navigate(Routes.TODO) },
                         onSwitchRole = {
                             vm.logout()
                             navController.navigate(Routes.LOGIN) {
@@ -190,6 +193,14 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
 
                 detailScreen(Routes.MATERIALS) { entry ->
                     MaterialsScreen(vm = vm, onBack = { navController.popScreen(entry) })
+                }
+
+                detailScreen(Routes.TODO) { entry ->
+                    TodoScreen(
+                        vm = vm,
+                        onBack = { navController.popScreen(entry) },
+                        onOpenArticle = { id -> vm.openArticle(id) { navController.navigate(Routes.article(id)) } }
+                    )
                 }
 
                 detailScreen(

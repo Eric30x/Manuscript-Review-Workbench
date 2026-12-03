@@ -28,8 +28,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.newsreview.workbench.domain.model.Evidence
+import com.newsreview.workbench.domain.model.EvidenceRelation
 import com.newsreview.workbench.domain.model.Finding
+import com.newsreview.workbench.domain.model.FindingCategory
 import com.newsreview.workbench.domain.model.FindingLevel
+import com.newsreview.workbench.domain.model.VerifyStatus
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.theme.AppColors
@@ -61,13 +64,14 @@ fun FindingCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Tag(finding.level.label, levelBg, levelFg)
             Spacer(Modifier.width(6.dp))
-            Tag(finding.kind.label, AppColors.Line, AppColors.InkSoft)
+            // 事实类核验优先显示「在核验什么」（人数口径 / 时间 / 职务…），其余回退到种类名。
+            Tag(
+                if (finding.category != FindingCategory.OTHER) finding.category.label else finding.kind.label,
+                AppColors.Line,
+                AppColors.InkSoft
+            )
             Spacer(Modifier.weight(1f))
-            when {
-                finding.resolved -> Tag("已采纳", AppColors.SuccessBg, AppColors.Success)
-                finding.ignored -> Tag("已忽略", AppColors.Line, AppColors.InkSoft)
-                finding.needsConfirm -> Tag("待核实", AppColors.WarnBg, AppColors.Warn)
-            }
+            statusTag(finding)?.let { (text, background, foreground) -> Tag(text, background, foreground) }
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -110,6 +114,25 @@ fun FindingCard(
     }
 }
 
+/**
+ * 右上角状态标签。人工结论（已采纳 / 已忽略）压过机器状态；服务端给了核验状态就按状态显示，
+ * 本地规则引擎产出的批注没有状态，回退到「待核实」。颜色按风险分档：冲突 / 已确认偏红，
+ * 证据支持偏绿，其余（缺证据、待核实、人工已忽略）走中性提示色。
+ */
+private fun statusTag(finding: Finding): Triple<String, Color, Color>? {
+    if (finding.resolved) return Triple("已采纳", AppColors.SuccessBg, AppColors.Success)
+    if (finding.ignored) return Triple("已忽略", AppColors.Line, AppColors.InkSoft)
+    when (val status = finding.status) {
+        VerifyStatus.CONFLICT, VerifyStatus.HUMAN_CONFIRMED ->
+            return Triple(status.label, AppColors.DangerBg, AppColors.Danger)
+        VerifyStatus.SUPPORTED -> return Triple(status.label, AppColors.SuccessBg, AppColors.Success)
+        VerifyStatus.MISSING_EVIDENCE, VerifyStatus.NEEDS_HUMAN, VerifyStatus.HUMAN_IGNORED ->
+            return Triple(status.label, AppColors.WarnBg, AppColors.Warn)
+        null -> if (finding.needsConfirm) return Triple("待核实", AppColors.WarnBg, AppColors.Warn)
+    }
+    return null
+}
+
 /** 材料对照：上排是稿件原文，下面每一排是一条可核查的材料依据。 */
 @Composable
 private fun MaterialCompare(finding: Finding) {
@@ -147,10 +170,17 @@ fun MaterialCompareBox(
         )
         CompareLine("稿件", quote, AppColors.Ink, AppColors.MarkRed)
         evidence.forEach { item ->
+            // 标签上直接标出这条材料是「支持」还是「冲突」，审核人不用读完整句才知道结论方向。
+            val label = when (item.relation) {
+                EvidenceRelation.CONFLICTS -> "${item.source ?: "材料"} · 冲突"
+                EvidenceRelation.SUPPORTS -> "${item.source ?: "材料"} · 支持"
+                EvidenceRelation.UNKNOWN -> item.source ?: "材料"
+            }
             CompareLine(
-                label = item.source ?: "材料",
+                label = label,
                 value = item.quote ?: item.label,
-                color = AppColors.Ink
+                color = AppColors.Ink,
+                valueColor = if (item.relation == EvidenceRelation.CONFLICTS) AppColors.Danger else AppColors.Ink
             )
         }
     }

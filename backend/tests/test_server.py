@@ -28,6 +28,7 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from server import main as server_main  # noqa: E402
 from server.store import ArticleStore  # noqa: E402
+from ai import verification  # noqa: E402
 
 ORIGINAL_BUILD_CLIENT = server_main.build_client
 
@@ -141,6 +142,9 @@ def test_check_hands_original_file_names_to_ai(client, monkeypatch):
     assert payload["issue_count"] == 1
     assert payload["issues"][0]["evidence"][0]["source"] == "报名统计.docx"
     assert payload["paragraphs"]["P2"].startswith("11月20日")
+    # 结构化审校条目：核验状态与字符位置都由后端补全
+    assert payload["issues"][0]["status"] in verification.AI_STATUSES
+    assert payload["issues"][0]["char_start"] >= 0
 
 
 def test_check_result_is_saved_and_replayable(client):
@@ -149,7 +153,12 @@ def test_check_result_is_saved_and_replayable(client):
     assert client.post(url).status_code == 200
     again = client.get(url)
     assert again.status_code == 200
-    assert again.json()["issues"] == fake_result()["issues"]
+    issues = again.json()["issues"]
+    assert len(issues) == 1
+    # 模型给的原话原样保留，核验状态由程序算出（两条证据都没标关系 -> 待人工核实）
+    assert issues[0]["quote"] == fake_result()["issues"][0]["quote"]
+    assert issues[0]["status"] == "NEEDS_HUMAN"
+    assert issues[0]["needs_human"] is True
 
     detail = client.get(f"/api/manuscripts/{body['article_id']}").json()
     assert detail["versions"][0]["checked"] is True

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import inspect
-import re
 import sys
 import time
 from pathlib import Path
@@ -18,8 +16,8 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from ai import ai_review  # noqa: E402
-from ai.ai_review import read_docx_material, read_docx_paragraphs, review_docx_files  # noqa: E402
+from ai import ai_review, verification  # noqa: E402
+from ai.ai_review import read_docx_paragraphs, read_material_text, review_docx_files  # noqa: E402
 
 from . import config, workflow  # noqa: E402
 from .store import ArticleStore, NotFound, now_iso, safe_filename  # noqa: E402
@@ -46,18 +44,6 @@ app.add_middleware(
 
 
 # ------------------------------------------------------------------ 工具
-
-
-def _pinned_model() -> str:
-    """模型名写死在 ai/ai_review.py 的 check_manuscript 里，这里读出来展示，不重复维护。"""
-    try:
-        source = inspect.getsource(ai_review.check_manuscript)
-        match = re.search(r'model\s*=\s*"([^"]+)"', source)
-        if match:
-            return match.group(1)
-    except (OSError, TypeError):
-        pass
-    return "deepseek-flash"
 
 
 def build_client() -> Any:
@@ -163,14 +149,14 @@ def _validate_docx(article_id: str, version: int) -> None:
     """上传时就把 Word 解析一遍：解析不了的文件当场退回，别等到 AI 检查才爆。"""
     read_docx_paragraphs(store.manuscript_path(article_id, version))
     for path in store.material_paths(article_id, version):
-        read_docx_material(path)
+        read_material_text(path)
 
 
 def _reject_bad_docx(exc: Exception) -> HTTPException:
     """非 .docx 的文件在 python-docx 里抛的是 PackageNotFoundError，一并兜成 400。"""
     return HTTPException(
         status_code=400,
-        detail=f"文件不是可读的 .docx（{type(exc).__name__}）：{exc}",
+        detail=f"文件无法解析（{type(exc).__name__}）：{exc}",
     )
 
 
@@ -212,12 +198,15 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
     elapsed_ms = int((time.perf_counter() - started) * 1000)
 
     paragraphs = read_docx_paragraphs(manuscript_path)
-    issues = result.get("issues", []) if isinstance(result, dict) else []
+    raw_issues = result.get("issues", []) if isinstance(result, dict) else []
+    # 模型只给「原话 + 证据 + 关系」，核验状态与风险等级由 verification 确定性算出，
+    # 不让模型自己报 confidence，避免把拍出来的数字当成概率。
+    issues = verification.normalize_issues(raw_issues, paragraphs)
     payload: dict[str, Any] = {
         "article_id": article_id,
         "version": version,
         "checked_at": now_iso(),
-        "model": _pinned_model(),
+        "model": config.model(),
         "elapsed_ms": elapsed_ms,
         "manuscript": {
             "name": entry["manuscript"]["name"],
@@ -248,7 +237,7 @@ def index() -> dict[str, Any]:
     return {
         "service": "AI 新闻稿审稿工作台 · 后端",
         "version": app.version,
-        "model": _pinned_model(),
+        "model": config.model(),
         "endpoints": {
             "演示账号登录": "POST /api/session",
             "当前角色待审": "GET /api/manuscripts?pending=true",
@@ -270,7 +259,7 @@ def index() -> dict[str, Any]:
 def health() -> dict[str, Any]:
     return {
         "status": "ok",
-        "model": _pinned_model(),
+        "model": config.model(),
         "ai_ready": bool(config.api_key()),
         "base_url": config.base_url(),
         "data_dir": str(store.root),
@@ -286,7 +275,7 @@ def login(request: workflow.LoginRequest) -> dict[str, str]:
 def create_manuscript(
     role: workflow.Account,
     manuscript: Annotated[UploadFile, File(description="一份 Word 稿件（.docx）")],
-    materials: Annotated[Optional[list[UploadFile]], File(description="多份参考材料（.docx），可多选")] = None,
+    materials: Annotated[Optional[list[UploadFile]], File(description="多份参考材料（.docx / .xlsx），可多选")] = None,
     title: Annotated[Optional[str], Form(description="稿件标题，缺省取文件名")] = None,
 ) -> dict[str, Any]:
     if role != "WRITER" and (role is not None or config.demo_password()):
@@ -314,7 +303,7 @@ def create_version(
     article_id: str,
     role: workflow.Account,
     manuscript: Annotated[UploadFile, File(description="新版 Word 稿件（.docx）")],
-    materials: Annotated[Optional[list[UploadFile]], File(description="新版参考材料，不传就沿用上一版")] = None,
+    materials: Annotated[Optional[list[UploadFile]], File(description="新版参考材料（.docx / .xlsx），不传就沿用上一版")] = None,
     note: Annotated[Optional[str], Form(description="本版说明")] = None,
     title: Annotated[Optional[str], Form(description="新版标题")] = None,
 ) -> dict[str, Any]:

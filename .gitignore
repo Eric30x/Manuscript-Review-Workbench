@@ -3,6 +3,9 @@ backend/data/
 backend/.env
 backend/samples/sample-docs/
 
+# ---- 本地临时产物：真机/模拟器截图，不回仓 ----
+.shots/
+
 # ---- Python ----
 __pycache__/
 *.py[cod]
