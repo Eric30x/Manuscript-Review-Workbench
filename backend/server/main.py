@@ -25,7 +25,8 @@ from .store import ArticleStore, NotFound, now_iso, safe_filename  # noqa: E402
 MAX_FILE_BYTES = 20 * 1024 * 1024
 DISCLAIMER = (
     "AI 预检只是贯穿各级的辅助证据层：它不签字、不改变稿件状态。"
-    "每条批注都带材料出处，需由审核人逐条核对后再决定采纳与否。"
+    "上传了参考材料时会给出可定位的出处，没上传时只标注疑点；"
+    "每条批注都需由审核人逐条核对后再决定采纳与否。"
 )
 
 store = ArticleStore(config.data_dir(), config.mysql_url())
@@ -271,11 +272,11 @@ def login(request: workflow.LoginRequest) -> dict[str, str]:
     return workflow.login(request)
 
 
-@app.post("/api/manuscripts", status_code=201, summary="上传稿件（一份 Word + 多份参考材料）")
+@app.post("/api/manuscripts", status_code=201, summary="上传稿件（一份 Word，参考材料可选）")
 def create_manuscript(
     role: workflow.Account,
     manuscript: Annotated[UploadFile, File(description="一份 Word 稿件（.docx）")],
-    materials: Annotated[Optional[list[UploadFile]], File(description="多份参考材料（.docx / .xlsx），可多选")] = None,
+    materials: Annotated[Optional[list[UploadFile]], File(description="可选参考材料（.docx / .xlsx），可多选；不传也能核验")] = None,
     title: Annotated[Optional[str], Form(description="稿件标题，缺省取文件名")] = None,
 ) -> dict[str, Any]:
     if role != "WRITER" and (role is not None or config.demo_password()):
@@ -303,7 +304,7 @@ def create_version(
     article_id: str,
     role: workflow.Account,
     manuscript: Annotated[UploadFile, File(description="新版 Word 稿件（.docx）")],
-    materials: Annotated[Optional[list[UploadFile]], File(description="新版参考材料（.docx / .xlsx），不传就沿用上一版")] = None,
+    materials: Annotated[Optional[list[UploadFile]], File(description="可选的新版参考材料（.docx / .xlsx），不传就沿用上一版，原来也没有就继续不用")] = None,
     note: Annotated[Optional[str], Form(description="本版说明")] = None,
     title: Annotated[Optional[str], Form(description="新版标题")] = None,
 ) -> dict[str, Any]:

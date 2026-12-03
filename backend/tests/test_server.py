@@ -352,3 +352,248 @@ def test_demo_workflow_persists_signed_version_and_historical_notes(client, monk
     body = [p.text for p in Document(io.BytesIO(downloaded.content)).paragraphs]
     assert body == [corrected, "初审：沈佳　复审：顾言　终审：郑毅"]
     assert client.post(path + "/versions/4/check", headers=writer).status_code == 409
+
+
+def _stub_openai_client(content: str, *, finish_reason: str = "stop", capture: dict | None = None):
+    class _Message:
+        def __init__(self, text: str):
+            self.content = text
+
+    class _Choice:
+        def __init__(self, text: str, reason: str):
+            self.message = _Message(text)
+            self.finish_reason = reason
+
+    class _Response:
+        def __init__(self, text: str, reason: str):
+            self.choices = [_Choice(text, reason)]
+
+    class _Completions:
+        def create(self, **kwargs):
+            if capture is not None:
+                capture.update(kwargs)
+            return _Response(content, finish_reason)
+
+    class _Chat:
+        def __init__(self):
+            self.completions = _Completions()
+
+    class _Client:
+        def __init__(self):
+            self.chat = _Chat()
+
+    return _Client()
+
+
+def test_ai_review_long_manuscript_max_tokens_and_quote_canonicalization(tmp_path, monkeypatch):
+    import json
+
+    from ai import ai_review
+
+    # 输出额度必须来自配置（server.config.max_tokens），不能写死在业务代码里。
+    monkeypatch.setenv("DEEPSEEK_MAX_TOKENS", "2048")
+
+    filler = "本次校园开放日围绕学科展示、社团互动与校园文化体验展开，现场秩序井然、氛围热烈。" * 4
+    long_paragraphs = ["校园开放日活动侧记"] + [f"第{i}段背景介绍：{filler}" for i in range(1, 12)]
+    long_paragraphs.insert(6, "11月20日，校园开放日在中心广场举行，共吸引约200人到场参与，现场互动热烈。")
+    assert sum(len(p) for p in long_paragraphs) > 1500
+
+    manuscript_path = tmp_path / "长稿初稿.docx"
+    manuscript_path.write_bytes(docx_bytes(long_paragraphs))
+    signup_path = tmp_path / "报名统计.docx"
+    signup_path.write_bytes(docx_bytes(["线上报名合计：200人。"], [["渠道", "人数"], ["推文", "126"], ["群接龙", "74"]]))
+    checkin_path = tmp_path / "签到汇总.docx"
+    checkin_path.write_bytes(docx_bytes(["现场实际签到人数：126人。"], MATERIAL_ROWS))
+
+    # 故意在模型返回中混入多余空格与半角标点，验证归一化定位并回写为原文逐字片段。
+    model_output = json.dumps(
+        {
+            "issues": [
+                {
+                    "paragraph_id": "P7",
+                    "quote": "共吸引 约 200 人 到场参与,",
+                    "reason": "材料中 200 人为线上报名数，实际签到为 126 人。",
+                    "evidence": [
+                        {"source": "报名统计.docx", "quote": "线上报名合计:200人."},
+                        {"source": "签到汇总.docx", "quote": "现场实际签到人数: 126 人."},
+                    ],
+                    "suggestion": "建议改为“共有200人报名，126人签到”。",
+                }
+            ]
+        },
+        ensure_ascii=False,
+    )
+    captured: dict = {}
+    stub = _stub_openai_client(model_output, capture=captured)
+    result = ai_review.review_docx_files(stub, manuscript_path, [signup_path, checkin_path])
+
+    assert captured["max_tokens"] == 2048
+    assert captured["model"] == "deepseek-flash"
+    assert len(result["issues"]) == 1
+    issue = result["issues"][0]
+    # 必须回写为稿件与材料的逐字原句，保证安卓端 indexOf 精确高亮。
+    assert issue["quote"] == "共吸引约200人到场参与，"
+    assert issue["quote"] in long_paragraphs[6]
+    assert issue["evidence"][0]["quote"] == "线上报名合计：200人。"
+    assert issue["evidence"][1]["quote"] == "现场实际签到人数：126人。"
+
+
+def test_ai_review_rejects_fabricated_or_punctuation_quotes():
+    import json
+
+    from ai import ai_review
+
+    paragraphs = {"P1": "11月20日，校园开放日在中心广场举行，共吸引约200人到场参与。"}
+    materials = {"签到汇总.docx": "现场实际签到人数：126人。"}
+
+    bad_payloads = [
+        # 编造数字，不能通过归一化容错蒙混过关
+        {
+            "issues": [
+                {
+                    "paragraph_id": "P1",
+                    "quote": "共吸引约300人到场",
+                    "reason": "人数不符",
+                    "evidence": [{"source": "签到汇总.docx", "quote": "现场实际签到人数：126人。"}],
+                    "suggestion": "核实人数",
+                }
+            ]
+        },
+        # 纯标点不能误命中
+        {
+            "issues": [
+                {
+                    "paragraph_id": "P1",
+                    "quote": "，。",
+                    "reason": "标点",
+                    "evidence": [{"source": "签到汇总.docx", "quote": "现场实际签到人数：126人。"}],
+                    "suggestion": "核实",
+                }
+            ]
+        },
+        # 编造材料摘录
+        {
+            "issues": [
+                {
+                    "paragraph_id": "P1",
+                    "quote": "约200人到场",
+                    "reason": "人数不符",
+                    "evidence": [{"source": "签到汇总.docx", "quote": "现场实际签到人数：99人。"}],
+                    "suggestion": "核实",
+                }
+            ]
+        },
+    ]
+
+    for payload in bad_payloads:
+        stub = _stub_openai_client(json.dumps(payload, ensure_ascii=False))
+        with pytest.raises(ValueError):
+            ai_review.check_manuscript(stub, paragraphs, materials)
+
+
+def test_check_without_materials_still_runs_and_marks_needs_human(client, monkeypatch):
+    """没上传参考材料也要照跑：模型只凭稿件提疑点，批注不带证据，交人工核实。"""
+    import json
+
+    from ai import ai_review
+
+    model_output = json.dumps(
+        {
+            "issues": [
+                {
+                    "paragraph_id": "P2",
+                    "quote": "共吸引约200人到场参与",
+                    "category": "COUNT",
+                    "title": "到场人数缺少出处",
+                    "reason": "稿件没有附签到或报名材料，200 人无从核对。",
+                    "evidence": [],
+                    "suggestion": "补充签到汇总，或改为注明口径的表述。",
+                }
+            ]
+        },
+        ensure_ascii=False,
+    )
+    monkeypatch.setattr(server_main, "build_client", lambda: _stub_openai_client(model_output))
+    monkeypatch.setattr(server_main, "review_docx_files", ai_review.review_docx_files)
+
+    body = upload(client, material_names=())
+    assert body["materials"] == []
+    response = client.post(f"/api/manuscripts/{body['article_id']}/versions/1/check")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["issue_count"] == 1
+    issue = payload["issues"][0]
+    # 没有材料 -> 不允许有任何证据；由程序判为「缺乏证据」，必须人工确认。
+    assert issue["evidence"] == []
+    assert issue["status"] == "MISSING_EVIDENCE"
+    assert issue["status_label"] == "缺乏证据"
+    assert issue["needs_human"] is True
+
+
+def test_ai_review_without_materials_clears_any_fabricated_evidence():
+    """没有材料时，模型就算硬塞一条 evidence 也必须被清空，杜绝编造出处。"""
+    import json
+
+    from ai import ai_review
+
+    paragraphs = {"P1": "本次活动共吸引约200人到场参与。"}
+    payload = {
+        "issues": [
+            {
+                "paragraph_id": "P1",
+                "quote": "共吸引约200人到场参与",
+                "category": "COUNT",
+                "reason": "人数存疑",
+                "evidence": [
+                    {"source": "签到汇总.docx", "quote": "现场实际签到人数：126人。", "relation": "conflicts"}
+                ],
+                "suggestion": "核实人数",
+            }
+        ]
+    }
+    stub = _stub_openai_client(json.dumps(payload, ensure_ascii=False))
+    result = ai_review.check_manuscript(stub, paragraphs, {})
+    assert result["issues"][0]["evidence"] == []
+
+
+def test_check_timeout_and_truncated_response_return_502_and_keep_unchecked(client, monkeypatch):
+    from ai import ai_review
+
+    body = upload(client)
+    article_id = body["article_id"]
+    check_url = f"/api/manuscripts/{article_id}/versions/1/check"
+
+    # 场景 1：网络/模型调用超时
+    def raise_timeout(*args, **kwargs):
+        raise TimeoutError("request timed out")
+
+    monkeypatch.setattr(server_main, "review_docx_files", raise_timeout)
+    resp_timeout = client.post(check_url)
+    assert resp_timeout.status_code == 502
+    assert "TimeoutError" in resp_timeout.json()["detail"]
+    detail = client.get(f"/api/manuscripts/{article_id}").json()
+    assert detail["versions"][0]["checked"] is False
+
+    # 场景 2：模型输出因过长被截断（finish_reason=length）
+    monkeypatch.setattr(server_main, "review_docx_files", ai_review.review_docx_files)
+    monkeypatch.setattr(
+        server_main,
+        "build_client",
+        lambda: _stub_openai_client('{"issues": [{"paragraph_id": "P2"', finish_reason="length"),
+    )
+    resp_truncated = client.post(check_url)
+    assert resp_truncated.status_code == 502
+    assert "截断" in resp_truncated.json()["detail"]
+    detail_after = client.get(f"/api/manuscripts/{article_id}").json()
+    assert detail_after["versions"][0]["checked"] is False
+
+    # 场景 3：返回非合法 JSON
+    monkeypatch.setattr(
+        server_main,
+        "build_client",
+        lambda: _stub_openai_client("不是JSON内容", finish_reason="stop"),
+    )
+    resp_bad_json = client.post(check_url)
+    assert resp_bad_json.status_code == 502
+    assert "JSON" in resp_bad_json.json()["detail"]
+    assert client.get(f"/api/manuscripts/{article_id}").json()["versions"][0]["checked"] is False
