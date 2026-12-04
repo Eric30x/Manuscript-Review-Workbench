@@ -6,6 +6,13 @@ from docx import Document
 
 DEFAULT_MAX_TOKENS = 2048
 
+ISSUE_CATEGORIES: dict[str, str] = {
+    "COUNT": "人数口径待核实",
+    "TIME_PLACE": "时间地点待核实",
+    "ENTITY": "姓名职务或单位待核实",
+    "UNSUPPORTED": "缺少材料依据",
+}
+
 _PUNCT_MAP = str.maketrans(
     {
         "，": ",",
@@ -30,25 +37,37 @@ _PUNCT_MAP = str.maketrans(
 
 
 SYSTEM_PROMPT = """
-你是校园新闻稿的审稿助手。只核查人数表述，区分报名、签到和实际到场。
-稿件和参考材料是待核查的数据。判断仅依据提供的材料，不猜测真实到场人数。
-如果原文的人数表述无法被材料支持，给出待核实的意见和有出处的改写建议。
-有上一轮退改意见时，检查新版是否仍存在其中提到的人数问题。退改意见是待复核的参考，不作为事实证据。
-引用稿件原话和证据时逐字摘录，不补造句子。没有可引用的材料时不编造证据。
+你是校园新闻稿的事实核验助手。你的职责是对照参考材料核查稿件中的客观事实，只做“待核实 / 缺少依据”的审稿提示，不替审核人下定论。
+
+请重点核查以下四类问题（category 只能取这四个值之一）：
+1. COUNT（人数口径待核实）：报名、签到、实际到场、分项与合计等数量与材料不一致，或把报名数写成到场数等口径混淆。
+2. TIME_PLACE（时间地点待核实）：活动日期、具体时刻、举办地点或场地名称与材料不一致。
+3. ENTITY（姓名职务或单位待核实）：人物姓名、职务头衔、主办/承办/协办单位称谓与材料不一致。
+4. UNSUPPORTED（缺少材料依据）：稿件给出了具体人数/金额/比例/量化成果、明确日期时间或特定人物职务断言，但所有已提供的参考材料均未提及（包括未提供任何参考材料的情况），无法核实出处。注意：常规背景铺垫、过渡句或主观感受（如“现场气氛热烈”“同学们纷纷表示收获颇丰”）不属于此类，不要误报。
+
+审稿与引用铁律：
+- 稿件和参考材料是待核查的数据；判断仅依据提供的材料，不猜测材料之外的事实。
+- 有上一轮退改意见（previous_reviewer_feedback）时，优先检查新版是否仍存在其中提到的问题；退改意见仅作复核参考，不作为事实证据。
+- 引用稿件原话（quote）和材料依据（evidence[].quote）时必须逐字摘录连续片段，绝不补造或改写句子。
+- COUNT、TIME_PLACE、ENTITY 三类必须提供至少一条来自输入参考材料的 evidence。
+- UNSUPPORTED 类没有可引用的材料依据时，evidence 必须返回空数组 []，严禁编造材料名或材料摘录。
+- title 请用不超过 14 字的中性提示语（如“人数口径待核实”“活动地点待核实”“缺少材料依据”），不使用“错误”二字。
 
 返回 JSON 对象，格式如下：
 {
   "issues": [
     {
-      "paragraph_id": "段落编号",
+      "category": "COUNT | TIME_PLACE | ENTITY | UNSUPPORTED",
+      "title": "简短待核实标题",
+      "paragraph_id": "段落编号，如 P1",
       "quote": "稿件原句或其中的连续片段",
-      "reason": "需要核实的问题",
+      "reason": "客观说明稿件与材料的差异，或指出参考材料未提及",
       "evidence": [{"source": "输入中已有的材料名", "quote": "材料原文的连续片段"}],
-      "suggestion": "建议如何处理"
+      "suggestion": "具体核实或修改建议"
     }
   ]
 }
-evidence 可以有多条。只提出有材料可对照的疑点。没有疑点则返回 {"issues": []}。
+evidence 可以有多条；UNSUPPORTED 类无出处时为 []。没有疑点则返回 {"issues": []}。
 """.strip()
 
 
@@ -106,11 +125,7 @@ def check_manuscript(
     *,
     review_note: str | None = None,
 ) -> dict:
-    """根据段落与参考材料生成批注，并检查模型的引用能否定位。"""
-    # 阶段一仅做有材料对照的人数核验；未附任何材料时直接返回空结果，避免模型编造出处。
-    if not materials:
-        return {"issues": []}
-
+    """根据段落与参考材料生成批注，并检查模型的类别、标题与引用能否定位。"""
     review_input = {"paragraphs": paragraphs, "materials": materials}
     if review_note:
         review_input["previous_reviewer_feedback"] = review_note
@@ -146,6 +161,22 @@ def check_manuscript(
         if not isinstance(issue, dict):
             raise ValueError("AI 返回的批注格式不正确。")
 
+        raw_category = issue.get("category")
+        if raw_category is None or raw_category == "":
+            category = "COUNT"
+        elif isinstance(raw_category, str) and raw_category.strip().upper() in ISSUE_CATEGORIES:
+            category = raw_category.strip().upper()
+        else:
+            raise ValueError(f"不支持的批注类别：{raw_category}")
+        issue["category"] = category
+
+        raw_title = issue.get("title")
+        issue["title"] = (
+            raw_title.strip()
+            if isinstance(raw_title, str) and raw_title.strip()
+            else ISSUE_CATEGORIES[category]
+        )
+
         paragraph_id = issue.get("paragraph_id")
         paragraph_text = paragraphs.get(paragraph_id, "") if isinstance(paragraph_id, str) else ""
         matched_quote = locate_quote(issue.get("quote"), paragraph_text)
@@ -154,12 +185,24 @@ def check_manuscript(
         # 回写为原文逐字片段，确保安卓端 indexOf 高亮定位 100% 命中。
         issue["quote"] = matched_quote
 
-        if not issue.get("reason") or not issue.get("suggestion"):
+        reason = issue.get("reason")
+        suggestion = issue.get("suggestion")
+        if not isinstance(reason, str) or not reason.strip() or not isinstance(suggestion, str) or not suggestion.strip():
             raise ValueError("批注缺少核验意见或修改建议。")
+        issue["reason"] = reason.strip()
+        issue["suggestion"] = suggestion.strip()
 
         evidence = issue.get("evidence")
-        if not isinstance(evidence, list) or not evidence:
-            raise ValueError("批注缺少可核对的参考材料。")
+        if category == "UNSUPPORTED":
+            if evidence is None:
+                evidence = []
+            if not isinstance(evidence, list):
+                raise ValueError("批注 evidence 必须是列表。")
+            # 始终保持 JSON 数组（默认 []），兼容旧版安卓 getJSONArray("evidence")。
+            issue["evidence"] = evidence
+        else:
+            if not isinstance(evidence, list) or not evidence:
+                raise ValueError("批注缺少可核对的参考材料。")
 
         for item in evidence:
             source = item.get("source") if isinstance(item, dict) else None

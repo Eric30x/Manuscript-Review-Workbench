@@ -479,26 +479,170 @@ def test_ai_review_rejects_fabricated_or_punctuation_quotes():
             ai_review.check_manuscript(stub, paragraphs, materials)
 
 
-def test_check_with_empty_materials_returns_empty_without_llm_call(client, monkeypatch):
+def test_check_with_empty_materials_supports_unsupported_category(client, monkeypatch):
+    import json
+
     from ai import ai_review
 
-    called = {"count": 0}
-
-    class _FailIfCalledClient:
-        @property
-        def chat(self):
-            called["count"] += 1
-            raise AssertionError("无参考材料时不应调用大模型")
-
-    monkeypatch.setattr(server_main, "build_client", lambda: _FailIfCalledClient())
+    unsupported_output = json.dumps(
+        {
+            "issues": [
+                {
+                    "category": "UNSUPPORTED",
+                    "paragraph_id": "P2",
+                    "quote": "共吸引约200人到场参与",
+                    "reason": "未上传任何参考材料，无法核实该人数表述。",
+                    "evidence": None,
+                    "suggestion": "请补充报名或签到统计材料后再核实。",
+                }
+            ]
+        },
+        ensure_ascii=False,
+    )
+    monkeypatch.setattr(server_main, "build_client", lambda: _stub_openai_client(unsupported_output))
     monkeypatch.setattr(server_main, "review_docx_files", ai_review.review_docx_files)
 
     body = upload(client, material_names=())
     response = client.post(f"/api/manuscripts/{body['article_id']}/versions/1/check")
     assert response.status_code == 200, response.text
-    assert response.json()["issues"] == []
-    assert response.json()["issue_count"] == 0
-    assert called["count"] == 0
+    payload = response.json()
+    assert payload["issue_count"] == 1
+    issue = payload["issues"][0]
+    assert issue["category"] == "UNSUPPORTED"
+    assert issue["title"] == "缺少材料依据"
+    # 保证返回 JSON 数组 []，避免旧版安卓 getJSONArray("evidence") 崩溃。
+    assert issue["evidence"] == []
+
+    # 即便是 UNSUPPORTED，只要模型无中生有编造了材料名，依然严格拦截返回 502。
+    fabricated_evidence_output = json.dumps(
+        {
+            "issues": [
+                {
+                    "category": "UNSUPPORTED",
+                    "paragraph_id": "P2",
+                    "quote": "共吸引约200人到场参与",
+                    "reason": "缺少材料依据",
+                    "evidence": [{"source": "不存在的签到表.docx", "quote": "200人"}],
+                    "suggestion": "请补充材料",
+                }
+            ]
+        },
+        ensure_ascii=False,
+    )
+    monkeypatch.setattr(server_main, "build_client", lambda: _stub_openai_client(fabricated_evidence_output))
+    bad_resp = client.post(f"/api/manuscripts/{body['article_id']}/versions/1/check")
+    assert bad_resp.status_code == 502
+
+
+def test_ai_review_four_categories_and_validation_rules():
+    import json
+
+    from ai import ai_review
+
+    paragraphs = {
+        "P1": "11月21日，校园开放日在大礼堂举行，共吸引约200人到场参与。",
+        "P2": "本次活动由校团委主办，学生会主席陈明致辞，现场发放纪念手册300册。",
+    }
+    materials = {
+        "活动通知.docx": "活动时间：11月20日 09:00\n活动地点：中心广场\n主办单位：学生社团联合会\n致辞代表：社团联合会负责人林小舟",
+        "签到汇总.docx": "现场实际签到人数：126人。",
+    }
+
+    valid_four = {
+        "issues": [
+            {
+                # 缺省 category 和 title 时向后兼容回填 COUNT / 人数口径待核实
+                "paragraph_id": "P1",
+                "quote": "共吸引约200人到场参与",
+                "reason": "签到汇总显示实际签到为126人。",
+                "evidence": [{"source": "签到汇总.docx", "quote": "现场实际签到人数：126人。"}],
+                "suggestion": "改为“现场实际签到126人”。",
+            },
+            {
+                "category": "time_place",
+                "title": "活动时间地点待核实",
+                "paragraph_id": "P1",
+                "quote": "11月21日，校园开放日在大礼堂举行",
+                "reason": "通知写明为11月20日在中心广场举行。",
+                "evidence": [
+                    {"source": "活动通知.docx", "quote": "活动时间：11月20日 09:00"},
+                    {"source": "活动通知.docx", "quote": "活动地点：中心广场"},
+                ],
+                "suggestion": "核对通知修改日期与地点。",
+            },
+            {
+                "category": "ENTITY",
+                "paragraph_id": "P2",
+                "quote": "由校团委主办，学生会主席陈明致辞",
+                "reason": "通知写明主办单位为学生社团联合会，致辞代表为林小舟。",
+                "evidence": [
+                    {"source": "活动通知.docx", "quote": "主办单位：学生社团联合会"},
+                    {"source": "活动通知.docx", "quote": "致辞代表：社团联合会负责人林小舟"},
+                ],
+                "suggestion": "按活动通知核实主办单位与致辞人姓名职务。",
+            },
+            {
+                "category": "UNSUPPORTED",
+                "paragraph_id": "P2",
+                "quote": "现场发放纪念手册300册",
+                "reason": "已上传材料均未提及纪念手册发放数量。",
+                "evidence": [],
+                "suggestion": "补充统计依据或删去具体册数。",
+            },
+        ]
+    }
+    res = ai_review.check_manuscript(
+        _stub_openai_client(json.dumps(valid_four, ensure_ascii=False)),
+        paragraphs,
+        materials,
+    )
+    assert [item["category"] for item in res["issues"]] == ["COUNT", "TIME_PLACE", "ENTITY", "UNSUPPORTED"]
+    assert res["issues"][0]["title"] == "人数口径待核实"
+    assert res["issues"][1]["title"] == "活动时间地点待核实"
+    assert res["issues"][2]["title"] == "姓名职务或单位待核实"
+    assert res["issues"][3]["title"] == "缺少材料依据"
+    assert res["issues"][3]["evidence"] == []
+
+    # 非法类别必须拒绝
+    invalid_category = {
+        "issues": [
+            {
+                "category": "STYLE_OPINION",
+                "paragraph_id": "P1",
+                "quote": "约200人到场",
+                "reason": "文风问题",
+                "evidence": [{"source": "签到汇总.docx", "quote": "现场实际签到人数：126人。"}],
+                "suggestion": "润色",
+            }
+        ]
+    }
+    with pytest.raises(ValueError, match="类别"):
+        ai_review.check_manuscript(
+            _stub_openai_client(json.dumps(invalid_category, ensure_ascii=False)),
+            paragraphs,
+            materials,
+        )
+
+    # 非 UNSUPPORTED 类别缺少 evidence 必须拒绝
+    for cat in ("COUNT", "TIME_PLACE", "ENTITY"):
+        missing_ev = {
+            "issues": [
+                {
+                    "category": cat,
+                    "paragraph_id": "P1",
+                    "quote": "11月21日",
+                    "reason": "日期不一致",
+                    "evidence": [],
+                    "suggestion": "核对日期",
+                }
+            ]
+        }
+        with pytest.raises(ValueError, match="参考材料"):
+            ai_review.check_manuscript(
+                _stub_openai_client(json.dumps(missing_ev, ensure_ascii=False)),
+                paragraphs,
+                materials,
+            )
 
 
 def test_check_timeout_and_truncated_response_return_502_and_keep_unchecked(client, monkeypatch):
