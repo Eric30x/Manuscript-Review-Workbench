@@ -68,7 +68,7 @@ fun AiReportScreen(
         return
     }
     if (state.connected) {
-        ServerReport(article, state.busy, onBack, { vm.check(articleId) }, onJump)
+        ServerReport(article, state.busy, state.checkError, onBack, { vm.check(articleId) }, onJump)
         return
     }
     val report = remember(article) { vm.reportOf(article.id) }
@@ -266,10 +266,15 @@ private fun LevelLine(title: String, detail: String) {
 private fun ServerReport(
     article: Article,
     busy: Boolean,
+    checkError: String?,
     onBack: () -> Unit,
     onCheck: () -> Unit,
     onJump: (Int) -> Unit
 ) {
+    // 待核实项置顶：老师一眼先看要人工判断的那几条，已核对支持的后放。
+    val ordered = article.findings.sortedWith(
+        compareBy({ if (it.needsConfirm) 0 else 1 }, { it.paragraphIndex })
+    )
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(title = article.checkLabel, subtitle = article.title, onBack = onBack)
         LazyColumn(
@@ -287,6 +292,8 @@ private fun ServerReport(
                 SectionCard(title = "核验摘要") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         when {
+                            busy -> Tag("核验中…", AppColors.PrimaryContainer, AppColors.Primary)
+                            checkError != null -> Tag("请求失败", AppColors.DangerBg, AppColors.Danger)
                             !article.serverChecked -> Tag("尚未核验", AppColors.Line, AppColors.InkSoft)
                             article.findings.isEmpty() -> Tag("未发现疑点", AppColors.SuccessBg, AppColors.Success)
                             else -> Tag("${article.findings.size} 条疑点待核实", AppColors.WarnBg, AppColors.Warn)
@@ -306,15 +313,31 @@ private fun ServerReport(
                             color = AppColors.InkSoft
                         )
                     }
+                    // 失败态把原因留在页面上，并给一键重试；绝不把失败说成「未发现疑点」。
+                    if (checkError != null) {
+                        Spacer(Modifier.height(AppSpacing.sm))
+                        Text(
+                            "上次核验失败：$checkError",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AppColors.Danger
+                        )
+                    }
                     if (article.status != ArticleStatus.SIGNED) {
                         Spacer(Modifier.height(AppSpacing.md))
                         Button(onClick = onCheck, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (busy) "核验中…" else if (article.serverChecked) "重新核验" else "一键 AI 检查")
+                            Text(
+                                when {
+                                    busy -> "核验中…"
+                                    checkError != null -> "重试核验"
+                                    article.serverChecked -> "重新核验"
+                                    else -> "一键 AI 检查"
+                                }
+                            )
                         }
                     }
                 }
             }
-            items(article.findings, key = { it.id }) { finding ->
+            items(ordered, key = { it.id }) { finding ->
                 SectionCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Tag("第 ${finding.paragraphIndex + 1} 段", AppColors.Line, AppColors.InkSoft)
@@ -340,14 +363,27 @@ private fun ServerReport(
                         color = AppColors.Ink,
                         fontWeight = FontWeight.SemiBold
                     )
-                    // 有材料依据才显示对照框；没有材料时只列出问题本身，不出现空对照。
+                    // 有材料依据才显示对照框；默认折叠，点开才展开摘录，避免长报告被撑成一面墙。
                     if (finding.evidence.isNotEmpty()) {
                         Spacer(Modifier.height(AppSpacing.sm))
-                        MaterialCompareBox(
-                            paragraphIndex = finding.paragraphIndex,
-                            quote = finding.quote,
-                            evidence = finding.evidence
-                        )
+                        var showEvidence by remember(finding.id) { mutableStateOf(false) }
+                        TextButton(
+                            onClick = { showEvidence = !showEvidence },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                if (showEvidence) "收起材料摘录" else "查看材料摘录（${finding.evidence.size}）›",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        if (showEvidence) {
+                            Spacer(Modifier.height(AppSpacing.xs))
+                            MaterialCompareBox(
+                                paragraphIndex = finding.paragraphIndex,
+                                quote = finding.quote,
+                                evidence = finding.evidence
+                            )
+                        }
                     }
                     Spacer(Modifier.height(AppSpacing.sm))
                     Text(finding.detail, style = MaterialTheme.typography.bodySmall, color = AppColors.Ink)

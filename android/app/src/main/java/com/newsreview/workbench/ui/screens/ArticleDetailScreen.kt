@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +89,7 @@ import com.newsreview.workbench.ui.shareDocument
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
+import kotlinx.coroutines.launch
 
 /**
  * 稿件详情。三个页签对应审核人真正会做的三件事：处理意见、看原文、查流转。
@@ -109,16 +113,37 @@ fun ArticleDetailScreen(
 
     val context = LocalContext.current
     val report = remember(article) { vm.reportOf(article.id) }
-    var tab by remember { mutableIntStateOf(if (initialParagraph >= 0) 1 else 0) }
+    val role = state.role
+    val isWriterReturned = role == Role.WRITER && article.status == ArticleStatus.RETURNED
+    // 默认页签按「角色 × 状态」定：作者退回态第一眼看到退改意见；审核人待审态第一眼直接读正文。
+    val defaultTab = when {
+        initialParagraph >= 0 -> 1
+        isWriterReturned -> 0
+        role != null && role != Role.WRITER && article.status == ArticleStatus.IN_REVIEW -> 1
+        else -> 0
+    }
+    var tab by remember { mutableIntStateOf(defaultTab) }
     var paragraph by remember { mutableIntStateOf(initialParagraph) }
+    // 从「退改意见」跳到原文后，顶部给一条轻返回条，切回去不丢位置。
+    var showReturnStrip by remember { mutableStateOf(false) }
     var showChannelPicker by remember { mutableStateOf(false) }
     var showReturnDialog by remember { mutableStateOf(false) }
     var showCommentDialog by remember { mutableStateOf(false) }
     var showRevisionUpload by remember { mutableStateOf(false) }
     var historical by remember { mutableStateOf<Pair<ReviewComment, String>?>(null) }
+    // 正文滚动状态上提到这里：原先在 OriginalTab 内部 remember，切页签会被销毁、丢掉长文位置。
+    val originalListState = rememberLazyListState()
 
-    val role = state.role
     val canComment = "COMMENT" in article.allowedActions
+    // AI 报告页「跳到原句」回来时消费待处理跳转，不重建页面。
+    val pendingJump = state.pendingJump
+    LaunchedEffect(pendingJump) {
+        if (pendingJump != null && pendingJump.articleId == articleId) {
+            paragraph = pendingJump.paragraph
+            tab = 1
+            vm.consumeParagraphJump()
+        }
+    }
     val exportAndShare: () -> Unit = {
         vm.exportSigned(article) { file ->
             runCatching { shareDocument(context, file) }
@@ -136,6 +161,14 @@ fun ArticleDetailScreen(
         }
         paragraph = target
         tab = 1
+        showReturnStrip = true
+    }
+
+    // 「定位原文第 X 段 ›」：切到正文、滚到那段并高亮，同时给出轻返回条。
+    val locateParagraph: (Int) -> Unit = { index ->
+        paragraph = index
+        tab = 1
+        showReturnStrip = true
     }
 
     Column(
@@ -162,7 +195,11 @@ fun ArticleDetailScreen(
         )
 
         SegmentedRow(
-            options = listOf("批注与意见", "稿件原文", "流转记录"),
+            options = listOf(
+                if (isWriterReturned) "退改意见" else "批注与意见",
+                "稿件原文",
+                "流转记录"
+            ),
             selected = tab,
             onSelect = { tab = it }
         )
@@ -192,6 +229,7 @@ fun ArticleDetailScreen(
                     canToggle = !state.connected && role != null && role != Role.ADMIN,
                     canAdd = !state.connected || canComment,
                     onJump = ::jumpToComment,
+                    onLocate = locateParagraph,
                     onOpenAi = onOpenAi,
                     onToggleComment = { comment ->
                         vm.setCommentStatus(
@@ -207,6 +245,13 @@ fun ArticleDetailScreen(
                     article = article,
                     target = paragraph,
                     connected = state.connected,
+                    listState = originalListState,
+                    showReturnStrip = showReturnStrip,
+                    onBackToComments = { showReturnStrip = false; tab = 0 },
+                    onAddCommentAt = { index ->
+                        paragraph = index
+                        showCommentDialog = true
+                    },
                     onOpenAi = onOpenAi
                 )
 
@@ -215,11 +260,30 @@ fun ArticleDetailScreen(
             }
         }
 
-        if (state.connected && role == Role.WRITER && article.status == ArticleStatus.RETURNED) {
-            TextButton(
-                onClick = { showRevisionUpload = true }, enabled = !state.busy,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) { Text("上传新版 Word") }
+        // 已上传新版：顶部给一条蓝色提示条，说明正式版号还没变、待重新送审。
+        if (state.connected && isWriterReturned && article.isCurrentDraft) {
+            Surface(color = AppColors.PrimaryContainer) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            "修改稿已保存，待重新送审",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = AppColors.Primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "正式版号仍为${article.versionLabel}；重新送审后回到${article.returnedAt?.label ?: "退回环节"}。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppColors.Primary
+                        )
+                    }
+                }
+            }
         }
         // 操作条用一条 hairline 跟正文分开：规范里层次靠边框，不靠阴影。
         HorizontalDivider(thickness = 1.dp, color = AppColors.Line)
@@ -228,6 +292,7 @@ fun ArticleDetailScreen(
             role = role,
             connected = state.connected,
             onEdit = onEdit,
+            onUploadRevision = { showRevisionUpload = true },
             onSend = { showChannelPicker = true },
             onReturn = { showReturnDialog = true },
             onPass = { vm.passToNext(article.id) },
@@ -345,6 +410,7 @@ private fun CommentsTab(
     canToggle: Boolean,
     canAdd: Boolean,
     onJump: (ReviewComment) -> Unit,
+    onLocate: (Int) -> Unit,
     onOpenAi: () -> Unit,
     onToggleComment: (ReviewComment) -> Unit,
     onAddComment: () -> Unit
@@ -352,27 +418,93 @@ private fun CommentsTab(
     val comments = article.comments.sortedWith(
         compareBy({ it.status != CommentStatus.OPEN }, { -it.createdAt })
     )
+    val returnNote = article.returnNote
+    val isReturned = article.status == ArticleStatus.RETURNED
+    var summaryExpanded by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item {
-            SectionCard(title = "AI 预检摘要") {
-                Column {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Tag("待核实 ${report?.confirmRequired ?: 0}", AppColors.WarnBg, AppColors.Warn)
-                        Tag("批注 ${report?.findings?.size ?: 0}", AppColors.PrimaryContainer, AppColors.Primary)
-                        Tag("已核对 ${report?.agreements?.size ?: 0}", AppColors.SuccessBg, AppColors.Success)
+        // 首屏第一块：谁退回、为什么退回、重提后回到哪一级。作者打开就是这条，不用再翻页签。
+        if (isReturned || !returnNote.isNullOrBlank()) {
+            item {
+                SectionCard(title = "退回说明") {
+                    Column {
+                        Tag(
+                            "退回环节 · ${article.returnedAt?.label ?: "—"}",
+                            AppColors.DangerBg,
+                            AppColors.Danger
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            returnNote ?: "（本次退回未附文字说明）",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AppColors.Danger
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "重提后直接回该环节，前面已通过的环节不重审。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppColors.InkSoft
+                        )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "每条批注都可逐条定位；上传了参考材料时会一并指向材料原文。",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AppColors.InkSoft
-                    )
-                    TextButton(onClick = onOpenAi, contentPadding = PaddingValues(0.dp)) {
-                        Text("查看逐条证据链 ›")
+                }
+            }
+        }
+
+        item {
+            // AI 预检摘要收紧为一行可点折叠行，放在退改意见下方，不抢首屏。
+            Surface(
+                shape = RoundedCornerShape(AppRadius.card),
+                color = AppColors.CardBg,
+                border = BorderStroke(1.dp, AppColors.Line),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { summaryExpanded = !summaryExpanded }
+                            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "AI 预检摘要",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = AppColors.Ink,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            "待核实 ${report?.confirmRequired ?: 0} · 批注 ${report?.findings?.size ?: 0}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppColors.InkSoft
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (summaryExpanded) "收起 ‹" else "展开 ›",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppColors.Primary
+                        )
+                    }
+                    if (summaryExpanded) {
+                        Column(Modifier.padding(start = AppSpacing.md, end = AppSpacing.md, bottom = AppSpacing.md)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Tag("待核实 ${report?.confirmRequired ?: 0}", AppColors.WarnBg, AppColors.Warn)
+                                Tag("批注 ${report?.findings?.size ?: 0}", AppColors.PrimaryContainer, AppColors.Primary)
+                                Tag("已核对 ${report?.agreements?.size ?: 0}", AppColors.SuccessBg, AppColors.Success)
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "每条批注都可逐条定位；上传了参考材料时会一并指向材料原文。",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AppColors.InkSoft
+                            )
+                            TextButton(onClick = onOpenAi, contentPadding = PaddingValues(0.dp)) {
+                                Text("查看逐条证据链 ›")
+                            }
+                        }
                     }
                 }
             }
@@ -392,11 +524,18 @@ private fun CommentsTab(
         }
 
         items(comments, key = { it.id }) { comment ->
+            val onOldVersion = comment.sourceVersion != null &&
+                comment.sourceVersion != article.currentVersion?.no
             CommentCard(
                 comment = comment,
                 canToggle = canToggle,
                 onToggle = { onToggleComment(comment) },
                 versionLabel = article.revisionLabel(comment.sourceVersion),
+                jumpLabel = when {
+                    onOldVersion -> "查看第 ${comment.sourceVersion} 版原句 ›"
+                    comment.paragraphIndex != null -> "定位原文第 ${comment.paragraphIndex!! + 1} 段 ›"
+                    else -> null
+                },
                 onJump = if (comment.paragraphIndex == null) null else { { onJump(comment) } }
             )
         }
@@ -410,9 +549,19 @@ private fun CommentsTab(
 // ------------------------------------------------------------------ 页签二：稿件原文
 
 @Composable
-private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpenAi: () -> Unit) {
-    val list = rememberLazyListState()
+private fun OriginalTab(
+    article: Article,
+    target: Int,
+    connected: Boolean,
+    listState: LazyListState,
+    showReturnStrip: Boolean,
+    onBackToComments: () -> Unit,
+    onAddCommentAt: (Int) -> Unit,
+    onOpenAi: () -> Unit
+) {
+    val list = listState
     var sheetFinding by remember { mutableStateOf<Finding?>(null) }
+    val scope = rememberCoroutineScope()
     val activeFindings = article.findings.filter { !it.ignored && !it.resolved }
     // 段落前面还排了标题、疑点导航、推送文案、分隔线这几个 item，定位时要跳过它们。
     val headerItems = 2 +
@@ -426,6 +575,25 @@ private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpe
             .fillMaxSize()
             .background(AppColors.PageBg)
     ) {
+        // 从退改意见跳过来时，顶部压一条轻返回条；它是浮层，不占 LazyColumn 的 item，定位不受影响。
+        if (showReturnStrip) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = AppSpacing.xs),
+                shape = RoundedCornerShape(AppRadius.chip),
+                color = AppColors.PrimaryContainer,
+                border = BorderStroke(1.dp, AppColors.Primary)
+            ) {
+                TextButton(onClick = onBackToComments, contentPadding = PaddingValues(horizontal = AppSpacing.md)) {
+                    Text(
+                        "← 返回退改意见",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = AppColors.Primary
+                    )
+                }
+            }
+        }
         Surface(
             modifier = Modifier
                 .fillMaxSize()
@@ -437,7 +605,13 @@ private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpe
             LazyColumn(
                 state = list,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = AppSpacing.xl, vertical = AppSpacing.xl),
+                contentPadding = PaddingValues(
+                    start = AppSpacing.xl,
+                    end = AppSpacing.xl,
+                    top = AppSpacing.xl,
+                    // 底部留足安全距，保证末段与参考材料不被底部操作条遮挡。
+                    bottom = AppSpacing.huge
+                ),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
             ) {
                 item {
@@ -461,7 +635,30 @@ private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpe
                 }
 
                 if (activeFindings.isNotEmpty()) {
-                    item { IssueNavStrip(items = activeFindings, onSelect = { sheetFinding = it }) }
+                    item {
+                        if (connected) {
+                            // 审核人待审：不再铺一长条疑点导航，收成一行可点轻提示，点了就滚到第一处。
+                            val first = activeFindings.minByOrNull { it.paragraphIndex }
+                            Surface(
+                                shape = RoundedCornerShape(AppRadius.chip),
+                                color = AppColors.WarnBg,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        first?.let { scope.launch { list.animateScrollToItem(headerItems + it.paragraphIndex) } }
+                                    }
+                            ) {
+                                Text(
+                                    "AI 提示：第 ${(first?.paragraphIndex ?: 0) + 1} 段有 ${activeFindings.size} 处待核实 · 定位 ›",
+                                    modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = AppColors.Warn
+                                )
+                            }
+                        } else {
+                            IssueNavStrip(items = activeFindings, onSelect = { sheetFinding = it })
+                        }
+                    }
                 }
 
                 if (article.pushText.isNotBlank()) {
@@ -476,6 +673,21 @@ private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpe
                     val paragraphFindings = activeFindings.filter { it.paragraphIndex == index }
                     val paragraphComments = article.comments.filter { it.paragraphIndex == index }
                     val locate = index == target
+                    // 审核人可以直接对着这一段下批注，弹层会自动带上段号与原句。
+                    val addCommentEntry: @Composable () -> Unit = {
+                        if (connected) {
+                            TextButton(
+                                onClick = { onAddCommentAt(index) },
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Text(
+                                    "＋ 针对此段批注",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = AppColors.Primary
+                                )
+                            }
+                        }
+                    }
                     if (locate) {
                         Surface(
                             shape = RoundedCornerShape(AppRadius.inner),
@@ -494,11 +706,12 @@ private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpe
                                 if (paragraphComments.isNotEmpty()) {
                                     Spacer(Modifier.height(AppSpacing.sm))
                                     InlineNotes(
-                                        findings = emptyList(),
+                                        findings = paragraphFindings,
                                         comments = paragraphComments,
-                                        onOpenAi = onOpenAi
+                                        onOpenEvidence = { sheetFinding = it }
                                     )
                                 }
+                                addCommentEntry()
                             }
                         }
                     } else {
@@ -511,11 +724,12 @@ private fun OriginalTab(article: Article, target: Int, connected: Boolean, onOpe
                             if (paragraphComments.isNotEmpty()) {
                                 Spacer(Modifier.height(AppSpacing.sm))
                                 InlineNotes(
-                                    findings = emptyList(),
+                                    findings = paragraphFindings,
                                     comments = paragraphComments,
-                                    onOpenAi = onOpenAi
+                                    onOpenEvidence = { sheetFinding = it }
                                 )
                             }
+                            addCommentEntry()
                         }
                     }
                 }
@@ -625,19 +839,7 @@ private fun TimelineTab(article: Article) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        article.returnNote?.let { note ->
-            item {
-                SectionCard(title = "退改说明") {
-                    Text(note, style = MaterialTheme.typography.bodyMedium, color = AppColors.Danger)
-                    Text(
-                        "退回人：${article.returnedBy ?: "—"}　退回环节：${article.returnedAt?.label ?: "—"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AppColors.InkSoft
-                    )
-                }
-            }
-        }
-
+        // 退改说明已提到「退改意见」首屏第一卡，这里不再重复。
         item {
             SectionCard(title = "流转记录") {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -671,6 +873,7 @@ private fun ActionBar(
     role: Role?,
     connected: Boolean,
     onEdit: () -> Unit,
+    onUploadRevision: () -> Unit,
     onSend: () -> Unit,
     onReturn: () -> Unit,
     onPass: () -> Unit,
@@ -705,9 +908,23 @@ private fun ActionBar(
                         }
                     }
 
-                    canSubmit -> {
+                    // 作者被退回、还没传新版：主按钮是「上传修改稿」，避免未传新版直接点送审撞后端 409。
+                    canSubmit && connected && role == Role.WRITER &&
+                        article.status == ArticleStatus.RETURNED && !article.isCurrentDraft -> {
                         OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
-                            Text("编辑稿件")
+                            Text("在线改稿")
+                        }
+                        Button(onClick = onUploadRevision, modifier = Modifier.weight(1f)) {
+                            Text("上传修改稿")
+                        }
+                    }
+
+                    canSubmit -> {
+                        OutlinedButton(
+                            onClick = if (article.status == ArticleStatus.RETURNED) onUploadRevision else onEdit,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (article.status == ArticleStatus.RETURNED) "重新上传" else "编辑稿件")
                         }
                         Button(onClick = onSend, modifier = Modifier.weight(1f)) {
                             Text(if (article.status == ArticleStatus.RETURNED) "重新送审" else "送审")
@@ -765,7 +982,10 @@ private fun hintOf(article: Article, role: Role?, canReview: Boolean): String = 
         "草稿不会进审核流程；选好发布渠道送审，才会到编辑初审。"
 
     role == Role.WRITER && article.status == ArticleStatus.RETURNED ->
-        "退回至${article.returnedAt?.label ?: "—"}。改完重新送审，回到这一级，前面已通过的环节不重审。"
+        if (article.isCurrentDraft)
+            "修改稿已保存为草稿，正式版号还没变。点「重新送审」回${article.returnedAt?.label ?: "退回环节"}，前面已通过的环节不重审。"
+        else
+            "退回至${article.returnedAt?.label ?: "—"}。先上传修改稿，再重新送审；前面已通过的环节不重审。"
 
     role == Role.WRITER && article.status == ArticleStatus.IN_REVIEW ->
         "正在${article.currentStep?.label ?: "—"}，等待放行。需要改稿就先保存新版本，再重新送审。"

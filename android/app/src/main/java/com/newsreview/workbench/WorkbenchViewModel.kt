@@ -231,11 +231,22 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
     fun check(id: String) {
         val api = server ?: return
         val article = state.value.article(id) ?: return
+        repo.setCheckError(null)
         runNetwork({
             api.check(article)
             api.article(id)
-        }, repo::updateRemote)
+        }, { updated ->
+            repo.setCheckError(null)
+            repo.updateRemote(updated)
+        }, { message -> repo.setCheckError(message) })
     }
+
+    /** AI 报告失败后点「重试」：沿用同一条检查入口。 */
+    fun retryCheck(id: String) = check(id)
+
+    /** AI 报告页「跳到原句」：记一个待处理跳转，回详情页消费，不重建页面。 */
+    fun requestParagraphJump(id: String, paragraph: Int) = repo.requestParagraphJump(id, paragraph)
+    fun consumeParagraphJump() = repo.consumeParagraphJump()
 
     // ---------------------------------------------------------------- 审核人
 

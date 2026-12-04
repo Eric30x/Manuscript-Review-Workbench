@@ -28,7 +28,11 @@ data class WorkbenchState(
     val connected: Boolean = false,
     val busy: Boolean = false,
     /** 上传弹窗里的内联错误：上传失败时让原因留在弹窗上，而不是一闪而过的提示条。 */
-    val uploadError: String? = null
+    val uploadError: String? = null,
+    /** AI 核验失败时的原因：失败态绝不显示「未发现疑点」，要能带重试。 */
+    val checkError: String? = null,
+    /** AI 报告页「跳到原句」的待处理跳转：回到详情页时消费，避免重建页面丢掉长文位置。 */
+    val pendingJump: ParagraphJump? = null
 ) {
     val userName: String get() = role?.let { DemoData.roleNames[it] } ?: ""
 
@@ -43,6 +47,9 @@ data class WorkbenchState(
 
     fun article(id: String): Article? = articles.firstOrNull { it.id == id }
 }
+
+/** AI 报告页发起、详情页消费的一次「跳到原句」请求。 */
+data class ParagraphJump(val articleId: String, val paragraph: Int)
 
 /**
  * 演示用仓库：状态在内存里（StateFlow），进程存活期间全局共享。
@@ -102,6 +109,13 @@ class WorkbenchRepository {
     fun consumeNotice() = mutate { it.copy(notice = null) }
 
     fun setUploadError(message: String?) = mutate { it.copy(uploadError = message) }
+
+    fun setCheckError(message: String?) = mutate { it.copy(checkError = message) }
+
+    fun requestParagraphJump(articleId: String, paragraph: Int) =
+        mutate { it.copy(pendingJump = ParagraphJump(articleId, paragraph)) }
+
+    fun consumeParagraphJump() = mutate { it.copy(pendingJump = null) }
 
     // ------------------------------------------------------------ 查询
 

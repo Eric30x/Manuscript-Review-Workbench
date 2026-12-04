@@ -239,7 +239,10 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                         onBack = { navController.popScreen(entry) },
                         onOpenArticle = { navController.navigate(Routes.article(id)) },
                         onJump = { paragraph ->
-                            navController.navigate(Routes.article(id, paragraph)) { popUpTo(Routes.HOME) }
+                            // 不复用 navigate + popUpTo(HOME)：那会重建详情页、丢掉长文滚动位置。
+                            // 改成记一个待处理跳转，退回详情页时由它消费。
+                            vm.requestParagraphJump(id, paragraph)
+                            navController.popBackStack()
                         },
                         onOpenMaterials = { navController.navigate(Routes.MATERIALS) }
                     )

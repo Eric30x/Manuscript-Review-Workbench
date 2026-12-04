@@ -284,7 +284,7 @@ private fun highlight(text: String, marks: List<Finding>) = buildAnnotatedString
 fun InlineNotes(
     findings: List<Finding>,
     comments: List<ReviewComment>,
-    onOpenAi: () -> Unit,
+    onOpenEvidence: (Finding) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -318,6 +318,13 @@ fun InlineNotes(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                // 就地看依据：不再跳去 AI 报告页，避免打断正文阅读。
+                TextButton(
+                    onClick = { onOpenEvidence(finding) },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text("查看材料依据 ›", style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
         comments.forEach { comment ->
@@ -339,11 +346,6 @@ fun InlineNotes(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-        }
-        if (findings.isNotEmpty()) {
-            TextButton(onClick = onOpenAi, contentPadding = PaddingValues(0.dp)) {
-                Text("查看依据 ›", style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -397,6 +399,7 @@ fun CommentCard(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     versionLabel: String? = null,
+    jumpLabel: String? = null,
     onJump: (() -> Unit)? = null
 ) {
     val open = comment.status == CommentStatus.OPEN
@@ -445,7 +448,7 @@ fun CommentCard(
                 Text("${it}意见", style = MaterialTheme.typography.labelSmall)
             }
             if (onJump != null) {
-                TextButton(onClick = onJump) { Text("定位原文") }
+                TextButton(onClick = onJump) { Text(jumpLabel ?: "定位原文") }
             }
             if (canToggle) {
                 Spacer(Modifier.height(8.dp))

@@ -1,6 +1,7 @@
 package com.newsreview.workbench.ui.components
 
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.newsreview.workbench.domain.model.Channel
@@ -191,6 +193,9 @@ fun WordUploadDialog(
     val docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     var manuscript by remember { mutableStateOf<Uri?>(null) }
     var materials by remember { mutableStateOf(emptyList<Uri>()) }
+    val resolver = LocalContext.current.contentResolver
+    val manuscriptName = remember(manuscript) { displayNameOf(resolver, manuscript) }
+    val materialNames = remember(materials) { materials.map { displayNameOf(resolver, it) } }
     val openManuscript = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
         if (it != null) manuscript = it
     }
@@ -205,8 +210,24 @@ fun WordUploadDialog(
                 TextButton(onClick = { openManuscript.launch(arrayOf(docx, "application/octet-stream")) }, enabled = !busy) {
                     Text(if (manuscript == null) "选择稿件 .docx" else "稿件已选 · 重新选择")
                 }
+                if (manuscriptName != null) {
+                    Text(
+                        "稿件正文：$manuscriptName",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AppColors.Ink
+                    )
+                }
                 TextButton(onClick = { openMaterials.launch(arrayOf(docx, "application/octet-stream")) }, enabled = !busy) {
-                    Text(if (materials.isEmpty()) "参考材料 · 选填" else "参考材料 · 已选 ${materials.size} 份")
+                    Text(if (materials.isEmpty()) "参考材料 · 选填" else "参考材料 · 重新选择")
+                }
+                if (materialNames.isNotEmpty()) {
+                    materialNames.forEach { name ->
+                        Text(
+                            "参考材料：${name ?: "（无法读取文件名）"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppColors.Ink
+                        )
+                    }
                 }
                 Text(
                     "参考材料是选填的：不上传时，AI 只按稿子本身找错别字、语病和表达问题；" +
@@ -227,6 +248,15 @@ fun WordUploadDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("取消") } }
     )
+}
+
+/** 读一次真实文件名（如「校园开放日.docx」），让用户确认选对了哪份，而不是只看到「已选 1 份」。 */
+private fun displayNameOf(resolver: android.content.ContentResolver, uri: Uri?): String? {
+    val target = uri ?: return null
+    return runCatching {
+        resolver.query(target, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull()
 }
 
 @Composable
