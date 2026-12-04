@@ -20,6 +20,11 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
+from dotenv import load_dotenv  # noqa: E402
+
+# 单独跑脚本时也读 backend/.env，否则会误报“未设置 DEEPSEEK_API_KEY”。
+load_dotenv(BACKEND_ROOT / ".env")
+
 from ai import verification  # noqa: E402
 from ai.ai_review import read_docx_paragraphs, review_docx_files  # noqa: E402
 

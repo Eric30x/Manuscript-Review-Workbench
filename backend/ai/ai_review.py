@@ -347,9 +347,19 @@ def review_docx_files(
     return check_manuscript(client, paragraphs, materials, review_note=review_note)
 
 
+def _load_backend_env() -> None:
+    """单独跑本文件调试时也读 backend/.env，省得每次手动 set 环境变量。"""
+    try:
+        from dotenv import load_dotenv
+    except ImportError:  # 没装 python-dotenv 时静默跳过
+        return
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+
+
 def main() -> None:
     from openai import OpenAI
 
+    _load_backend_env()
     api_key = os.getenv("DEEPSEEK_API_KEY")
     if not api_key:
         raise SystemExit("请先在终端设置 DEEPSEEK_API_KEY。")
