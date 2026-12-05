@@ -22,10 +22,25 @@ object AppMotion {
 
     /** 列表错峰入场时，每一项之间的间隔。 */
     const val stagger = 45
+    /**
+     * 中央轻反馈（送审成功 / 开始核验）停留时长。
+     * 它是一次"动作已提交"的确认，不是装饰动画，所以不进 120/200/320/420 这四档。
+     */
+    const val flash = 600
     /** 按压缩放比例。 */
     const val pressScale = 0.97f
     /** 进场时新页面横向位移占屏宽的比例。 */
     const val slideFraction = 4
+
+    /**
+     * 交互四态的统一口径（default / focus / pressed / disabled），见 DESIGN.md v2。
+     * 页面里不要各写一套：焦点外框宽度与外扩、禁用透明度、按下缩放全部从这三个 token 取。
+     */
+    /** focus：2dp 外框，向外偏移 2dp。 */
+    const val focusWidth = 2
+    const val focusOffset = 2
+    /** disabled：透明度 0.55，且必须配一句"为什么点不动"的说明。 */
+    const val disabledAlpha = 0.55f
 
     /** 标准缓动：起手快、收尾稳，默认用它。 */
     val standard: Easing = FastOutSlowInEasing

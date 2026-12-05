@@ -6,7 +6,7 @@ import com.newsreview.workbench.domain.model.ArticleImage
 import com.newsreview.workbench.domain.model.ArticleStatus
 import com.newsreview.workbench.domain.model.ArticleVersion
 import com.newsreview.workbench.domain.model.Attachment
-import com.newsreview.workbench.domain.model.Channel
+import com.newsreview.workbench.domain.model.ChainMember
 import com.newsreview.workbench.domain.model.CommentStatus
 import com.newsreview.workbench.domain.model.Evidence
 import com.newsreview.workbench.domain.model.EvidenceRelation
@@ -52,18 +52,28 @@ object DemoData {
     /**
      * 演示用角色-身份映射（"登录"后按角色显示）。
      * 一律用身份代替姓名：截图会作为提交材料，界面与正文里不留任何人名。
+     * 名字里不写级次（§3.1）：第几审由审核链在运行时给，登录时只有一个职务身份。
      */
     val roleNames: Map<Role, String> = mapOf(
         Role.WRITER to "写稿人",
-        Role.REVIEW_L1 to "一审 · 编辑",
-        Role.REVIEW_L2 to "二审 · 指导老师",
-        Role.FINAL to "终审 · 负责人",
-        Role.PUBLISHER to "发布人员",
-        Role.ADMIN to "管理员"
+        Role.REVIEW_L1 to "编辑",
+        Role.REVIEW_L2 to "指导老师",
+        Role.FINAL to "负责人"
     )
+
+    /** 审核链成员。写法与后端 `workflow.chain_members` 一致：第 0 环是写稿人，之后按入链顺序。 */
+    private fun member(level: Int, label: String, role: Role, name: String, status: String) =
+        ChainMember(level = level, levelLabel = label, role = role, name = name, status = status)
 
     /** 演示用的一篇"导入 Word"样例，内容见 assets/demo/sample-article.docx。 */
     const val SAMPLE_DOCX_ASSET = "demo/sample-article.docx"
+
+    /** 演示态的送审选人名单。联机时以后端 `GET /api/reviewers` 为准。 */
+    fun reviewerPool(): List<ReviewerOption> = listOf(
+        ReviewerOption(Role.REVIEW_L1.name, roleNames.getValue(Role.REVIEW_L1)),
+        ReviewerOption(Role.REVIEW_L2.name, roleNames.getValue(Role.REVIEW_L2)),
+        ReviewerOption(Role.FINAL.name, roleNames.getValue(Role.FINAL))
+    )
 
     fun materials(): List<ReferenceMaterial> = listOf(
         ReferenceMaterial(
@@ -246,7 +256,12 @@ object DemoData {
             paragraphs = paragraphs,
             images = listOf(ArticleImage(caption = "图 1 · 开放场所参观现场", placeholder = "开放场所参观现场")),
             status = ArticleStatus.RETURNED,
-            channel = Channel.COLLEGE_WECHAT,
+            owner = Role.WRITER,
+            chain = listOf(
+                member(0, "写稿人", Role.WRITER, writer, "OWNER"),
+                member(1, "初审", Role.REVIEW_L1, l1, "DONE"),
+                member(2, "复审", Role.REVIEW_L2, l2, "RETURNED")
+            ),
             currentStep = ReviewStep.SECOND,
             returnedAt = ReviewStep.SECOND,
             returnedBy = l2,
@@ -288,7 +303,12 @@ object DemoData {
                 "参训学生表示，通过培训对志愿服务的要求有了更清楚的认识。"
             ),
             status = ArticleStatus.IN_REVIEW,
-            channel = Channel.COLLEGE_WECHAT,
+            owner = Role.WRITER,
+            chain = listOf(
+                member(0, "写稿人", Role.WRITER, writer, "OWNER"),
+                member(1, "初审", Role.REVIEW_L1, roleNames.getValue(Role.REVIEW_L1), "PENDING")
+            ),
+            handler = member(1, "初审", Role.REVIEW_L1, roleNames.getValue(Role.REVIEW_L1), "PENDING"),
             currentStep = ReviewStep.FIRST,
             versions = listOf(ArticleVersion(1, hoursAgo(6), writer, "首次提交", listOf(), submittedNo = 1)),
             timeline = listOf(
@@ -309,7 +329,8 @@ object DemoData {
                 "招新现场设置展示与咨询区域，学生按兴趣了解社团情况。"
             ),
             status = ArticleStatus.DRAFT,
-            channel = null,
+            owner = Role.WRITER,
+            chain = listOf(member(0, "写稿人", Role.WRITER, writer, "OWNER")),
             currentStep = null,
             versions = listOf(ArticleVersion(1, hoursAgo(26), writer, "草稿", listOf(), submittedNo = null)),
             timeline = emptyList(),
@@ -333,7 +354,14 @@ object DemoData {
                 "本校为参赛学生提供了后勤保障与医疗保障服务。"
             ),
             status = ArticleStatus.SIGNED,
-            channel = Channel.SCHOOL_SITE,
+            owner = Role.WRITER,
+            chain = listOf(
+                member(0, "写稿人", Role.WRITER, writer, "OWNER"),
+                member(1, "初审", Role.REVIEW_L1, l1, "DONE"),
+                member(2, "复审", Role.REVIEW_L2, l2, "DONE"),
+                member(3, "终审", Role.FINAL, finalSigner, "SIGNED")
+            ),
+            signLineText = "初审：$l1　复审：$l2　终审：$finalSigner",
             currentStep = null,
             passedSteps = setOf(ReviewStep.FIRST, ReviewStep.SECOND, ReviewStep.FINAL),
             versions = listOf(
@@ -473,7 +501,12 @@ object DemoData {
             pushText = "校园开放日吸引近400名考生及家长走进校园",
             paragraphs = paragraphs,
             status = ArticleStatus.IN_REVIEW,
-            channel = Channel.COLLEGE_WECHAT,
+            owner = Role.WRITER,
+            chain = listOf(
+                member(0, "写稿人", Role.WRITER, writer, "OWNER"),
+                member(1, "初审", Role.REVIEW_L1, roleNames.getValue(Role.REVIEW_L1), "PENDING")
+            ),
+            handler = member(1, "初审", Role.REVIEW_L1, roleNames.getValue(Role.REVIEW_L1), "PENDING"),
             currentStep = ReviewStep.FIRST,
             versions = listOf(
                 ArticleVersion(

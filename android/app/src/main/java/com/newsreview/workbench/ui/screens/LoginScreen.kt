@@ -83,9 +83,13 @@ fun LoginScreen(
         }
     }
 
-    // 连接后端时，发布与词库维护这两个身份不走手机端，避免演示时误入。
-    val roles = if (connected) Role.entries.filter { it != Role.PUBLISHER && it != Role.ADMIN }
-    else Role.entries
+    // v2 只有写稿人与审稿人两类身份（签发即终点，没有发布/管理员账号）。
+    // §3.1：级次不在这里指定 —— 登录只选"身份 + 账号"，"第几审"由审核链在运行时生成。
+    val identityGroups = listOf(
+        "写稿人" to listOf(Role.WRITER),
+        "审稿人" to listOf(Role.REVIEW_L1, Role.REVIEW_L2, Role.FINAL)
+    )
+    val accountCount = identityGroups.sumOf { it.second.size }
 
     // 首帧之后再让身份卡进场，否则动画和首帧一起渲染，看起来就是"它本来就在那儿"。
     var shown by remember { mutableStateOf(false) }
@@ -120,7 +124,7 @@ fun LoginScreen(
         )
         Spacer(Modifier.height(AppSpacing.xs))
         Text(
-            "学校网络平台宣传报道 · 三审流程工作台",
+            "学校网络平台宣传报道 · 稿件审核链工作台",
             style = MaterialTheme.typography.bodyMedium,
             color = AppColors.InkSoft
         )
@@ -162,7 +166,7 @@ fun LoginScreen(
                     }
                 } else {
                     InfoBanner(
-                        "内置样例，不联网也能走完整套流程：上传 Word → AI 检查 → 一审 → 二审 → 签发 → 导出。"
+                        "内置样例，不联网也能走完整套流程：上传 Word → AI 检查 → 送审 → 送下一审 → 签发 → 导出。"
                     )
                 }
             }
@@ -178,32 +182,52 @@ fun LoginScreen(
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "${roles.size} 个身份",
+                "2 类身份 · $accountCount 个账号",
                 style = MaterialTheme.typography.labelMedium,
                 color = AppColors.InkFaint
             )
         }
         Spacer(Modifier.height(AppSpacing.sm))
-        roles.forEachIndexed { index, role ->
-            AnimatedVisibility(
-                visible = shown,
-                enter = fadeIn(tween(AppMotion.medium, delayMillis = index * AppMotion.stagger)) +
-                    slideInVertically(
-                        animationSpec = tween(
-                            AppMotion.medium,
-                            delayMillis = index * AppMotion.stagger,
-                            easing = AppMotion.emphasized
-                        )
-                    ) { it / 3 }
-            ) {
-                RoleCard(role = role, enabled = !state.busy, onClick = { enter(role) })
+        var cardIndex = 0
+        identityGroups.forEach { (groupTitle, accounts) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    groupTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = AppColors.Ink,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.width(AppSpacing.sm))
+                Text(
+                    if (accounts.size > 1) "${accounts.size} 个账号 · 级次入链后生成" else "1 个账号",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AppColors.InkFaint
+                )
             }
+            accounts.forEach { role ->
+                val delay = cardIndex * AppMotion.stagger
+                cardIndex += 1
+                AnimatedVisibility(
+                    visible = shown,
+                    enter = fadeIn(tween(AppMotion.medium, delayMillis = delay)) +
+                        slideInVertically(
+                            animationSpec = tween(
+                                AppMotion.medium,
+                                delayMillis = delay,
+                                easing = AppMotion.emphasized
+                            )
+                        ) { it / 3 }
+                ) {
+                    RoleCard(role = role, enabled = !state.busy, onClick = { enter(role) })
+                }
+            }
+            Spacer(Modifier.height(AppSpacing.md))
         }
 
         Spacer(Modifier.height(AppSpacing.xl))
         Text(
             "演示建议：先以「写稿人」进入，打开状态为「已退回」的开放日稿件，" +
-                "看 AI 批注与二审的退改意见。",
+                "看 AI 批注与上一环的退改意见。",
             style = MaterialTheme.typography.labelSmall,
             color = AppColors.InkFaint
         )

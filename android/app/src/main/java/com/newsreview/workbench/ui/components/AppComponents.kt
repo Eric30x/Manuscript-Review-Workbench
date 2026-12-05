@@ -58,6 +58,7 @@ import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
+import com.newsreview.workbench.ui.theme.AppType
 
 /** 分段选择器（"批注与意见 / 稿件原文 / 流转记录"）。 */
 @Composable
@@ -465,53 +466,86 @@ fun CommentCard(
 
 @Composable
 fun TimelineRow(entry: TimelineEntry, isLast: Boolean, modifier: Modifier = Modifier) {
+    LedgerRow(entry = entry, isLast = isLast, modifier = modifier)
+}
+
+/**
+ * 台账行（v2 流转记录的唯一样式）。
+ *
+ * 左侧固定 52dp 时间列（12px，tabular-nums），再一条 1px 竖轴，
+ * 右侧一行「动作词 + 执行人 + 状态词」，意见缩进对齐。
+ * 没有彩点、没有头像圈：扫读靠左对齐的时间与动作词，不靠颜色。
+ */
+@Composable
+fun LedgerRow(entry: TimelineEntry, isLast: Boolean, modifier: Modifier = Modifier) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(22.dp)) {
+        Text(
+            text = formatTime(entry.at),
+            style = AppType.ledger,
+            color = AppColors.InkFaint,
+            modifier = Modifier
+                .width(52.dp)
+                .padding(top = 2.dp)
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.width(1.dp)
+        ) {
             Box(
                 Modifier
                     .padding(top = 5.dp)
-                    .size(10.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(dotColor(entry))
+                    .size(1.dp)
+                    .background(AppColors.Line)
             )
             if (!isLast) {
                 Box(
                     Modifier
-                        .width(2.dp)
-                        .height(48.dp)
+                        .width(1.dp)
+                        .height(52.dp)
                         .background(AppColors.Line)
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(AppSpacing.lg))
         Column(Modifier.weight(1f)) {
-            Text(
-                timelineActorLabel(entry),
-                style = MaterialTheme.typography.bodyMedium,
-                color = AppColors.Ink,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                buildString {
-                    append(entry.action.label)
-                    entry.step?.let { append("（${it.label}）") }
-                    append("　")
-                    append(formatTime(entry.at))
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = AppColors.InkSoft
-            )
-            entry.note?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.InkSoft)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    entry.action.label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppColors.Ink,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.width(AppSpacing.sm))
+                Text(
+                    timelineActorLabel(entry),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppColors.InkSoft
+                )
+                entry.step?.let {
+                    Spacer(Modifier.width(AppSpacing.sm))
+                    Text(
+                        it.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ledgerStatusColor(entry)
+                    )
+                }
             }
+            entry.note?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppColors.InkSoft
+                )
+            }
+            Spacer(Modifier.height(AppSpacing.md))
         }
     }
 }
 
-private fun dotColor(entry: TimelineEntry): Color = when (entry.action) {
+/** 台账行里"状态词"的语义色。 */
+private fun ledgerStatusColor(entry: TimelineEntry): Color = when (entry.action) {
     ActorAction.RETURN -> AppColors.Danger
     ActorAction.SIGN -> AppColors.Success
-    ActorAction.PUBLISH -> AppColors.Success
     else -> AppColors.Primary
 }
 

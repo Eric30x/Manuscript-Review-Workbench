@@ -47,15 +47,62 @@ object AppColors {
 }
 
 /**
- * 字号阶梯。设计稿的层次是：页标题 > 卡片标题 > 正文 > 辅助说明，四级就够，
- * 别再让每页自己写 fontSize，否则同一个「卡片标题」在不同页面会不一样大。
+ * 字号阶梯 v2：报头眉标 → 报头标题 → 章节 → 正文 → meta。
+ *
+ * 页面里不要再写裸的 fontSize，同一个「章节标题」在不同页面会不一样大。
+ * 连续正文的行宽（中文 34–40 字）由容器宽度决定，字号只从这里取。
  */
+object AppType {
+    /** 报头眉标：栏目 · 类别。11px / +0.12em，配 InkFaint。 */
+    val eyebrow = TextStyle(
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 1.32.sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    /** 报头标题：30px / 1.28 / 700 / -0.01em。 */
+    val title = TextStyle(
+        fontSize = 30.sp,
+        lineHeight = 38.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.3).sp
+    )
+
+    /** 章节标题：17px / 600。 */
+    val section = TextStyle(
+        fontSize = 17.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.15).sp
+    )
+
+    /** 台账时间列：12px，数字对齐（tabular-nums）。 */
+    val ledger = TextStyle(
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Normal,
+        fontFeatureSettings = "tnum"
+    )
+
+    /** 任何"用来对齐的数字"都套这一层：字数、段号、计数、时间。 */
+    val numeral = TextStyle(fontFeatureSettings = "tnum")
+
+    /**
+     * 正文四档字号。只作用于连续正文，默认第 2 档（17sp）。
+     * 字号调节只改正文，不动界面其它文字——否则调一次字号整页比例全乱。
+     */
+    val documentSizes = listOf(15.sp, 17.sp, 19.sp, 21.sp)
+    const val documentDefaultIndex = 1
+}
+
 private val AppTypography = Typography(
-    headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+    headlineSmall = AppType.title,
     titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
-    titleMedium = TextStyle(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
+    titleMedium = AppType.section,
     titleSmall = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.2).sp),
+    bodyLarge = TextStyle(fontSize = 17.sp, lineHeight = 31.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.2).sp),
     bodyMedium = TextStyle(fontSize = 15.sp, lineHeight = 23.sp, fontWeight = FontWeight.Normal),
     bodySmall = TextStyle(fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal),
     labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
@@ -90,6 +137,8 @@ object AppSpacing {
  *  card 18dp 页面级卡片、sheet 26dp 底部弹层。
  */
 object AppRadius {
+    /** paper 0dp：纸面是直的，只有面板/小件才带圆角。 */
+    val paper = 0.dp
     val bar = 3.dp
     val chip = 8.dp
     val inner = 14.dp

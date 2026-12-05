@@ -33,57 +33,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.newsreview.workbench.domain.model.Channel
 import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
-
-/** 送审前选发布渠道。渠道决定了后面要满足哪些硬性要求（例如官网必须有三审署名行）。 */
-@Composable
-fun ChannelPickerDialog(onDismiss: () -> Unit, onConfirm: (Channel) -> Unit) {
-    var picked by remember { mutableStateOf(Channel.COLLEGE_WECHAT) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("选择发布渠道") },
-        text = {
-            Column {
-                Text(
-                    "渠道决定后续要满足的硬性要求。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.InkSoft
-                )
-                Spacer(Modifier.height(8.dp))
-                Channel.entries.forEach { channel ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { picked = channel }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = picked == channel, onClick = { picked = channel })
-                        Column {
-                            Text(channel.label, color = AppColors.Ink)
-                            Text(
-                                channel.hint,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AppColors.InkSoft
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(picked) }) { Text("确认送审") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
-        }
-    )
-}
 
 /** 通用"填一句话再确认"弹窗：退回修改要填意见，保存要填版本说明。 */
 @Composable

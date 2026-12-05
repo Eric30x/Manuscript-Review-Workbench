@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,6 +75,7 @@ fun AiReportScreen(
     }
     val report = remember(article) { vm.reportOf(article.id) }
     val role = state.role
+    val clipboard = LocalClipboardManager.current
     var filter by remember { mutableIntStateOf(0) }
 
     val all = report?.findings.orEmpty()
@@ -172,11 +175,27 @@ fun AiReportScreen(
             }
 
             items(items = shown) { finding ->
+                val adopted = article.isAdopted(finding.id)
+                val suggestion = finding.suggestions.firstOrNull()
+                fun record(mode: String) = vm.recordAdoption(
+                    article.id, finding.id, mode,
+                    paragraph = finding.paragraphIndex,
+                    quote = finding.quote,
+                    suggestion = suggestion
+                )
                 FindingCard(
                     finding = finding,
                     onJump = { onJump(finding.paragraphIndex) },
-                    showActions = role != null && role != Role.ADMIN,
+                    showActions = role != null,
                     onApply = { vm.applySuggestion(article.id, finding.id) },
+                    adopted = adopted,
+                    onCopy = {
+                        // 复制也要留痕：写进剪贴板 + 后端 COPY 记录（§3.3.5）。
+                        clipboard.setText(AnnotatedString(suggestion.orEmpty()))
+                        record("COPY")
+                        vm.notify("已复制建议，并留下处置记录")
+                    },
+                    onUndo = { record("UNDO") },
                     onToggleIgnore = { vm.setFindingIgnored(article.id, finding.id, !finding.ignored) },
                     onComment = {
                         vm.addComment(

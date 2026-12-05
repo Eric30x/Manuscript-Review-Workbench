@@ -53,7 +53,13 @@ fun FindingCard(
     onToggleIgnore: () -> Unit,
     onComment: () -> Unit,
     modifier: Modifier = Modifier,
-    onJump: (() -> Unit)? = null
+    onJump: (() -> Unit)? = null,
+    /** 这条建议是否已被采纳且未撤销（决定显示「一键采用」还是「撤销采用」）。 */
+    adopted: Boolean = false,
+    /** 复制建议内容：复制也要留痕（后端 COPY 记录）。 */
+    onCopy: (() -> Unit)? = null,
+    /** 撤销采用：把正文改回采纳前，并把这条采纳标记为已撤销。 */
+    onUndo: (() -> Unit)? = null
 ) {
     val (levelBg, levelFg) = when (finding.level) {
         FindingLevel.L1 -> AppColors.DangerBg to AppColors.Danger
@@ -100,8 +106,16 @@ fun FindingCard(
                     OutlinedButton(onClick = onJump) { Text("定位原文") }
                 }
                 if (showActions) {
-                    if (finding.suggestions.isNotEmpty() && !finding.resolved) {
-                        FilledTonalButton(onClick = onApply) { Text("采纳建议") }
+                    if (finding.suggestions.isNotEmpty()) {
+                        when {
+                            adopted -> FilledTonalButton(onClick = onUndo ?: onApply) { Text("撤销采用") }
+                            !finding.resolved -> {
+                                FilledTonalButton(onClick = onApply) { Text("一键采用") }
+                                if (onCopy != null) {
+                                    OutlinedButton(onClick = onCopy) { Text("复制建议") }
+                                }
+                            }
+                        }
                     }
                     OutlinedButton(onClick = onToggleIgnore) {
                         Text(if (finding.ignored) "恢复" else "忽略")

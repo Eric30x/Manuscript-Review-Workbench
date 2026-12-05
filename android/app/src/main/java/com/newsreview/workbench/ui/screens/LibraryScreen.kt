@@ -66,10 +66,7 @@ fun LibraryScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
                 Column(Modifier.padding(horizontal = AppSpacing.lg)) {
                     Spacer(Modifier.height(AppSpacing.md))
                     InfoBanner(
-                        if (state.role == Role.ADMIN)
-                            "正文里命中的词会直接标色，可按建议一键替换。当前是管理员身份，这张表可增删改并记录改动人。"
-                        else
-                            "正文里命中的词会直接标色。写稿人按建议改完再送审，审核人据此判断能否对外发布。"
+                        "正文里命中的词会按类标下划线。写稿人按建议改完再送审，审核人据此判断能否签发。"
                     )
                 }
             }

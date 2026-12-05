@@ -44,6 +44,7 @@ import com.newsreview.workbench.ui.screens.LibraryScreen
 import com.newsreview.workbench.ui.screens.LoginScreen
 import com.newsreview.workbench.ui.screens.MaterialsScreen
 import com.newsreview.workbench.ui.screens.MissingArticleScreen
+import com.newsreview.workbench.ui.screens.PickReviewerScreen
 import com.newsreview.workbench.ui.screens.TodoScreen
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppMotion
@@ -100,10 +101,12 @@ object Routes {
     const val ARTICLE = "article/{$ARG_ARTICLE_ID}?paragraph={$ARG_PARAGRAPH}"
     const val AI = "ai/{$ARG_ARTICLE_ID}"
     const val EDIT = "edit/{$ARG_ARTICLE_ID}"
+    const val PICK_REVIEWER = "pick/{$ARG_ARTICLE_ID}"
 
     fun article(id: String, paragraph: Int = -1) = "article/$id?paragraph=$paragraph"
     fun ai(id: String) = "ai/$id"
     fun edit(id: String) = "edit/$id"
+    fun pickReviewer(id: String) = "pick/$id"
 }
 
 /**
@@ -223,6 +226,9 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                             onBack = { navController.popScreen(entry) },
                             onOpenAi = { navController.navigate(Routes.ai(id)) },
                             onEdit = { navController.navigate(Routes.edit(id)) },
+                            onPickReviewer = { navController.navigate(Routes.pickReviewer(id)) },
+                            onOpenTodo = { navController.navigate(Routes.TODO) },
+                            onOpenLibrary = { navController.navigate(Routes.LIBRARY) },
                             initialParagraph = entry.arguments?.getInt(Routes.ARG_PARAGRAPH) ?: -1
                         )
                     }
@@ -254,6 +260,19 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                 ) { entry ->
                     val id = entry.arguments?.getString(Routes.ARG_ARTICLE_ID).orEmpty()
                     EditScreen(
+                        vm = vm,
+                        articleId = id,
+                        onBack = { navController.popScreen(entry) },
+                        onPickReviewer = { navController.navigate(Routes.pickReviewer(id)) }
+                    )
+                }
+
+                detailScreen(
+                    route = Routes.PICK_REVIEWER,
+                    arguments = listOf(navArgument(Routes.ARG_ARTICLE_ID) { type = NavType.StringType })
+                ) { entry ->
+                    val id = entry.arguments?.getString(Routes.ARG_ARTICLE_ID).orEmpty()
+                    PickReviewerScreen(
                         vm = vm,
                         articleId = id,
                         onBack = { navController.popScreen(entry) },

@@ -37,6 +37,7 @@ import com.newsreview.workbench.domain.model.Evidence
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
+import com.newsreview.workbench.ui.theme.AppType
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -126,31 +127,90 @@ fun ScreenTopBar(
     }
 }
 
+/**
+ * v2 面板：不画卡片底、不画边框，只在块首放一条 1px hairline + 一个章节标题。
+ * 层次靠排版和留白，不靠"三层容器叠起来"（这是旧样张最大的问题）。
+ */
 @Composable
 fun SectionCard(
     title: String? = null,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(AppRadius.card),
-        color = AppColors.CardBg,
-        border = androidx.compose.foundation.BorderStroke(1.dp, AppColors.Line)
-    ) {
-        Column(modifier = Modifier.padding(AppSpacing.lg)) {
-            if (title != null) {
-                EyebrowTitle(title)
-                Spacer(Modifier.height(AppSpacing.md))
-            }
-            content()
+    Column(modifier = modifier.fillMaxWidth()) {
+        Hairline()
+        Spacer(Modifier.height(AppSpacing.md))
+        if (title != null) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = AppColors.Ink,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(AppSpacing.sm))
+        }
+        content()
+    }
+}
+
+/** 全站唯一的分层手法：一条 1px 分隔线。 */
+@Composable
+fun Hairline(modifier: Modifier = Modifier, color: Color = AppColors.Line) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(color)
+    )
+}
+
+/**
+ * 报头眉标 + 标题 + meta 的固定写法（v2）。
+ * 首屏要让人一眼看出"这是什么稿件"，靠的就是这三行的字号落差，而不是一块深色横幅。
+ */
+@Composable
+fun Masthead(
+    eyebrow: String?,
+    title: String,
+    meta: String?,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {}
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        eyebrow?.let {
+            Text(
+                text = it.uppercase(),
+                style = AppType.eyebrow,
+                color = AppColors.InkFaint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(AppSpacing.sm))
+        }
+        Row(verticalAlignment = Alignment.Top) {
+            Text(
+                text = title,
+                style = AppType.title,
+                color = AppColors.Ink,
+                modifier = Modifier.weight(1f)
+            )
+            trailing()
+        }
+        meta?.let {
+            Spacer(Modifier.height(AppSpacing.sm))
+            Text(
+                text = it,
+                style = MaterialTheme.typography.labelMedium,
+                color = AppColors.InkFaint,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
 
 /**
- * 卡片标题的固定写法：一根 3dp 主色竖条 + 标题。
- * 全站卡片的标题都走这里，页面之间才不会一个标题一个样。
+ * 章节标题的旧写法保留给正文页内的短标题使用（一根 3dp 主色竖条 + 标题）。
+ * v2 起页面级标题一律走 [Masthead]。
  */
 @Composable
 fun EyebrowTitle(title: String, modifier: Modifier = Modifier) {
@@ -172,28 +232,56 @@ fun EyebrowTitle(title: String, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-fun StatusChip(status: ArticleStatus) {
-    val (bg, fg) = when (status) {
-        ArticleStatus.DRAFT -> AppColors.Line to AppColors.InkSoft
-        ArticleStatus.IN_REVIEW -> AppColors.PrimaryContainer to AppColors.Primary
-        ArticleStatus.RETURNED -> AppColors.DangerBg to AppColors.Danger
-        ArticleStatus.SIGNED -> AppColors.SuccessBg to AppColors.Success
-        ArticleStatus.PUBLISHED -> AppColors.SuccessBg to AppColors.Success
-    }
-    Tag(status.label, bg, fg)
+/** 状态词的语义文字色。v2：状态只用文字色，不用填充色块。 */
+fun statusTextColor(status: ArticleStatus): Color = when (status) {
+    ArticleStatus.DRAFT -> AppColors.InkSoft
+    ArticleStatus.IN_REVIEW -> AppColors.Primary
+    ArticleStatus.RETURNED -> AppColors.Danger
+    ArticleStatus.SIGNED -> AppColors.Success
 }
 
+/** 状态词：纯文字 + 1px 下划线，不用色块。 */
+@Composable
+fun StatusWord(status: ArticleStatus, modifier: Modifier = Modifier) {
+    Text(
+        text = status.label,
+        modifier = modifier,
+        style = MaterialTheme.typography.labelMedium,
+        color = statusTextColor(status),
+        fontWeight = FontWeight.SemiBold
+    )
+}
+
+/** 兼容旧调用点：v2 起状态不再做成 pill。 */
+@Composable
+fun StatusChip(status: ArticleStatus) = StatusWord(status)
+
+/** 语义状态词（审核链节点、AI 状态等）。同样只有文字色。 */
+@Composable
+fun SemanticWord(text: String, color: Color, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.labelMedium,
+        color = color,
+        fontWeight = FontWeight.SemiBold
+    )
+}
+
+/**
+ * 小标签。v2：不再填色块，改成"文字 + 同色 1px 细框"，避免一屏出现多个色相。
+ */
 @Composable
 fun Tag(text: String, background: Color, foreground: Color, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(999.dp),
-        color = background
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(AppRadius.chip))
+            .background(AppColors.CardBg)
+            .border(1.dp, foreground.copy(alpha = 0.35f), RoundedCornerShape(AppRadius.chip))
+            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xxs)
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             style = MaterialTheme.typography.labelMedium,
             color = foreground
         )

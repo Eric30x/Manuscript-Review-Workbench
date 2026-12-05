@@ -1,13 +1,17 @@
 package com.newsreview.workbench.domain.model
 
-/** 角色。管理员维护词库与账号，不参与稿件审核。 */
+/**
+ * 角色。v2 按《前端重构文档》§1.3 收敛为两类：写稿人与审稿人。
+ * 发布人员 / 管理员两个账号不再存在（签发即终点，没有发布环节；词库改成内部维护）。
+ *
+ * 标签里不写"一审／二审／终审"：§3.1 要求级次只在入链后由审核链动态生成，
+ * 所以登录页与顶栏"当前身份"只出现账号本身，三个审稿人账号靠职务区分。
+ */
 enum class Role(val label: String, val duty: String) {
     WRITER("写稿人", "创建稿件、在线编辑、上传稿件、提交前跑 AI 检查"),
-    REVIEW_L1("一审 · 编辑初审", "查看 AI 批注、逐条处理、退回或送下一级"),
-    REVIEW_L2("二审 · 指导老师复审", "查看 AI 批注与上轮意见、退回或送终审"),
-    FINAL("终审 · 负责人", "复核并确认签发，锁定签发版本"),
-    PUBLISHER("发布人员", "下载签发版、标记已发布并归档"),
-    ADMIN("管理员", "维护敏感词与规范用词词库、账号配置")
+    REVIEW_L1("编辑", "审稿人账号 · 查看 AI 批注、逐条处理、退回或送下一审"),
+    REVIEW_L2("指导老师", "审稿人账号 · 查看 AI 批注与上轮意见、退回或送下一审"),
+    FINAL("负责人", "审稿人账号 · 复核并确认签发，锁定签发版本")
 }
 
 /** 人工审核的三个环节。AI 预检不是环节，是贯穿每一级的辅助证据层。 */
@@ -21,14 +25,49 @@ enum class ArticleStatus(val label: String) {
     DRAFT("草稿"),
     IN_REVIEW("审核中"),
     RETURNED("已退回"),
-    SIGNED("已签发"),
-    PUBLISHED("已发布")
+    SIGNED("已签发")
 }
 
-enum class Channel(val label: String, val hint: String) {
-    COLLEGE_WECHAT("校内公众号", "三审齐全后才能发布"),
-    SCHOOL_SITE("学校官网", "需终审签发版 + 三审署名"),
-    INNER_NOTICE("校内通知", "按校内流程发布")
+/**
+ * 审核链上的一个节点。level 从 1 起（0 是写稿人），级次文案由后端给，
+ * 因为链不再是固定三级：可能两审就签发，也可能同一人二次入链。
+ */
+data class ChainMember(
+    val level: Int,
+    val levelLabel: String,
+    val role: Role?,
+    val name: String,
+    /** OWNER / PENDING / DONE / RETURNED / SIGNED */
+    val status: String = "PENDING"
+) {
+    val isOwner: Boolean get() = status == "OWNER" || level == 0
+    val isDone: Boolean get() = status == "DONE"
+    val isSigned: Boolean get() = status == "SIGNED"
+    val isReturned: Boolean get() = status == "RETURNED"
+    val isPending: Boolean get() = status == "PENDING"
+
+    /** 链上的状态词。用文字表达状态，不再用彩色圆点。 */
+    val statusLabel: String
+        get() = when (status) {
+            "OWNER" -> "写稿人"
+            "DONE" -> "已通过"
+            "SIGNED" -> "已签发"
+            "RETURNED" -> "已退回"
+            else -> "在办"
+        }
+}
+
+/** AI 建议的一次处置留痕（复制 / 一键采用 / 撤销）。 */
+data class Adoption(
+    val issueId: String,
+    /** COPY / ADOPT / UNDO */
+    val mode: String,
+    val actor: String,
+    val at: Long,
+    val suggestion: String = "",
+    val undoneAt: Long? = null
+) {
+    val isUndone: Boolean get() = undoneAt != null
 }
 
 enum class FindingLevel(val label: String) {
@@ -199,7 +238,10 @@ enum class ActorAction(val label: String) {
     COMMENT("添加批注"),
     RESUBMIT("上传新版并重新送审"),
     SIGN("确认签发"),
-    PUBLISH("标记已发布")
+    PUBLISH("标记已发布"),
+    /** 采纳 / 复制 AI 建议也算链上动作，要进流转记录（§4.4）。 */
+    ADOPT("采纳 AI 建议"),
+    COPY_SUGGESTION("复制 AI 建议")
 }
 
 data class TimelineEntry(
@@ -252,7 +294,20 @@ data class Article(
     val paragraphs: List<String>,
     val images: List<ArticleImage> = emptyList(),
     val status: ArticleStatus = ArticleStatus.DRAFT,
-    val channel: Channel? = null,
+    /** 写稿人账号。审核链第 0 环，也是"谁能删这份草稿"的判据。 */
+    val owner: Role? = null,
+    /** 审核链成员（写稿人 + 各审稿人，按入链顺序）。v2 用它画链，不再写死三级。 */
+    val chain: List<ChainMember> = emptyList(),
+    /** 当前处理人。首屏"谁在处理"就靠它。 */
+    val handler: ChainMember? = null,
+    /** 后端动态生成的文末署名行；为空时退回按 signers 拼。 */
+    val signLineText: String? = null,
+    /** 本轮 AI 核验轮次。重新核验时新问题按这个轮次往后追加，旧问题一字不改。 */
+    val checkRound: Int? = null,
+    /** AI 建议的处置留痕（复制 / 采用 / 撤销）。 */
+    val adoptions: List<Adoption> = emptyList(),
+    /** 退回后再送审从哪一环继续（后端 resumed_level）。为空时按 returnedAt 兜。 */
+    val resumedLevel: ReviewStep? = null,
     val currentStep: ReviewStep? = null,
     /** 被退回时所在的环节；改稿重新送审后回到这一级，已通过的环节不重审。 */
     val returnedAt: ReviewStep? = null,
@@ -311,5 +366,24 @@ data class Article(
     val pendingCount: Int get() = comments.count { it.status == CommentStatus.OPEN }
     val confirmCount: Int get() = findings.count { it.needsConfirm && !it.ignored && !it.resolved }
     val signedLine: String?
-        get() = signers?.let { "初审：${it.first}　复审：${it.second}　终审：${it.final}" }
+        get() = signLineText?.takeIf { it.isNotBlank() }
+            ?: signers?.let { "初审：${it.first}　复审：${it.second}　终审：${it.final}" }
+
+    /** 当前处理人的显示名。链数据缺失时退回按 currentStep 找链成员。 */
+    val handlerName: String?
+        get() = handler?.name ?: chain.firstOrNull { it.role != null && it.isPending }?.name
+
+    /** 链上已通过的审稿人数（不含写稿人）。 */
+    val reviewedCount: Int get() = chain.count { !it.isOwner && (it.isDone || it.isSigned) }
+
+    /** 链上审稿人总数（不含写稿人）。 */
+    val chainSize: Int get() = chain.count { !it.isOwner }
+
+    /** 本条建议有没有生效中的采纳记录（用于"撤销"按钮的可用性）。 */
+    fun activeAdoption(issueId: String): Adoption? = adoptions.lastOrNull {
+        it.issueId == issueId && it.mode == "ADOPT" && !it.isUndone
+    }
+
+    /** 这一条建议是否已被采纳且未撤销。 */
+    fun isAdopted(issueId: String): Boolean = activeAdoption(issueId) != null
 }

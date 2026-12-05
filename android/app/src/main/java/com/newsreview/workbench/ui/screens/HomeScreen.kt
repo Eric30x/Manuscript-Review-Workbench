@@ -118,6 +118,8 @@ fun HomeScreen(
     var showFlow by remember { mutableStateOf(false) }
     var showSubmit by remember { mutableStateOf(false) }
     var upload by remember { mutableStateOf(false) }
+    // 待确认删除的草稿：只允许本人草稿，删前二次确认（§5.1）。
+    var pendingDelete by remember { mutableStateOf<Article?>(null) }
     var filter by remember { mutableStateOf(0) }
     // 首页卡片错峰入场：进页面时依次浮上来，只播一次（滚动回来不重播）。
     var cardsShown by remember { mutableStateOf(false) }
@@ -258,7 +260,13 @@ fun HomeScreen(
                             EmptyHint("这一类暂时没有稿件。")
                         } else {
                             filtered.forEach { article ->
-                                ArticleRow(article = article, onClick = onOpenArticle)
+                                ArticleRow(
+                                    article = article,
+                                    onClick = onOpenArticle,
+                                    onDelete = if (isWriter && article.status == ArticleStatus.DRAFT) {
+                                        { pendingDelete = article }
+                                    } else null
+                                )
                             }
                         }
                     }
@@ -308,19 +316,34 @@ fun HomeScreen(
         )
     }
 
+    pendingDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("删除草稿") },
+            text = { Text("「" + target.title + "」删除后不能恢复，正文与批注会一起消失。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    vm.deleteDraft(target.id)
+                }) { Text("删除", color = AppColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("取消") } }
+        )
+    }
+
     if (showFlow) {
         AlertDialog(
             onDismissRequest = { showFlow = false },
             title = { Text("三审制要求") },
             text = {
                 Text(
-                    "1. 三级审核必须是三个不同的人，三级姓名都要标在文末。\n" +
+                    "1. 三级审核的姓名都要标在文末（学校通知的硬要求）。\n" +
                         "2. 审核范围：语言文字、图片、视频的准确性；信息是否客观真实；发布依据与版权归属；政治导向与是否涉密。\n" +
                         "3. 退改意见必填，退回后回到被打回的那一级，已通过的环节不重审。\n" +
-                        "4. 签发时工作台自动把三审署名行写进文末，并锁定签发版本。\n\n" +
-                        "演示脚本：以写稿人进入 → 打开发布状态为“已退回”的开放日稿件 → 看 AI 批注 → 采纳错别字建议、" +
-                        "逐条处理二审意见 → 重新送审 → 依次用一审、二审、终审身份进入并放行 → 终审签发后看文末署名行 → " +
-                        "切到发布人员导出并分享签发版。",
+                    "4. 签发时工作台把署名行写进文末（按实际入链成员与级次生成，不再写死三审），并锁定签发版本。\n\n" +
+                    "演示脚本：以写稿人进入 → 打开一篇「已退回」的开放日稿件 → 看 AI 批注 → 采纳错别字建议、" +
+                    "逐条处理上一环意见 → 重新送审 → 依次用编辑、指导老师、负责人账号进入并放行 → " +
+                    "负责人签发后在详情页导出并分享签发版。",
                     style = MaterialTheme.typography.bodySmall,
                     color = AppColors.Ink
                 )
@@ -434,7 +457,7 @@ private fun ActionCard(
 }
 
 @Composable
-private fun ArticleRow(article: Article, onClick: (String) -> Unit) {
+private fun ArticleRow(article: Article, onClick: (String) -> Unit, onDelete: (() -> Unit)? = null) {
     Surface(
         onClick = { onClick(article.id) },
         modifier = Modifier.fillMaxWidth(),
@@ -479,6 +502,15 @@ private fun ArticleRow(article: Article, onClick: (String) -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = AppColors.InkFaint
                 )
+                onDelete?.let { delete ->
+                    TextButton(onClick = delete, contentPadding = PaddingValues(horizontal = AppSpacing.sm)) {
+                        Text(
+                            "删除",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppColors.Danger
+                        )
+                    }
+                }
             }
         }
     }
@@ -486,12 +518,11 @@ private fun ArticleRow(article: Article, onClick: (String) -> Unit) {
 
 private fun meta(article: Article): String = buildList {
     add(article.versionLabel)
-    article.channel?.let { add(it.label) }
+    article.handler?.let { add("在办：${it.name}") }
     when (article.status) {
         ArticleStatus.IN_REVIEW -> article.currentStep?.let { add("当前：${it.label}") }
         ArticleStatus.RETURNED -> article.returnedAt?.let { add("退回至：${it.label}") }
-        ArticleStatus.SIGNED -> add("已含三审署名行")
-        ArticleStatus.PUBLISHED -> add("已发布归档")
+        ArticleStatus.SIGNED -> add("已含署名行")
         ArticleStatus.DRAFT -> Unit
     }
 }.joinToString(" · ")

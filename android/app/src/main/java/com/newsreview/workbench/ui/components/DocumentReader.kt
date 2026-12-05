@@ -1,10 +1,14 @@
 package com.newsreview.workbench.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -20,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
@@ -27,9 +32,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
 import com.newsreview.workbench.domain.model.EvidenceRelation
 import com.newsreview.workbench.domain.model.Finding
 import com.newsreview.workbench.domain.model.VerifyStatus
@@ -48,19 +55,33 @@ import com.newsreview.workbench.ui.theme.AppSpacing
 /** 正文首行缩进两个全角空格，和 Word 中文排版的"首行缩进 2 字符"视觉一致。 */
 private const val PARA_INDENT = "　　"
 
-/** 正文排版：17sp / 行高 30sp / 两端对齐。字号沿用 Apple body 口径，行距比界面正文再松一点。 */
-private val DocBodyStyle = TextStyle(
-    fontSize = 17.sp,
-    lineHeight = 30.sp,
+/**
+ * 正文排版 v2：字号来自 `AppType.documentSizes` 四档（默认 17sp），行高按 1.8 倍走，两端对齐。
+ * 行宽由容器宽度控制（桌面 680dp 约 38 个中文字符）。颜色永远是正文色——
+ * 标注只用下划线表达，正文里不再出现底色块。
+ */
+fun docBodyStyle(fontSize: TextUnit = 17.sp): TextStyle = TextStyle(
+    fontSize = fontSize,
+    lineHeight = fontSize * 1.8f,
     color = AppColors.Ink,
     textAlign = TextAlign.Justify
 )
 
-/** 按核验状态给正文高亮配色：冲突最重，缺证据 / 待核实次之，已支持转绿。 */
+/** 按核验状态给弹层里的状态词配色（弹层里的状态是"文字色"，不是填充色）。 */
 fun statusMarkColors(status: VerifyStatus?): Pair<Color, Color> = when (status) {
     VerifyStatus.CONFLICT, VerifyStatus.HUMAN_CONFIRMED -> AppColors.Danger to AppColors.DangerBg
     VerifyStatus.SUPPORTED -> AppColors.Success to AppColors.SuccessBg
     else -> AppColors.Warn to AppColors.WarnBg
+}
+
+/**
+ * 正文标注的下划线颜色（v2 唯一授权多色的地方，颜色在这里是"这一条属于哪一类"的图例）。
+ * 冲突 / 已确认 → 砖红；待核实 → 琥珀；有证据支持 → 绿。
+ */
+fun statusUnderlineColor(status: VerifyStatus?): Color = when (status) {
+    VerifyStatus.CONFLICT, VerifyStatus.HUMAN_CONFIRMED -> AppColors.Danger
+    VerifyStatus.SUPPORTED -> AppColors.Success
+    else -> AppColors.Warn
 }
 
 /** 把一条批注锚定回本段正文的字符区间。优先按原句匹配，退回模型给的 start/end。 */
@@ -87,39 +108,69 @@ fun DocumentBodyText(
     text: String,
     findings: List<Finding>,
     modifier: Modifier = Modifier,
+    /** 正文字号。来自 `AppType.documentSizes`，只作用于正文。 */
+    fontSize: TextUnit = 17.sp,
+    /** 这一段是不是"刚被定位到的那一句"。是的话左侧出一条 2dp 强调竖线，不用底色。 */
+    selected: Boolean = false,
     onFindingTap: (Finding) -> Unit
 ) {
+    val style = docBodyStyle(fontSize)
     // 首行缩进靠前面垫两个全角空格实现，所以正文里所有下标都要 +2 才是屏幕上的位置。
     val marks = remember(text, findings) {
         findings.mapNotNull { finding -> locateSpan(text, finding)?.let { finding to it } }
             .sortedBy { it.second.first }
     }
-    if (marks.isEmpty()) {
-        Text(text = PARA_INDENT + text, style = DocBodyStyle, modifier = modifier)
-        return
-    }
-    val indent = PARA_INDENT.length
-    val marked = buildAnnotatedString {
-        append(PARA_INDENT)
-        var cursor = 0
-        marks.forEach { (finding, span) ->
-            val start = span.first.coerceAtLeast(cursor)
-            if (start > cursor) append(text.substring(cursor, start))
-            if (span.last + 1 > start) {
-                val (fg, bg) = statusMarkColors(finding.status)
-                withStyle(SpanStyle(color = fg, background = bg)) {
-                    append(text.substring(start, span.last + 1))
-                }
-            }
-            cursor = maxOf(cursor, span.last + 1)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.Top
+    ) {
+        if (selected) {
+            Box(
+                Modifier
+                    .width(2.dp)
+                    .fillMaxHeight()
+                    .background(AppColors.Primary)
+            )
+            Spacer(Modifier.width(AppSpacing.sm))
         }
-        if (cursor < text.length) append(text.substring(cursor))
-    }
-    val hitRanges = marks.map { (finding, span) ->
-        (span.first + indent until span.last + 1 + indent) to finding
-    }
-    ClickableText(text = marked, style = DocBodyStyle, modifier = modifier) { offset ->
-        hitRanges.firstOrNull { offset in it.first }?.let { onFindingTap(it.second) }
+        if (marks.isEmpty()) {
+            Text(text = PARA_INDENT + text, style = style, modifier = Modifier.weight(1f))
+            return@Row
+        }
+        val indent = PARA_INDENT.length
+        val marked = buildAnnotatedString {
+            append(PARA_INDENT)
+            var cursor = 0
+            marks.forEach { (finding, span) ->
+                val start = span.first.coerceAtLeast(cursor)
+                if (start > cursor) append(text.substring(cursor, start))
+                if (span.last + 1 > start) {
+                    // v2：只有"色 + 1px 下划线"，没有底色块。
+                    withStyle(
+                        SpanStyle(
+                            color = statusUnderlineColor(finding.status),
+                            textDecoration = TextDecoration.Underline
+                        )
+                    ) {
+                        append(text.substring(start, span.last + 1))
+                    }
+                }
+                cursor = maxOf(cursor, span.last + 1)
+            }
+            if (cursor < text.length) append(text.substring(cursor))
+        }
+        val hitRanges = marks.map { (finding, span) ->
+            (span.first + indent until span.last + 1 + indent) to finding
+        }
+        ClickableText(
+            text = marked,
+            style = style,
+            modifier = Modifier.weight(1f)
+        ) { offset ->
+            hitRanges.firstOrNull { offset in it.first }?.let { onFindingTap(it.second) }
+        }
     }
 }
 
