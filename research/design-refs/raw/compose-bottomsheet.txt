@@ -1,0 +1,2559 @@
+跳至主要内容
+
+developer.android.com uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic. Learn more
+
+OK, got it
+
+基本知识
+
+- 打造 AI 体验
+
+- 使用 Gemini API 等构建 AI 赋能的 Android 应用。
+
+-
+
+开始使用
+
+- 开始使用
+
+- 打造您的首个应用。利用 Compose 构建界面并进行自适应开发，轻松支持多种设备规格。
+
+-
+
+Hello, world!
+
+-
+
+自适应应用
+
+-
+
+使用 Compose 构建界面
+
+-
+
+AI 赋能的 IDE
+
+-
+
+利用 Play 变现 ↗️
+
+-
+
+开发者验证
+
+-
+
+注册应用商店
+
+- 按设备规格进行优化
+
+- 打造能够为手机、平板电脑、可折叠设备、车载设备、XR 等各类平台提供卓越用户体验的应用。
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Wear OS
+
+- 按类别构建
+
+- 了解如何按照 Google 的明确规范化指导，针对您的使用场景构建应用。
+
+-
+
+游戏
+
+-
+
+相机与媒体
+
+-
+
+社交与消息
+
+-
+
+健康与健身
+
+-
+
+工作效率
+
+-
+
+企业应用
+
+- 掌握最新资讯
+
+- 及时了解一年中发布的新版本，加入我们的试用计划，并向我们提供反馈。
+
+-
+
+最新动态
+
+-
+
+实验性更新
+
+-
+
+Android Studio 预览版
+
+-
+
+Jetpack 库和 Compose 库
+
+-
+
+Wear OS 版本
+
+-
+
+Privacy Sandbox ↗️
+
+开发
+
+- 利用 Android 中的智能体构建更多功能
+
+- 使用您喜爱的智能体，将提示词转化为真实的 Android 体验。
+
+-
+
+了解详情
+
+-
+
+获取 Android CLI
+
+- 核心领域
+
+- 获取所需功能的相关示例和文档。
+
+-
+
+示例
+
+-
+
+跨设备支持
+
+-
+
+界面
+
+-
+
+后台工作
+
+-
+
+数据和文件
+
+-
+
+连接
+
+-
+
+所有核心领域 ⤵️
+
+- 工具和工作流
+
+- 您可以使用 IDE 编写和构建应用，或创建自己的流水线。
+
+-
+
+编写和调试代码
+
+-
+
+构建项目
+
+-
+
+测试应用
+
+-
+
+性能
+
+-
+
+命令行工具
+
+-
+
+Gradle 插件 API
+
+-
+
+Android Bench
+
+-
+
+使用智能体构建
+
+- 设备技术
+
+- 针对不同设备规格编写代码。连接设备并共享数据。
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Wear OS
+
+-
+
+Android 运行状况
+
+-
+
+Better Together
+
+-
+
+所有设备 ⤵️
+
+- 库
+
+- 浏览 API 参考文档，了解各方面的详细信息。
+
+-
+
+Android 平台
+
+-
+
+Jetpack 库
+
+-
+
+Compose 库
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+更多
+
+设计和规划
+
+- 出色体验
+
+- 为优质用户打造优质体验。
+
+-
+
+了解详情
+
+- 界面设计
+
+- 遵循 Android 最佳实践设计精美的界面。
+
+-
+
+针对 Android 设计应用
+
+-
+
+移动
+
+-
+
+桌面版体验
+
+-
+
+扩展现实头戴设备和扩展现实眼镜
+
+-
+
+AI 眼镜
+
+-
+
+widget
+
+-
+
+Wear OS
+
+-
+
+Android TV
+
+-
+
+Android for Cars
+
+- 架构
+
+- 设计可靠、可测试且可维护的应用逻辑和服务。
+
+-
+
+简介
+
+-
+
+库
+
+-
+
+导航
+
+-
+
+模块化
+
+-
+
+测试
+
+-
+
+Kotlin Multiplatform
+
+- 质量
+
+- 妥善规划，打造高品质应用并符合 Play 商店准则。
+
+-
+
+概览
+
+-
+
+核心价值
+
+-
+
+用户体验
+
+-
+
+无障碍
+
+-
+
+技术质量
+
+-
+
+出色体验
+
+- 安全
+
+- 保护用户免受威胁，确保安全的 Android 体验。
+
+-
+
+概览
+
+-
+
+隐私权
+
+-
+
+权限
+
+-
+
+身份
+
+-
+
+防范欺诈
+
+Google Play
+
+- Play 管理中心
+
+- 在 Google Play 上发布应用或游戏并拓展业务。
+
+-
+
+了解详情 ↗️
+
+-
+
+转到 Play 管理中心
+
+- 基础知识
+
+- 了解如何吸引用户、创收并保障应用安全。
+
+-
+
+Google Play 变现
+
+-
+
+Play Integrity
+
+-
+
+Android Vitals
+
+-
+
+Play 政策
+
+-
+
+Play 计划 ↗️
+
+- 游戏开发中心
+
+- 开发和交付游戏。获取所需的工具、下载内容和示例。
+
+-
+
+概览
+
+-
+
+Play Asset Delivery
+
+-
+
+Play 游戏服务
+
+-
+
+Play 游戏电脑版
+
+-
+
+Level Up 指南
+
+-
+
+所有 Google Play 指南 ⤵️
+
+- 库
+
+- 浏览 API 参考文档，了解各方面的详细信息。
+
+-
+
+Play Feature Delivery
+
+-
+
+Play 应用内更新
+
+-
+
+Play 应用内评价
+
+-
+
+Play Install Referrer
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+所有 Google Play 库 ⤵️
+
+- 工具与资源
+
+- 发布、推广和管理应用的工具。
+
+-
+
+Android App Bundle
+
+-
+
+品牌与营销
+
+-
+
+Play 管理中心 API ↗️
+
+博客
+
+- Android 开发者博客
+
+-
+
+阅读最新内容
+
+-
+
+了解作者 →
+
+- 浏览类别
+
+-
+
+产品资讯
+
+及时了解最新动态、功能发布和幕后故事，看看我们是如何不断发展的。
+
+-
+
+社区
+
+探索用户故事、特色功能，以及将我们紧密联结在一起的协作项目。
+
+-
+
+方法指南
+
+从简要提示到深入研究教程，这些分步指南旨在帮助您更智能、更快速地开展工作。
+
+-
+
+案例研究
+
+真实用户的真实效果。了解不同团队如何使用我们的工具实现目标。
+
+-
+
+活动和计划
+
+详细了解即将举办的在线讲座、研讨会、聚会和旨在帮助您不断成长的特别计划。
+
+-
+
+文档
+
+获取详细手册、API 参考文档和技术规格，帮助您自信地构建和集成。
+
+/
+
+-
+English
+
+-
+Deutsch
+
+-
+Español – América Latina
+
+-
+Français
+
+-
+Indonesia
+
+-
+Italiano
+
+-
+Polski
+
+-
+Português – Brasil
+
+-
+Tiếng Việt
+
+-
+Türkçe
+
+-
+Русский
+
+-
+עברית
+
+-
+العربيّة
+
+-
+فارسی
+
+-
+हिंदी
+
+-
+বাংলা
+
+-
+ภาษาไทย
+
+-
+中文 – 简体
+
+-
+中文 – 繁體
+
+-
+日本語
+
+-
+한국어
+
+Android Studio
+
+登录
+
+-
+
+Develop
+
+-
+
+Core areas
+
+-
+
+UI
+
+概览
+
+教程
+
+示例
+
+文档
+
+简明指南
+
+更多
+
+-
+
+基本知识
+
+-
+
+更多
+
+-
+
+设计和规划
+
+-
+
+更多
+
+-
+
+开发
+
+-
+
+更多
+
+-
+
+概览
+
+-
+
+教程
+
+-
+
+示例
+
+-
+
+文档
+
+-
+
+简明指南
+
+-
+
+Google Play
+
+-
+
+更多
+
+-
+
+博客
+
+-
+
+更多
+
+-
+
+Android Studio
+
+-
+
+简介
+
+- 文档
+
+- 以 Compose 为先的开发
+
+- 快速入门
+
+- 设置 Compose 依赖项和编译器
+
+- Compose 编程思想
+
+- 构建自适应应用
+
+-
+
+物料清单
+
+- 使用物料清单
+
+- BOM 与库版本对应表
+
+-
+
+界面架构
+
+- 生命周期
+
+- 副作用
+
+- 阶段
+
+-
+
+管理状态
+
+- 概览
+
+- 提升状态的场景
+
+- 保存界面状态
+
+- 状态生命周期
+
+- 状态回调
+
+- 架构
+
+- 架构分层
+
+- CompositionLocal
+
+- 导航 ⍈
+
+-
+
+应用布局
+
+-
+
+布局基础知识
+
+- 概览
+
+- 布局基础知识
+
+- 修饰符
+
+- 约束条件和修饰符顺序
+
+- 自定义修饰符
+
+- 从 Modifier.composed 迁移到 Modifier.Node
+
+- 修饰符列表
+
+-
+
+布局容器
+
+- 概览
+
+- 延迟列表和延迟网格
+
+- 寻呼机
+
+- 流式布局
+
+-
+
+网格
+
+- 概览
+
+- 开始使用
+
+- 设置容器属性
+
+- 设置商品属性
+
+-
+
+FlexBox
+
+- 概览
+
+- 开始使用
+
+- 设置容器行为
+
+- 设置商品行为
+
+-
+
+自适应布局
+
+-
+
+基础知识
+
+- 自适应应用入门
+
+- 应用屏幕方向、宽高比和尺寸调整
+
+- 支持多窗口模式
+
+- 自适应广告注意事项
+
+-
+
+容量调整策略
+
+- 使用窗口大小类别
+
+- 支持不同的显示屏尺寸
+
+- 自适应布局的查询信息
+
+-
+
+布局模式
+
+- 规范布局
+
+- 构建列表详情布局
+
+- 构建辅助窗格布局
+
+- 构建自适应导航
+
+-
+
+针对特定设备的支持
+
+- 提高应用可用性
+
+- 支持已连接的显示屏
+
+- 支持桌面窗口化
+
+- 支持多种外形规格的摄像头
+
+-
+
+可折叠设备
+
+- 了解可折叠设备
+
+- 让应用具备折叠感知能力
+
+- 支持可折叠显示屏模式
+
+- 支持三折叠设备和横向折叠设备
+
+-
+
+高级布局和自定义布局
+
+- 自定义版式
+
+- 对齐线
+
+- 固有特性测量
+
+- 曝光度跟踪
+
+-
+
+组件
+
+- 概览
+
+-
+
+应用栏
+
+- 概览
+
+- 从顶部应用栏导航
+
+- 创建动态顶部应用栏
+
+- 标志
+
+-
+
+底部动作条
+
+- 概览
+
+- 部分底部动作条
+
+-
+
+Button
+
+- Overview
+
+- Button groups
+
+- Floating action button
+
+- FAB menu
+
+- Icon button
+
+- Segmented button
+
+- Split button
+
+- 卡
+
+- 轮播界面
+
+- 复选框
+
+- Chip
+
+- 日期选择器
+
+- 对话框
+
+- 分隔线
+
+- 悬浮工具栏
+
+- “正在加载”指示器
+
+- 菜单
+
+- 导航栏
+
+- 抽屉式导航栏
+
+- 侧边导航栏
+
+- 进度指示器
+
+- 下拉即可刷新
+
+- 单选按钮
+
+- 资源
+
+- Scaffold
+
+- 搜索栏
+
+- 滑块
+
+- 快捷信息栏
+
+- 切换
+
+- 标签页
+
+-
+
+时间选择器
+
+- 概览
+
+- 时间选择器对话框
+
+- 工具提示
+
+-
+
+主题
+
+- 概览
+
+- Material Design 3
+
+- 从 Material 2 迁移至 Material 3
+
+- Material Design 2
+
+- 自定义主题
+
+- 主题详解
+
+- 将 XML 主题迁移到 Compose
+
+-
+
+样式
+
+- 样式更新
+
+-
+
+文本和排版
+
+- 概览
+
+-
+
+显示文本和设置文本样式
+
+- 显示资源中的文字
+
+- 设置文本样式
+
+- 设置段落样式
+
+- 配置文本布局
+
+-
+
+处理用户输入
+
+- 配置文本字段
+
+- 设置富文本输入样式
+
+- 迁移到基于状态的文本字段
+
+- 实现用户互动
+
+- 使用字体
+
+- 显示表情符号
+
+- 启用自动填充功能
+
+-
+
+图片和图形
+
+- 概览
+
+-
+
+图像
+
+- 概览
+
+- 加载图片
+
+- ImageBitmap 与 ImageVector
+
+- Material 图标
+
+- 自定义图片
+
+- 自定义 Painter
+
+- 优化位图
+
+-
+
+图形
+
+- 概览
+
+- 图形修饰符
+
+- 笔刷和渐变
+
+- 网格渐变
+
+- 形状
+
+- 影子
+
+-
+
+模糊处理
+
+- Compose 中的模糊处理
+
+- 典型应用场景
+
+-
+
+动画
+
+- 概览
+
+- 选择动画 API
+
+- 简明指南
+
+- 动画修饰符和可组合项
+
+- 基于价值的动画
+
+- 动画形式的矢量图像
+
+- 高级动画示例
+
+- 自定义动画
+
+-
+
+共享元素
+
+- 概览
+
+- 自定义
+
+- 典型应用场景
+
+- 带导航功能
+
+- 其他示例
+
+- 测试动画
+
+- 工具
+
+- 其他资源
+
+-
+
+无障碍
+
+- 概览
+
+- API 默认值
+
+- 语义
+
+- 修改遍历顺序
+
+- 支持可缩放的用户内容
+
+- 合并和清除
+
+- 检查和调试
+
+- 测试
+
+-
+
+轻触和输入
+
+- 概览
+
+-
+
+指针输入
+
+- 概览
+
+- 了解手势
+
+- 点按并按下
+
+- 拖动可组合项
+
+- 多点触控手势
+
+-
+
+滚动
+
+- 了解滚动阶段
+
+- 滚动修饰符
+
+- 嵌套滚动修饰符
+
+- 二维滚动
+
+-
+
+键盘输入
+
+- 处理键盘操作
+
+- 键盘快捷键辅助工具
+
+-
+
+突出焦点
+
+- 概览
+
+- 焦点目标
+
+- 焦点遍历顺序
+
+- 聚焦于文本字段
+
+- 对焦点目标进行分组
+
+- 恢复焦点
+
+- 指示焦点状态
+
+- 回应焦点
+
+- 以编程方式请求焦点
+
+- 移动并清除焦点
+
+- 拍摄并释放焦点
+
+- 测试焦点导航
+
+-
+
+用户互动
+
+- 处理交互
+
+- 迁移到 Indication API 和 Ripple API
+
+- 拖放
+
+- 滑动即可关闭或更新
+
+-
+
+触控笔输入
+
+- 概览
+
+- 在文本字段中使用触控笔输入
+
+- 高级触控笔功能
+
+- 记事应用
+
+-
+
+墨水 API
+
+- 关于 Ink API
+
+- 添加依赖项
+
+- 选择模块
+
+- 定义画笔
+
+- 绘制笔画
+
+- 使用 Geometry API 创建交互式工具
+
+- 管理状态和存储空间
+
+- 选择 epsilon 和坐标系
+
+- 复制和粘贴
+
+- 大屏幕上的输入兼容性
+
+-
+
+性能
+
+- 概览
+
+- 英雄基准
+
+- 阶段
+
+- 向后写入
+
+- 修改阶段
+
+- 基准配置文件
+
+-
+
+稳定性
+
+- 概览
+
+- 诊断稳定性问题
+
+- 解决稳定性问题
+
+- 大量跳过
+
+- 工具
+
+- 最佳实践
+
+-
+
+样式指南
+
+- Compose API 准则
+
+- 将 Kotlin 用于 Compose
+
+-
+
+界面测试
+
+- 概览
+
+- 备忘单
+
+- 语义
+
+- 核心测试 API
+
+- 测试配置和执行 (v2)
+
+- 同步测试
+
+- 互操作性
+
+- 常见模式
+
+- 调试测试
+
+-
+
+迁移到 Compose
+
+- 将 XML 视图迁移到 Jetpack Compose
+
+- 迁移策略
+
+-
+
+Interoperability API
+
+- 概览
+
+- 在 View 中使用 Compose
+
+- 在 Compose 中使用 View
+
+- 在 Compose 中封装 WebView
+
+-
+
+常见迁移场景
+
+- 将 RecyclerView 迁移到 Compose
+
+- 将 CoordinatorLayout 迁移到 Compose
+
+- 将 Jetpack Navigation 迁移到 Navigation Compose
+
+- 其他注意事项
+
+- 在团队中使用 Compose
+
+- Compose 和其他库
+
+- 比较 Compose 指标和 View 指标
+
+-
+
+工具
+
+- 概览
+
+-
+
+设计
+
+- 预览您的界面
+
+- 预览和调试动画
+
+-
+
+开发
+
+- 迭代开发代码
+
+- 编辑器操作
+
+- lint
+
+-
+
+调试
+
+- 概览
+
+- 跟踪应用性能
+
+- 堆栈轨迹
+
+-
+
+系统功能
+
+-
+
+通知
+
+- 通知简介
+
+- 创建通知
+
+- 通知权限
+
+- 通知渠道
+
+- 可展开的通知
+
+- 气泡
+
+- 以进度为中心的通知
+
+- 通话样式通知
+
+- 实时动态
+
+-
+
+共享
+
+- 分享简单的数据
+
+- 发送简单数据
+
+- 接收简单数据
+
+- 直接共享目标
+
+-
+
+窗口边衬区
+
+- 设置全屏显示
+
+- 关于 WindowInsetsRulers
+
+- 窗口边衬区简介
+
+- 设置窗口边衬区
+
+- 使用键盘 IME 动画
+
+- 使用 Material 3 内边距
+
+- 在 View 和 Compose 中使用内边距
+
+- 系统栏保护功能简介
+
+-
+
+刘海屏
+
+- 刘海屏简介
+
+- 测试您的内容使用刘海屏的呈现效果
+
+-
+
+画中画
+
+- PiP 简介
+
+- 设置您的应用以使用画中画功能
+
+- 在正确的时间进入 PiP 模式
+
+- 通过按钮添加画中画
+
+- 向 PiP 添加远程操作
+
+- 使用 Jetpack PiP 库
+
+-
+
+预测性返回
+
+- 预测性返回简介
+
+- 设置预测性返回
+
+- 手动访问进度
+
+- 测试预测性返回
+
+-
+
+应用快捷方式
+
+- 快捷方式简介
+
+- 创建快捷方式
+
+- 为快捷方式添加功能
+
+- 管理快捷方式
+
+- 遵循快捷方式最佳实践
+
+- 自适应图标
+
+- 远程撰写
+
+- 气泡
+
+-
+
+智能体功能
+
+- 概览
+
+- 创建和自定义目录
+
+- 渲染界面
+
+- 实现自定义组件
+
+- 测试 A2UI 接口
+
+- API 命名和架构
+
+-
+
+创建 widget
+
+- 概览
+
+- 使用 Glance 创建应用 widget
+
+- 改进 widget
+
+- 启用 widget 配置
+
+- 向 widget 选择器添加生成的预览
+
+- 在应用内固定 Glance widget
+
+- 使用 Glance 处理错误
+
+- 使用 Glance 进行单元测试
+
+- 使用 Glance 处理用户互动
+
+- 跟踪 widget 的指标
+
+- 管理和更新 GlanceAppWidget
+
+- 借助 Glance 构建界面
+
+- 实现 Glance 主题
+
+- Glance 互操作性
+
+- 其他资源
+
+-
+
+打造 AI 体验
+
+-
+
+开始使用
+
+-
+
+开始使用
+
+-
+
+Hello, world!
+
+-
+
+自适应应用
+
+-
+
+使用 Compose 构建界面
+
+-
+
+AI 赋能的 IDE
+
+-
+
+利用 Play 变现 ↗️
+
+-
+
+开发者验证
+
+-
+
+注册应用商店
+
+-
+
+按设备规格进行优化
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Wear OS
+
+-
+
+按类别构建
+
+-
+
+游戏
+
+-
+
+相机与媒体
+
+-
+
+社交与消息
+
+-
+
+健康与健身
+
+-
+
+工作效率
+
+-
+
+企业应用
+
+-
+
+掌握最新资讯
+
+-
+
+最新动态
+
+-
+
+实验性更新
+
+-
+
+Android Studio 预览版
+
+-
+
+Jetpack 库和 Compose 库
+
+-
+
+Wear OS 版本
+
+-
+
+Privacy Sandbox ↗️
+
+-
+
+出色体验
+
+-
+
+了解详情
+
+-
+
+界面设计
+
+-
+
+针对 Android 设计应用
+
+-
+
+移动
+
+-
+
+桌面版体验
+
+-
+
+扩展现实头戴设备和扩展现实眼镜
+
+-
+
+AI 眼镜
+
+-
+
+widget
+
+-
+
+Wear OS
+
+-
+
+Android TV
+
+-
+
+Android for Cars
+
+-
+
+架构
+
+-
+
+简介
+
+-
+
+库
+
+-
+
+导航
+
+-
+
+模块化
+
+-
+
+测试
+
+-
+
+Kotlin Multiplatform
+
+-
+
+质量
+
+-
+
+概览
+
+-
+
+核心价值
+
+-
+
+用户体验
+
+-
+
+无障碍
+
+-
+
+技术质量
+
+-
+
+出色体验
+
+-
+
+安全
+
+-
+
+概览
+
+-
+
+隐私权
+
+-
+
+权限
+
+-
+
+身份
+
+-
+
+防范欺诈
+
+-
+
+利用 Android 中的智能体构建更多功能
+
+-
+
+了解详情
+
+-
+
+获取 Android CLI
+
+-
+
+核心领域
+
+-
+
+示例
+
+-
+
+跨设备支持
+
+-
+
+界面
+
+-
+
+后台工作
+
+-
+
+数据和文件
+
+-
+
+连接
+
+-
+
+所有核心领域 ⤵️
+
+-
+
+工具和工作流
+
+-
+
+编写和调试代码
+
+-
+
+构建项目
+
+-
+
+测试应用
+
+-
+
+性能
+
+-
+
+命令行工具
+
+-
+
+Gradle 插件 API
+
+-
+
+Android Bench
+
+-
+
+使用智能体构建
+
+-
+
+设备技术
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Wear OS
+
+-
+
+Android 运行状况
+
+-
+
+Better Together
+
+-
+
+所有设备 ⤵️
+
+-
+
+库
+
+-
+
+Android 平台
+
+-
+
+Jetpack 库
+
+-
+
+Compose 库
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+Play 管理中心
+
+-
+
+了解详情 ↗️
+
+-
+
+转到 Play 管理中心
+
+-
+
+基础知识
+
+-
+
+Google Play 变现
+
+-
+
+Play Integrity
+
+-
+
+Android Vitals
+
+-
+
+Play 政策
+
+-
+
+Play 计划 ↗️
+
+-
+
+游戏开发中心
+
+-
+
+概览
+
+-
+
+Play Asset Delivery
+
+-
+
+Play 游戏服务
+
+-
+
+Play 游戏电脑版
+
+-
+
+Level Up 指南
+
+-
+
+所有 Google Play 指南 ⤵️
+
+-
+
+库
+
+-
+
+Play Feature Delivery
+
+-
+
+Play 应用内更新
+
+-
+
+Play 应用内评价
+
+-
+
+Play Install Referrer
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+所有 Google Play 库 ⤵️
+
+-
+
+工具与资源
+
+-
+
+Android App Bundle
+
+-
+
+品牌与营销
+
+-
+
+Play 管理中心 API ↗️
+
+-
+
+Android 开发者博客
+
+-
+
+阅读最新内容
+
+-
+
+了解作者 →
+
+-
+
+浏览类别
+
+-
+
+产品资讯
+
+-
+
+社区
+
+-
+
+方法指南
+
+-
+
+案例研究
+
+-
+
+活动和计划
+
+-
+
+文档
+
+- 本页内容
+
+- 以编程方式控制工作表状态
+
+Google 会使用 AI 技术将内容翻译成您偏好的语言。AI 翻译可能包含错误。
+
+-
+
+Android Developers
+
+-
+
+Develop
+
+-
+
+Core areas
+
+-
+
+UI
+
+-
+
+文档
+
+该内容对您有帮助吗？
+
+#
+底部动作条
+
+使用集合让一切井井有条
+
+根据您的偏好保存内容并对其进行分类。
+
+- 本页内容
+
+- 以编程方式控制工作表状态
+
+-
+
+如果您想实现底部动作条，可以使用 ModalBottomSheet 可组合项。
+
+您可以使用 content 槽，该槽使用 ColumnScope 在列中布局工作表内容可组合项：
+
+```
+ModalBottomSheet(onDismissRequest = { /* Executed when the sheet is dismissed */ }) {
+    // Sheet content
+}
+
+MaterialLayoutSnippets.kt
+
+```
+
+## 以编程方式控制工作表状态
+
+如需以编程方式展开和收起动作条，请使用 SheetState。您可以使用 rememberModalBottomSheetState 创建 SheetState 的实例，该实例必须通过 sheetState 参数传递给 ModalBottomSheet。SheetState 提供了对 show 和 hide 函数以及与当前工作表状态相关的属性的访问权限。这些挂起函数需要 CoroutineScope（例如，使用 rememberCoroutineScope），您可以调用它们来响应界面事件。隐藏底部动作条时，请务必从组合中移除 ModalBottomSheet。
+
+```
+val sheetState = rememberModalBottomSheetState()
+val scope = rememberCoroutineScope()
+var showBottomSheet by remember { mutableStateOf(false) }
+Scaffold(
+    floatingActionButton = {
+        ExtendedFloatingActionButton(
+            text = { Text("Show bottom sheet") },
+            icon = { Icon(Icons.Filled.Add, contentDescription = "") },
+            onClick = {
+                showBottomSheet = true
+            }
+        )
+    }
+) { contentPadding ->
+    // Screen content
+
+    if (showBottomSheet) {
+        ModalBottomSheet(
+            onDismissRequest = {
+                showBottomSheet = false
+            },
+            sheetState = sheetState
+        ) {
+            // Sheet content
+            Button(onClick = {
+                scope.launch { sheetState.hide() }.invokeOnCompletion {
+                    if (!sheetState.isVisible) {
+                        showBottomSheet = false
+                    }
+                }
+            }) {
+                Text("Hide bottom sheet")
+            }
+        }
+    }
+}
+
+MaterialLayoutSnippets.kt
+
+```
+
+该内容对您有帮助吗？
+
+目前没有任何推荐文档页面。
+
+请尝试登录您的 Google 账号。
+
+本页面上的内容和代码示例受内容许可部分所述许可的限制。Java 和 OpenJDK 是 Oracle 和/或其关联公司的注册商标。
+
+最后更新时间 (UTC)：2026-12-01。
+
+[[["易于理解","easyToUnderstand","thumb-up"],["解决了我的问题","solvedMyProblem","thumb-up"],["其他","otherUp","thumb-up"]],[["没有我需要的信息","missingTheInformationINeed","thumb-down"],["太复杂/步骤太多","tooComplicatedTooManySteps","thumb-down"],["内容需要更新","outOfDate","thumb-down"],["翻译问题","translationIssue","thumb-down"],["示例/代码问题","samplesCodeIssue","thumb-down"],["其他","otherDown","thumb-down"]],["最后更新时间 (UTC)：2026-12-01。"],[],[]]
+
+-
+
+X
+
+在 X 上关注 @AndroidDev
+
+-
+
+YouTube
+
+在 YouTube 上访问“Android Developers”频道
+
+-
+
+LinkedIn
+
+Connect with the Android Developers community on LinkedIn
+
+-
+
+### 关于 Android
+
+-
+
+Android
+
+-
+
+适用于企业的 Android
+
+-
+
+安全
+
+-
+
+源代码
+
+-
+
+新闻
+
+-
+
+博客
+
+-
+
+播客
+
+-
+
+### 发现
+
+-
+
+游戏
+
+-
+
+机器学习
+
+-
+
+健康与健身
+
+-
+
+相机与媒体
+
+-
+
+隐私权政策
+
+-
+
+5G
+
+-
+
+### Android 设备
+
+-
+
+大屏幕
+
+-
+
+Wear OS
+
+-
+
+ChromeOS 设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+### 版本
+
+-
+
+Android 17
+
+-
+
+Android 16
+
+-
+
+Android 15
+
+-
+
+Android 14
+
+-
+
+Android 13
+
+-
+
+Android 12
+
+-
+
+Android 11
+
+-
+
+### 文档和下载
+
+-
+
+Android Studio 指南
+
+-
+
+开发者指南
+
+-
+
+API 参考
+
+-
+
+下载 Studio
+
+-
+
+Android NDK
+
+-
+
+### 支持
+
+-
+
+报告平台错误
+
+-
+
+报告文档错误
+
+-
+
+Google Play support
+
+-
+
+参加调查研究
+
+-
+
+Android
+
+-
+
+Chrome
+
+-
+
+Firebase
+
+-
+
+Google Cloud Platform
+
+-
+
+所有产品
+
+-
+
+隐私权政策
+
+-
+
+许可
+
+-
+
+品牌指南
+
+-
+
+Manage cookies
+
+-
+
+通过电子邮件接收资讯和提示
+
+订阅
+
+-
+English
+
+-
+Deutsch
+
+-
+Español – América Latina
+
+-
+Français
+
+-
+Indonesia
+
+-
+Italiano
+
+-
+Polski
+
+-
+Português – Brasil
+
+-
+Tiếng Việt
+
+-
+Türkçe
+
+-
+Русский
+
+-
+עברית
+
+-
+العربيّة
+
+-
+فارسی
+
+-
+हिंदी
+
+-
+বাংলা
+
+-
+ภาษาไทย
+
+-
+中文 – 简体
+
+-
+中文 – 繁體
+
+-
+日本語
+
+-
+한국어

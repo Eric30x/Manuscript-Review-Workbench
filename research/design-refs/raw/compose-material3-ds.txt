@@ -1,0 +1,3327 @@
+跳至主要内容
+
+developer.android.com uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic. Learn more
+
+OK, got it
+
+基本知识
+
+- 打造 AI 体验
+
+- 使用 Gemini API 等构建 AI 赋能的 Android 应用。
+
+-
+
+开始使用
+
+- 开始使用
+
+- 打造您的首个应用。利用 Compose 构建界面并进行自适应开发，轻松支持多种设备规格。
+
+-
+
+Hello, world!
+
+-
+
+自适应应用
+
+-
+
+使用 Compose 构建界面
+
+-
+
+AI 赋能的 IDE
+
+-
+
+利用 Play 变现 ↗️
+
+-
+
+开发者验证
+
+-
+
+注册应用商店
+
+- 按设备规格进行优化
+
+- 打造能够为手机、平板电脑、可折叠设备、车载设备、XR 等各类平台提供卓越用户体验的应用。
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Wear OS
+
+- 按类别构建
+
+- 了解如何按照 Google 的明确规范化指导，针对您的使用场景构建应用。
+
+-
+
+游戏
+
+-
+
+相机与媒体
+
+-
+
+社交与消息
+
+-
+
+健康与健身
+
+-
+
+工作效率
+
+-
+
+企业应用
+
+- 掌握最新资讯
+
+- 及时了解一年中发布的新版本，加入我们的试用计划，并向我们提供反馈。
+
+-
+
+最新动态
+
+-
+
+实验性更新
+
+-
+
+Android Studio 预览版
+
+-
+
+Jetpack 库和 Compose 库
+
+-
+
+Wear OS 版本
+
+-
+
+Privacy Sandbox ↗️
+
+开发
+
+- 利用 Android 中的智能体构建更多功能
+
+- 使用您喜爱的智能体，将提示词转化为真实的 Android 体验。
+
+-
+
+了解详情
+
+-
+
+获取 Android CLI
+
+- 核心领域
+
+- 获取所需功能的相关示例和文档。
+
+-
+
+示例
+
+-
+
+跨设备支持
+
+-
+
+界面
+
+-
+
+后台工作
+
+-
+
+数据和文件
+
+-
+
+连接
+
+-
+
+所有核心领域 ⤵️
+
+- 工具和工作流
+
+- 您可以使用 IDE 编写和构建应用，或创建自己的流水线。
+
+-
+
+编写和调试代码
+
+-
+
+构建项目
+
+-
+
+测试应用
+
+-
+
+性能
+
+-
+
+命令行工具
+
+-
+
+Gradle 插件 API
+
+-
+
+Android Bench
+
+-
+
+使用智能体构建
+
+- 设备技术
+
+- 针对不同设备规格编写代码。连接设备并共享数据。
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Wear OS
+
+-
+
+Android 运行状况
+
+-
+
+Better Together
+
+-
+
+所有设备 ⤵️
+
+- 库
+
+- 浏览 API 参考文档，了解各方面的详细信息。
+
+-
+
+Android 平台
+
+-
+
+Jetpack 库
+
+-
+
+Compose 库
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+更多
+
+设计和规划
+
+- 出色体验
+
+- 为优质用户打造优质体验。
+
+-
+
+了解详情
+
+- 界面设计
+
+- 遵循 Android 最佳实践设计精美的界面。
+
+-
+
+针对 Android 设计应用
+
+-
+
+移动
+
+-
+
+桌面版体验
+
+-
+
+扩展现实头戴设备和扩展现实眼镜
+
+-
+
+AI 眼镜
+
+-
+
+widget
+
+-
+
+Wear OS
+
+-
+
+Android TV
+
+-
+
+Android for Cars
+
+- 架构
+
+- 设计可靠、可测试且可维护的应用逻辑和服务。
+
+-
+
+简介
+
+-
+
+库
+
+-
+
+导航
+
+-
+
+模块化
+
+-
+
+测试
+
+-
+
+Kotlin Multiplatform
+
+- 质量
+
+- 妥善规划，打造高品质应用并符合 Play 商店准则。
+
+-
+
+概览
+
+-
+
+核心价值
+
+-
+
+用户体验
+
+-
+
+无障碍
+
+-
+
+技术质量
+
+-
+
+出色体验
+
+- 安全
+
+- 保护用户免受威胁，确保安全的 Android 体验。
+
+-
+
+概览
+
+-
+
+隐私权
+
+-
+
+权限
+
+-
+
+身份
+
+-
+
+防范欺诈
+
+Google Play
+
+- Play 管理中心
+
+- 在 Google Play 上发布应用或游戏并拓展业务。
+
+-
+
+了解详情 ↗️
+
+-
+
+转到 Play 管理中心
+
+- 基础知识
+
+- 了解如何吸引用户、创收并保障应用安全。
+
+-
+
+Google Play 变现
+
+-
+
+Play Integrity
+
+-
+
+Android Vitals
+
+-
+
+Play 政策
+
+-
+
+Play 计划 ↗️
+
+- 游戏开发中心
+
+- 开发和交付游戏。获取所需的工具、下载内容和示例。
+
+-
+
+概览
+
+-
+
+Play Asset Delivery
+
+-
+
+Play 游戏服务
+
+-
+
+Play 游戏电脑版
+
+-
+
+Level Up 指南
+
+-
+
+所有 Google Play 指南 ⤵️
+
+- 库
+
+- 浏览 API 参考文档，了解各方面的详细信息。
+
+-
+
+Play Feature Delivery
+
+-
+
+Play 应用内更新
+
+-
+
+Play 应用内评价
+
+-
+
+Play Install Referrer
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+所有 Google Play 库 ⤵️
+
+- 工具与资源
+
+- 发布、推广和管理应用的工具。
+
+-
+
+Android App Bundle
+
+-
+
+品牌与营销
+
+-
+
+Play 管理中心 API ↗️
+
+博客
+
+- Android 开发者博客
+
+-
+
+阅读最新内容
+
+-
+
+了解作者 →
+
+- 浏览类别
+
+-
+
+产品资讯
+
+及时了解最新动态、功能发布和幕后故事，看看我们是如何不断发展的。
+
+-
+
+社区
+
+探索用户故事、特色功能，以及将我们紧密联结在一起的协作项目。
+
+-
+
+方法指南
+
+从简要提示到深入研究教程，这些分步指南旨在帮助您更智能、更快速地开展工作。
+
+-
+
+案例研究
+
+真实用户的真实效果。了解不同团队如何使用我们的工具实现目标。
+
+-
+
+活动和计划
+
+详细了解即将举办的在线讲座、研讨会、聚会和旨在帮助您不断成长的特别计划。
+
+-
+
+文档
+
+获取详细手册、API 参考文档和技术规格，帮助您自信地构建和集成。
+
+/
+
+-
+English
+
+-
+Deutsch
+
+-
+Español – América Latina
+
+-
+Français
+
+-
+Indonesia
+
+-
+Italiano
+
+-
+Polski
+
+-
+Português – Brasil
+
+-
+Tiếng Việt
+
+-
+Türkçe
+
+-
+Русский
+
+-
+עברית
+
+-
+العربيّة
+
+-
+فارسی
+
+-
+हिंदी
+
+-
+বাংলা
+
+-
+ภาษาไทย
+
+-
+中文 – 简体
+
+-
+中文 – 繁體
+
+-
+日本語
+
+-
+한국어
+
+Android Studio
+
+登录
+
+-
+
+Develop
+
+-
+
+Core areas
+
+-
+
+UI
+
+概览
+
+教程
+
+示例
+
+文档
+
+简明指南
+
+更多
+
+-
+
+基本知识
+
+-
+
+更多
+
+-
+
+设计和规划
+
+-
+
+更多
+
+-
+
+开发
+
+-
+
+更多
+
+-
+
+概览
+
+-
+
+教程
+
+-
+
+示例
+
+-
+
+文档
+
+-
+
+简明指南
+
+-
+
+Google Play
+
+-
+
+更多
+
+-
+
+博客
+
+-
+
+更多
+
+-
+
+Android Studio
+
+-
+
+简介
+
+- 文档
+
+- 以 Compose 为先的开发
+
+- 快速入门
+
+- 设置 Compose 依赖项和编译器
+
+- Compose 编程思想
+
+- 构建自适应应用
+
+-
+
+物料清单
+
+- 使用物料清单
+
+- BOM 与库版本对应表
+
+-
+
+界面架构
+
+- 生命周期
+
+- 副作用
+
+- 阶段
+
+-
+
+管理状态
+
+- 概览
+
+- 提升状态的场景
+
+- 保存界面状态
+
+- 状态生命周期
+
+- 状态回调
+
+- 架构
+
+- 架构分层
+
+- CompositionLocal
+
+- 导航 ⍈
+
+-
+
+应用布局
+
+-
+
+布局基础知识
+
+- 概览
+
+- 布局基础知识
+
+- 修饰符
+
+- 约束条件和修饰符顺序
+
+- 自定义修饰符
+
+- 从 Modifier.composed 迁移到 Modifier.Node
+
+- 修饰符列表
+
+-
+
+布局容器
+
+- 概览
+
+- 延迟列表和延迟网格
+
+- 寻呼机
+
+- 流式布局
+
+-
+
+网格
+
+- 概览
+
+- 开始使用
+
+- 设置容器属性
+
+- 设置商品属性
+
+-
+
+FlexBox
+
+- 概览
+
+- 开始使用
+
+- 设置容器行为
+
+- 设置商品行为
+
+-
+
+自适应布局
+
+-
+
+基础知识
+
+- 自适应应用入门
+
+- 应用屏幕方向、宽高比和尺寸调整
+
+- 支持多窗口模式
+
+- 自适应广告注意事项
+
+-
+
+容量调整策略
+
+- 使用窗口大小类别
+
+- 支持不同的显示屏尺寸
+
+- 自适应布局的查询信息
+
+-
+
+布局模式
+
+- 规范布局
+
+- 构建列表详情布局
+
+- 构建辅助窗格布局
+
+- 构建自适应导航
+
+-
+
+针对特定设备的支持
+
+- 提高应用可用性
+
+- 支持已连接的显示屏
+
+- 支持桌面窗口化
+
+- 支持多种外形规格的摄像头
+
+-
+
+可折叠设备
+
+- 了解可折叠设备
+
+- 让应用具备折叠感知能力
+
+- 支持可折叠显示屏模式
+
+- 支持三折叠设备和横向折叠设备
+
+-
+
+高级布局和自定义布局
+
+- 自定义版式
+
+- 对齐线
+
+- 固有特性测量
+
+- 曝光度跟踪
+
+-
+
+组件
+
+- 概览
+
+-
+
+应用栏
+
+- 概览
+
+- 从顶部应用栏导航
+
+- 创建动态顶部应用栏
+
+- 标志
+
+-
+
+底部动作条
+
+- 概览
+
+- 部分底部动作条
+
+-
+
+Button
+
+- Overview
+
+- Button groups
+
+- Floating action button
+
+- FAB menu
+
+- Icon button
+
+- Segmented button
+
+- Split button
+
+- 卡
+
+- 轮播界面
+
+- 复选框
+
+- Chip
+
+- 日期选择器
+
+- 对话框
+
+- 分隔线
+
+- 悬浮工具栏
+
+- “正在加载”指示器
+
+- 菜单
+
+- 导航栏
+
+- 抽屉式导航栏
+
+- 侧边导航栏
+
+- 进度指示器
+
+- 下拉即可刷新
+
+- 单选按钮
+
+- 资源
+
+- Scaffold
+
+- 搜索栏
+
+- 滑块
+
+- 快捷信息栏
+
+- 切换
+
+- 标签页
+
+-
+
+时间选择器
+
+- 概览
+
+- 时间选择器对话框
+
+- 工具提示
+
+-
+
+主题
+
+- 概览
+
+- Material Design 3
+
+- 从 Material 2 迁移至 Material 3
+
+- Material Design 2
+
+- 自定义主题
+
+- 主题详解
+
+- 将 XML 主题迁移到 Compose
+
+-
+
+样式
+
+- 样式更新
+
+-
+
+文本和排版
+
+- 概览
+
+-
+
+显示文本和设置文本样式
+
+- 显示资源中的文字
+
+- 设置文本样式
+
+- 设置段落样式
+
+- 配置文本布局
+
+-
+
+处理用户输入
+
+- 配置文本字段
+
+- 设置富文本输入样式
+
+- 迁移到基于状态的文本字段
+
+- 实现用户互动
+
+- 使用字体
+
+- 显示表情符号
+
+- 启用自动填充功能
+
+-
+
+图片和图形
+
+- 概览
+
+-
+
+图像
+
+- 概览
+
+- 加载图片
+
+- ImageBitmap 与 ImageVector
+
+- Material 图标
+
+- 自定义图片
+
+- 自定义 Painter
+
+- 优化位图
+
+-
+
+图形
+
+- 概览
+
+- 图形修饰符
+
+- 笔刷和渐变
+
+- 网格渐变
+
+- 形状
+
+- 影子
+
+-
+
+模糊处理
+
+- Compose 中的模糊处理
+
+- 典型应用场景
+
+-
+
+动画
+
+- 概览
+
+- 选择动画 API
+
+- 简明指南
+
+- 动画修饰符和可组合项
+
+- 基于价值的动画
+
+- 动画形式的矢量图像
+
+- 高级动画示例
+
+- 自定义动画
+
+-
+
+共享元素
+
+- 概览
+
+- 自定义
+
+- 典型应用场景
+
+- 带导航功能
+
+- 其他示例
+
+- 测试动画
+
+- 工具
+
+- 其他资源
+
+-
+
+无障碍
+
+- 概览
+
+- API 默认值
+
+- 语义
+
+- 修改遍历顺序
+
+- 支持可缩放的用户内容
+
+- 合并和清除
+
+- 检查和调试
+
+- 测试
+
+-
+
+轻触和输入
+
+- 概览
+
+-
+
+指针输入
+
+- 概览
+
+- 了解手势
+
+- 点按并按下
+
+- 拖动可组合项
+
+- 多点触控手势
+
+-
+
+滚动
+
+- 了解滚动阶段
+
+- 滚动修饰符
+
+- 嵌套滚动修饰符
+
+- 二维滚动
+
+-
+
+键盘输入
+
+- 处理键盘操作
+
+- 键盘快捷键辅助工具
+
+-
+
+突出焦点
+
+- 概览
+
+- 焦点目标
+
+- 焦点遍历顺序
+
+- 聚焦于文本字段
+
+- 对焦点目标进行分组
+
+- 恢复焦点
+
+- 指示焦点状态
+
+- 回应焦点
+
+- 以编程方式请求焦点
+
+- 移动并清除焦点
+
+- 拍摄并释放焦点
+
+- 测试焦点导航
+
+-
+
+用户互动
+
+- 处理交互
+
+- 迁移到 Indication API 和 Ripple API
+
+- 拖放
+
+- 滑动即可关闭或更新
+
+-
+
+触控笔输入
+
+- 概览
+
+- 在文本字段中使用触控笔输入
+
+- 高级触控笔功能
+
+- 记事应用
+
+-
+
+墨水 API
+
+- 关于 Ink API
+
+- 添加依赖项
+
+- 选择模块
+
+- 定义画笔
+
+- 绘制笔画
+
+- 使用 Geometry API 创建交互式工具
+
+- 管理状态和存储空间
+
+- 选择 epsilon 和坐标系
+
+- 复制和粘贴
+
+- 大屏幕上的输入兼容性
+
+-
+
+性能
+
+- 概览
+
+- 英雄基准
+
+- 阶段
+
+- 向后写入
+
+- 修改阶段
+
+- 基准配置文件
+
+-
+
+稳定性
+
+- 概览
+
+- 诊断稳定性问题
+
+- 解决稳定性问题
+
+- 大量跳过
+
+- 工具
+
+- 最佳实践
+
+-
+
+样式指南
+
+- Compose API 准则
+
+- 将 Kotlin 用于 Compose
+
+-
+
+界面测试
+
+- 概览
+
+- 备忘单
+
+- 语义
+
+- 核心测试 API
+
+- 测试配置和执行 (v2)
+
+- 同步测试
+
+- 互操作性
+
+- 常见模式
+
+- 调试测试
+
+-
+
+迁移到 Compose
+
+- 将 XML 视图迁移到 Jetpack Compose
+
+- 迁移策略
+
+-
+
+Interoperability API
+
+- 概览
+
+- 在 View 中使用 Compose
+
+- 在 Compose 中使用 View
+
+- 在 Compose 中封装 WebView
+
+-
+
+常见迁移场景
+
+- 将 RecyclerView 迁移到 Compose
+
+- 将 CoordinatorLayout 迁移到 Compose
+
+- 将 Jetpack Navigation 迁移到 Navigation Compose
+
+- 其他注意事项
+
+- 在团队中使用 Compose
+
+- Compose 和其他库
+
+- 比较 Compose 指标和 View 指标
+
+-
+
+工具
+
+- 概览
+
+-
+
+设计
+
+- 预览您的界面
+
+- 预览和调试动画
+
+-
+
+开发
+
+- 迭代开发代码
+
+- 编辑器操作
+
+- lint
+
+-
+
+调试
+
+- 概览
+
+- 跟踪应用性能
+
+- 堆栈轨迹
+
+-
+
+系统功能
+
+-
+
+通知
+
+- 通知简介
+
+- 创建通知
+
+- 通知权限
+
+- 通知渠道
+
+- 可展开的通知
+
+- 气泡
+
+- 以进度为中心的通知
+
+- 通话样式通知
+
+- 实时动态
+
+-
+
+共享
+
+- 分享简单的数据
+
+- 发送简单数据
+
+- 接收简单数据
+
+- 直接共享目标
+
+-
+
+窗口边衬区
+
+- 设置全屏显示
+
+- 关于 WindowInsetsRulers
+
+- 窗口边衬区简介
+
+- 设置窗口边衬区
+
+- 使用键盘 IME 动画
+
+- 使用 Material 3 内边距
+
+- 在 View 和 Compose 中使用内边距
+
+- 系统栏保护功能简介
+
+-
+
+刘海屏
+
+- 刘海屏简介
+
+- 测试您的内容使用刘海屏的呈现效果
+
+-
+
+画中画
+
+- PiP 简介
+
+- 设置您的应用以使用画中画功能
+
+- 在正确的时间进入 PiP 模式
+
+- 通过按钮添加画中画
+
+- 向 PiP 添加远程操作
+
+- 使用 Jetpack PiP 库
+
+-
+
+预测性返回
+
+- 预测性返回简介
+
+- 设置预测性返回
+
+- 手动访问进度
+
+- 测试预测性返回
+
+-
+
+应用快捷方式
+
+- 快捷方式简介
+
+- 创建快捷方式
+
+- 为快捷方式添加功能
+
+- 管理快捷方式
+
+- 遵循快捷方式最佳实践
+
+- 自适应图标
+
+- 远程撰写
+
+- 气泡
+
+-
+
+智能体功能
+
+- 概览
+
+- 创建和自定义目录
+
+- 渲染界面
+
+- 实现自定义组件
+
+- 测试 A2UI 接口
+
+- API 命名和架构
+
+-
+
+创建 widget
+
+- 概览
+
+- 使用 Glance 创建应用 widget
+
+- 改进 widget
+
+- 启用 widget 配置
+
+- 向 widget 选择器添加生成的预览
+
+- 在应用内固定 Glance widget
+
+- 使用 Glance 处理错误
+
+- 使用 Glance 进行单元测试
+
+- 使用 Glance 处理用户互动
+
+- 跟踪 widget 的指标
+
+- 管理和更新 GlanceAppWidget
+
+- 借助 Glance 构建界面
+
+- 实现 Glance 主题
+
+- Glance 互操作性
+
+- 其他资源
+
+-
+
+打造 AI 体验
+
+-
+
+开始使用
+
+-
+
+开始使用
+
+-
+
+Hello, world!
+
+-
+
+自适应应用
+
+-
+
+使用 Compose 构建界面
+
+-
+
+AI 赋能的 IDE
+
+-
+
+利用 Play 变现 ↗️
+
+-
+
+开发者验证
+
+-
+
+注册应用商店
+
+-
+
+按设备规格进行优化
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Wear OS
+
+-
+
+按类别构建
+
+-
+
+游戏
+
+-
+
+相机与媒体
+
+-
+
+社交与消息
+
+-
+
+健康与健身
+
+-
+
+工作效率
+
+-
+
+企业应用
+
+-
+
+掌握最新资讯
+
+-
+
+最新动态
+
+-
+
+实验性更新
+
+-
+
+Android Studio 预览版
+
+-
+
+Jetpack 库和 Compose 库
+
+-
+
+Wear OS 版本
+
+-
+
+Privacy Sandbox ↗️
+
+-
+
+出色体验
+
+-
+
+了解详情
+
+-
+
+界面设计
+
+-
+
+针对 Android 设计应用
+
+-
+
+移动
+
+-
+
+桌面版体验
+
+-
+
+扩展现实头戴设备和扩展现实眼镜
+
+-
+
+AI 眼镜
+
+-
+
+widget
+
+-
+
+Wear OS
+
+-
+
+Android TV
+
+-
+
+Android for Cars
+
+-
+
+架构
+
+-
+
+简介
+
+-
+
+库
+
+-
+
+导航
+
+-
+
+模块化
+
+-
+
+测试
+
+-
+
+Kotlin Multiplatform
+
+-
+
+质量
+
+-
+
+概览
+
+-
+
+核心价值
+
+-
+
+用户体验
+
+-
+
+无障碍
+
+-
+
+技术质量
+
+-
+
+出色体验
+
+-
+
+安全
+
+-
+
+概览
+
+-
+
+隐私权
+
+-
+
+权限
+
+-
+
+身份
+
+-
+
+防范欺诈
+
+-
+
+利用 Android 中的智能体构建更多功能
+
+-
+
+了解详情
+
+-
+
+获取 Android CLI
+
+-
+
+核心领域
+
+-
+
+示例
+
+-
+
+跨设备支持
+
+-
+
+界面
+
+-
+
+后台工作
+
+-
+
+数据和文件
+
+-
+
+连接
+
+-
+
+所有核心领域 ⤵️
+
+-
+
+工具和工作流
+
+-
+
+编写和调试代码
+
+-
+
+构建项目
+
+-
+
+测试应用
+
+-
+
+性能
+
+-
+
+命令行工具
+
+-
+
+Gradle 插件 API
+
+-
+
+Android Bench
+
+-
+
+使用智能体构建
+
+-
+
+设备技术
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Wear OS
+
+-
+
+Android 运行状况
+
+-
+
+Better Together
+
+-
+
+所有设备 ⤵️
+
+-
+
+库
+
+-
+
+Android 平台
+
+-
+
+Jetpack 库
+
+-
+
+Compose 库
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+Play 管理中心
+
+-
+
+了解详情 ↗️
+
+-
+
+转到 Play 管理中心
+
+-
+
+基础知识
+
+-
+
+Google Play 变现
+
+-
+
+Play Integrity
+
+-
+
+Android Vitals
+
+-
+
+Play 政策
+
+-
+
+Play 计划 ↗️
+
+-
+
+游戏开发中心
+
+-
+
+概览
+
+-
+
+Play Asset Delivery
+
+-
+
+Play 游戏服务
+
+-
+
+Play 游戏电脑版
+
+-
+
+Level Up 指南
+
+-
+
+所有 Google Play 指南 ⤵️
+
+-
+
+库
+
+-
+
+Play Feature Delivery
+
+-
+
+Play 应用内更新
+
+-
+
+Play 应用内评价
+
+-
+
+Play Install Referrer
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+所有 Google Play 库 ⤵️
+
+-
+
+工具与资源
+
+-
+
+Android App Bundle
+
+-
+
+品牌与营销
+
+-
+
+Play 管理中心 API ↗️
+
+-
+
+Android 开发者博客
+
+-
+
+阅读最新内容
+
+-
+
+了解作者 →
+
+-
+
+浏览类别
+
+-
+
+产品资讯
+
+-
+
+社区
+
+-
+
+方法指南
+
+-
+
+案例研究
+
+-
+
+活动和计划
+
+-
+
+文档
+
+- 本页内容
+
+- 依赖项
+
+- 实验性 API
+
+- Material 主题设置
+
+- 配色方案
+
+- 排版
+
+- 形状
+
+- 强调方式
+
+- 海拔
+
+- Material 组件
+
+- 导航组件
+
+- 自定义组件的主题
+
+- 系统界面
+
+- 涟漪
+
+- 滚动
+
+- 无障碍
+
+- 颜色无障碍
+
+- 字体排版无障碍
+
+- 大屏设备
+
+- 了解详情
+
+- 示例应用
+
+- 文档
+
+- API 参考文档和源代码
+
+- 视频
+
+Google 会使用 AI 技术将内容翻译成您偏好的语言。AI 翻译可能包含错误。
+
+-
+
+Android Developers
+
+-
+
+Develop
+
+-
+
+Core areas
+
+-
+
+UI
+
+-
+
+文档
+
+该内容对您有帮助吗？
+
+#
+Compose 中的 Material Design 3
+
+使用集合让一切井井有条
+
+根据您的偏好保存内容并对其进行分类。
+
+- 本页内容
+
+- 依赖项
+
+- 实验性 API
+
+- Material 主题设置
+
+- 配色方案
+
+- 排版
+
+- 形状
+
+- 强调方式
+
+- 海拔
+
+- Material 组件
+
+- 导航组件
+
+- 自定义组件的主题
+
+- 系统界面
+
+- 涟漪
+
+- 滚动
+
+- 无障碍
+
+- 颜色无障碍
+
+- 字体排版无障碍
+
+- 大屏设备
+
+- 了解详情
+
+- 示例应用
+
+- 文档
+
+- API 参考文档和源代码
+
+- 视频
+
+-
+
+Jetpack Compose 提供了 Material You 和 Material 3 Expressive（新一代 Material Design）的实现。M3 Expressive 是 Material Design 3 的扩展版本，包含经过研究验证的主题、组件、动画、排版等方面的更新，旨在帮助您打造用户喜爱的、极具吸引力且令人向往的产品。它还支持 Material You 个性化功能，例如动态配色。M3 Expressive 与 Android 16 视觉风格和系统界面相得益彰。
+
+注意：“Material Design 3”“Material 3”和“M3”这三个术语可以互换。
+
+下面，我们以 Reply 示例应用为例，演示 Material Design 3 实现。Reply 示例完全基于 Material Design 3。
+
+图 1. 使用 Material Design 3 的 Reply 示例应用
+
+## 依赖项
+
+如需开始在 Compose 应用中使用 Material 3，请将 Compose Material 3 依赖项添加到 build.gradle 文件中：
+
+```
+implementation "androidx.compose.material3:material3:$material3_version"
+
+```
+
+添加依赖项后，您就可以开始向应用添加 Material Design 设计体系，包括颜色、排版和形状。
+
+### 实验性 API
+
+某些 M3 API 被视为实验性 API。在这种情况下，您需要使用 ExperimentalMaterial3Api 注解在函数或文件级别指定 OptIn：
+
+```
+// import androidx.compose.material3.ExperimentalMaterial3Api
+@Composable
+fun AppComposable() {
+    // M3 composables
+}
+
+Material3Snippets.kt
+
+```
+
+## Material 主题设置
+
+M3 主题包含以下子系统：配色方案、排版和形状。当您自定义这些值时，您所做的更改会自动反映在您用来构建应用的 M3 组件中。
+
+图 2. Material Design 的子系统：颜色、排版和形状
+
+Jetpack Compose 使用 M3 MaterialTheme 可组合项实现这些概念：
+
+```
+MaterialTheme(
+    colorScheme = /* ...
+    typography = /* ...
+    shapes = /* ...
+) {
+    // M3 app content
+}
+
+Material3Snippets.kt
+
+```
+
+如需为应用内容设置主题，请定义特定于应用的配色方案、排版和形状。
+
+### 配色方案
+
+配色方案的基础是五种关键颜色。其中每种颜色都对应一个包含 13 种色调的色调调色板，这些色调由 Material 3 组件使用。例如，以下是 Reply 的浅色主题配色方案：
+
+图 3. Reply 示例应用浅色主题
+
+详细了解配色方案和颜色角色。
+
+#### 生成配色方案
+
+虽然您可以手动创建自定义 ColorScheme，但使用品牌中的源颜色通常更容易生成配色方案。您可以使用 Material 主题设置构建器工具执行此操作，并且可以选择导出 Compose 主题设置代码。系统会生成以下文件：
+
+- Color.kt 包含主题的各种颜色，以及为浅色和深色主题定义的所有角色。
+
+```
+val md_theme_light_primary = Color(0xFF476810)
+val md_theme_light_onPrimary = Color(0xFFFFFFFF)
+val md_theme_light_primaryContainer = Color(0xFFC7F089)
+// ..
+// ..
+
+val md_theme_dark_primary = Color(0xFFACD370)
+val md_theme_dark_onPrimary = Color(0xFF213600)
+val md_theme_dark_primaryContainer = Color(0xFF324F00)
+// ..
+// ..
+
+Material3Snippets.kt
+
+```
+
+- Theme.kt 包含浅色和深色配色方案以及应用主题。
+
+```
+private val LightColorScheme = lightColorScheme(
+    primary = md_theme_light_primary,
+    onPrimary = md_theme_light_onPrimary,
+    primaryContainer = md_theme_light_primaryContainer,
+    // ..
+)
+private val DarkColorScheme = darkColorScheme(
+    primary = md_theme_dark_primary,
+    onPrimary = md_theme_dark_onPrimary,
+    primaryContainer = md_theme_dark_primaryContainer,
+    // ..
+)
+
+@Composable
+fun ReplyTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit
+) {
+    val colorScheme =
+        if (!darkTheme) {
+            LightColorScheme
+        } else {
+            DarkColorScheme
+        }
+    MaterialTheme(
+        colorScheme = colorScheme,
+        content = content
+    )
+}
+
+Material3Snippets.kt
+
+```
+
+如需支持浅色主题和深色主题，请使用 isSystemInDarkTheme()。根据系统设置，定义要使用的配色方案：浅色或深色。
+
+#### 动态配色方案
+
+动态配色是 Material You 的关键部分，使用此功能时，算法会从用户的壁纸中派生自定义颜色，以将其应用到其应用和系统界面。此调色板用作生成浅色和深色配色方案的起点。
+
+图 4. Reply 示例应用：壁纸动态主题（左）和默认应用主题（右）
+
+动态颜色适用于 Android 12 及更高版本。如果动态颜色可用，您可以设置动态 ColorScheme。如果不可用，您应回退采用自定义的浅色或深色 ColorScheme。
+
+ColorScheme 提供了构建器函数来创建动态浅色或深色配色方案：
+
+```
+// Dynamic color is available on Android 12+
+val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+val colors = when {
+    dynamicColor && darkTheme -> dynamicDarkColorScheme(LocalContext.current)
+    dynamicColor && !darkTheme -> dynamicLightColorScheme(LocalContext.current)
+    darkTheme -> DarkColorScheme
+    else -> LightColorScheme
+}
+
+Material3Snippets.kt
+
+```
+
+#### 颜色的使用
+
+您可以通过 MaterialTheme.colorScheme 访问应用中的 Material 主题颜色：
+
+```
+Text(
+    text = "Hello theming",
+    color = MaterialTheme.colorScheme.primary
+)
+
+Material3Snippets.kt
+
+```
+
+每种颜色角色均可在各种位置使用，具体取决于组件的状态、显眼程度和强调效果。
+
+- 主色是基础颜色，用于主要组件，例如显眼的按钮、活动状态和凸起表面的色调。
+
+- 辅色用于界面中不太显眼的组件，例如过滤组件，并可增加色彩表达的机会。
+
+- 第三色用于派生对比强调色角色，这些角色可用于平衡主色和辅色，或者引起用户对某个元素的高度关注。
+
+Reply 示例应用设计在 primary-container 上使用 on-primary-container 颜色，以强调所选项。
+
+图 5. 主容器和文本字段采用 on-primary-container 颜色。
+
+```
+Card(
+    colors = CardDefaults.cardColors(
+        containerColor =
+        if (isSelected) MaterialTheme.colorScheme.primaryContainer
+        else
+            MaterialTheme.colorScheme.surfaceVariant
+    )
+) {
+    Text(
+        text = "Dinner club",
+        style = MaterialTheme.typography.bodyLarge,
+        color =
+        if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+        else MaterialTheme.colorScheme.onSurface,
+    )
+}
+
+Material3Snippets.kt
+
+```
+
+在这里，您可以在 Reply 抽屉式导航栏中看到如何使用次要和第三容器颜色进行对比，以创建强调和强调。
+
+图 6. 悬浮操作按钮的三级容器和三级容器上颜色组合。
+
+### 排版
+
+Material Design 3 定义了一个字体比例，包括从 Material Design 2 改编而来的文本样式。命名和分组已简化为：显示、大标题、标题、正文和标签，每个都有大号、中号和小号。
+
+图 7. Material Design 3 的默认排版比例
+
+M3
+默认字号/行高
+
+displayLarge
+Roboto 57/64
+
+displayMedium
+Roboto 45/52
+
+displaySmall
+Roboto 36/44
+
+headlineLarge
+Roboto 32/40
+
+headlineMedium
+Roboto 28/36
+
+headlineSmall
+Roboto 24/32
+
+titleLarge
+New- Roboto Medium 22/28
+
+titleMedium
+Roboto Medium 16/24
+
+titleSmall
+Roboto Medium 14/20
+
+bodyLarge
+Roboto 16/24
+
+bodyMedium
+Roboto 14/20
+
+bodySmall
+Roboto 12/16
+
+labelLarge
+Roboto Medium 14/20
+
+labelMedium
+Roboto Medium 12/16
+
+labelSmall
+New Roboto Medium, 11/16
+
+注意：与 M2 Typography 类不同，M3 Typography 类目前不包含 defaultFontFamily 参数。您将需要在每个单独的 TextStyles 中使用 fontFamily 参数。
+
+#### 定义排版
+
+Compose 提供了 M3 Typography 类以及现有的 TextStyle 和字体相关类，用以对 Material 3 字体比例进行建模。Typography 构造函数可以提供每种样式的默认值，因此您可以省略不希望自定义的任何参数：
+
+```
+val replyTypography = Typography(
+    titleLarge = TextStyle(
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = 0.sp
+    ),
+    titleMedium = TextStyle(
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.15.sp
+    ),
+    // ..
+)
+// ..
+
+Material3Snippets.kt
+
+```
+
+图 8. 大号正文、中号正文和中号标签，适用于不同的排版用途。
+
+您的产品可能不需要用到 Material Design 字体比例的全部 15 种默认样式。在此示例中，我们选择了五种大小，其余的则略掉。
+
+您可以通过更改 TextStyle 和与字体相关的属性（例如 fontFamily 和 letterSpacing）的默认值来自定义排版。
+
+```
+bodyLarge = TextStyle(
+    fontWeight = FontWeight.Normal,
+    fontFamily = FontFamily.SansSerif,
+    fontStyle = FontStyle.Italic,
+    fontSize = 16.sp,
+    lineHeight = 24.sp,
+    letterSpacing = 0.15.sp,
+    baselineShift = BaselineShift.Subscript
+),
+
+Material3Snippets.kt
+
+```
+
+定义 Typography 后，将其传递给 M3 MaterialTheme：
+
+```
+MaterialTheme(
+    typography = replyTypography,
+) {
+    // M3 app Content
+}
+
+Material3Snippets.kt
+
+```
+
+#### 使用文本样式
+
+您可以使用 MaterialTheme.typography 检索提供给 M3 MaterialTheme 可组合项的排版：
+
+```
+Text(
+    text = "Hello M3 theming",
+    style = MaterialTheme.typography.titleLarge
+)
+Text(
+    text = "you are learning typography",
+    style = MaterialTheme.typography.bodyMedium
+)
+
+Material3Snippets.kt
+
+```
+
+您可以详细了解有关应用排版的 Material 准则。
+
+### 形状
+
+Material Surface 可以用不同的形状显示。形状能够引导用户注意力、区别组件、传达状态以及呈现品牌风格。
+
+形状比例定义了容器拐角的样式，提供从方形到全圆形的各种圆润度。
+
+#### 定义形状
+
+Compose 提供带有扩展参数的 M3 Shapes 类，以支持新的 M3 形状。M3 形状比例更像字体比例，能够在整个界面中呈现丰富多样的形状。
+
+形状有不同的大小：
+
+- 较小
+
+- 小
+
+- 中号
+
+- 大
+
+- 超大
+
+默认情况下，每个形状都有一个默认值，但您可以替换这些值：
+
+```
+val replyShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp)
+)
+
+Material3Snippets.kt
+
+```
+
+定义 Shapes 后，您可以将其传递给 M3 MaterialTheme：
+
+```
+MaterialTheme(
+    shapes = replyShapes,
+) {
+    // M3 app Content
+}
+
+Material3Snippets.kt
+
+```
+
+#### 使用形状
+
+您可以为 MaterialTheme 中的所有组件自定义形状比例，也可以按组件进行自定义。
+
+应用具有默认值的中等和大型形状：
+
+```
+Card(shape = MaterialTheme.shapes.medium) { /* card content */ }
+FloatingActionButton(
+    shape = MaterialTheme.shapes.large,
+    onClick = {
+    }
+) {
+    /* fab content */
+}
+
+Material3Snippets.kt
+
+```
+
+图 9. Reply 示例应用中卡片的中等形状和悬浮操作按钮的大形状
+
+在 Compose 中，您还可以使用另外两种形状（RectangleShape 和 CircleShape）。矩形没有边框半径，圆形则会显示完整的圆角边缘：
+
+```
+Card(shape = RectangleShape) { /* card content */ }
+Card(shape = CircleShape) { /* card content */ }
+
+Material3Snippets.kt
+
+```
+
+以下示例展示了一些应用了默认形状值的组件：
+
+图 10. 所有 Material 3 组件的默认形状值。
+
+您可以详细了解有关应用形状的 Material 指南。
+
+### 强调方式
+
+M3 中的强调效果是通过各种颜色变体及其颜色组合提供的。在 M3 中，您可以通过以下两种方式为界面添加强调效果：
+
+- 同时使用 Surface、surface-variant 和背景以及扩展 M3 颜色系统中的 on-surface 和 on-surface-variants 颜色。例如，Surface 可以与 on-surface-variant 一起使用，surface-variant 可与 on-surface 一起使用，以提供不同级别的强调效果。
+
+图 11. 使用中性色组合来强调。
+
+- 为文本使用不同粗细的字体。如上所示，您可以为字体比例提供自定义粗细，以提供不同的强调效果。
+
+```
+bodyLarge = TextStyle(
+    fontWeight = FontWeight.Bold
+),
+bodyMedium = TextStyle(
+    fontWeight = FontWeight.Normal
+)
+
+Material3Snippets.kt
+
+```
+
+注意：对于 M3 中已停用的状态，仍然可以使用具有 Alpha 值的“on-x”（其中 x 可以是 primary、secondary、surface 等）颜色。
+
+## 海拔
+
+Material 3 主要使用色调颜色叠加叠加层来表示高度。这是一种新的方式，用于区分容器和 Surface，增加的色调高度除了使用阴影外，还使用更突出的色调。
+
+图 12. 色调高度搭配阴影高度
+
+在 Material 3 中，深色主题的高度叠加层也更改为色调颜色叠加层。叠加层颜色来自主要颜色槽。
+
+图 13. Material Design 3 中的阴影高度与色调高度
+
+M3 Surface 是大多数 M3 组件的后备可组合项，同时支持色调和阴影高度：
+
+```
+Surface(
+    modifier = Modifier,
+    tonalElevation = /*...
+    shadowElevation = /*...
+) {
+    Column(content = content)
+}
+
+Material3Snippets.kt
+
+```
+
+## Material 组件
+
+Material Design 附带一组丰富的 Material 组件（例如按钮、条状标签、卡片、导航栏），这些组件已经遵循 Material 主题设置，可帮助您打造精美的 Material Design 应用。您可以直接开始使用具有默认属性的组件。
+
+```
+Button(onClick = { /*..*/ }) {
+    Text(text = "My Button")
+}
+
+Material3Snippets.kt
+
+```
+
+M3 提供了同一组件的多个版本，可根据强调和关注程度在不同的角色中使用。
+
+图 14. 按钮强调程度从 FAB、主要按钮到文本按钮依次递减
+
+- 用于最醒目操作的扩展悬浮操作按钮：
+
+```
+ExtendedFloatingActionButton(
+    onClick = { /*..*/ },
+    modifier = Modifier
+) {
+    Icon(
+        imageVector = Icons.Default.Edit,
+        contentDescription = stringResource(id = R.string.edit),
+    )
+    Text(
+        text = stringResource(id = R.string.add_entry),
+    )
+}
+
+Material3Snippets.kt
+
+```
+
+- 用于高度强调操作的填充按钮：
+
+```
+Button(onClick = { /*..*/ }) {
+    Text(text = stringResource(id = R.string.view_entry))
+}
+
+Material3Snippets.kt
+
+```
+
+- 用于低强调操作的文本按钮：
+
+```
+TextButton(onClick = { /*..*/ }) {
+    Text(text = stringResource(id = R.string.replated_articles))
+}
+
+Material3Snippets.kt
+
+```
+
+您可以详细了解 Material 按钮和其他组件。
+Material 3 提供了各种各样的组件套件，例如按钮、应用栏、导航组件，这些组件专为不同的用例和屏幕尺寸而设计。
+
+### 导航组件
+
+Material 还提供了多种导航组件，可帮助您根据不同的屏幕尺寸和状态来实现导航栏。
+
+当您要定位到 5 个或更少目的地时，NavigationBar 用于紧凑型设备：
+
+```
+NavigationBar(modifier = Modifier.fillMaxWidth()) {
+    Destinations.entries.forEach { replyDestination ->
+        NavigationBarItem(
+            selected = selectedDestination == replyDestination,
+            onClick = { },
+            icon = { }
+        )
+    }
+}
+
+Material3Snippets.kt
+
+```
+
+NavigationRail 用于横屏模式下的小型到中型平板电脑或手机。它为用户提供人体工学设计，并改善这些设备的用户体验。
+
+```
+NavigationRail(
+    modifier = Modifier.fillMaxHeight(),
+) {
+    Destinations.entries.forEach { replyDestination ->
+        NavigationRailItem(
+            selected = selectedDestination == replyDestination,
+            onClick = { },
+            icon = { }
+        )
+    }
+}
+
+Material3Snippets.kt
+
+```
+
+图 15. BottomNavigationBar（左）和 NavigationRail（右）的回复展示
+
+在默认主题中使用这两种布局进行回复，为所有设备尺寸提供沉浸式用户体验。
+
+NavigationDrawer 用于中大型平板电脑，因为您有足够的空间来显示详细信息。您可以将 PermanentNavigationDrawer 或 ModalNavigationDrawer 与 NavigationRail 结合使用。
+
+```
+PermanentNavigationDrawer(modifier = Modifier.fillMaxHeight(), drawerContent = {
+    Destinations.entries.forEach { replyDestination ->
+        NavigationRailItem(
+            selected = selectedDestination == replyDestination,
+            onClick = { },
+            icon = { },
+            label = { }
+        )
+    }
+}) {
+}
+
+Material3Snippets.kt
+
+```
+
+图 16. Reply 永久性抽屉式导航栏展示
+
+导航选项可提升用户体验、人体工学设计和可达性。
+如需详细了解 Material 导航组件，请参阅 Compose 自适应 Codelab。
+
+### 自定义组件的主题
+
+M3 鼓励个性化和灵活性。所有组件都应用了默认颜色，但会提供灵活的 API，以便您根据需要自定义其颜色。
+
+大多数组件（如卡片和按钮）都提供一个默认对象，该对象会公开颜色和高度接口，您可以修改这些接口来自定义组件：
+
+```
+val customCardColors = CardDefaults.cardColors(
+    contentColor = MaterialTheme.colorScheme.primary,
+    containerColor = MaterialTheme.colorScheme.primaryContainer,
+    disabledContentColor = MaterialTheme.colorScheme.surface,
+    disabledContainerColor = MaterialTheme.colorScheme.onSurface,
+)
+val customCardElevation = CardDefaults.cardElevation(
+    defaultElevation = 8.dp,
+    pressedElevation = 2.dp,
+    focusedElevation = 4.dp
+)
+Card(
+    colors = customCardColors,
+    elevation = customCardElevation
+) {
+    // m3 card content
+}
+
+Material3Snippets.kt
+
+```
+
+您可以详细了解如何自定义 Material 3。
+
+## 系统界面
+
+Material You 的某些方面源自 Android 12 及更高版本上的全新视觉风格和系统界面。发生变化的两个关键方面是涟漪效果和滚动回弹。您无需执行任何额外操作即可实现这些变更。
+
+### 涟漪
+
+现在，按下时，涟漪会使用微小的火花照射表面。Compose Material Ripple 在 Android 平台上使用 RippleDrawable，因此 Android 12 及更高版本上的所有 Material 组件都支持闪烁涟漪效果。
+
+图 17. M2 与 M3 中的涟漪效果
+
+### 滚动
+
+现在，滚动回弹会在滚动容器的边缘使用拉伸效果。
+在 Compose Foundation 1.1.0 及更高版本中，无论 API 级别如何，滚动容器可组合项（例如 LazyColumn、LazyRow 和 LazyVerticalGrid）中默认都会启用拉伸滚动回弹。
+
+图 18. 在容器边缘使用拉伸效果的滚动回弹
+
+## 无障碍
+
+Material 组件中内置的无障碍标准旨在为包容性产品设计奠定基础。了解产品的无障碍设计可以在所有用户面前提高产品的易用性，包括有以下情况的用户：弱视、失明、听力障碍、认知障碍、运动障碍或情境式障碍（如手臂骨折）。
+
+### 颜色无障碍
+
+动态颜色旨在满足色彩对比度的无障碍标准。
+色调调色板方法对于确保任何配色方案默认均易于使用至关重要。
+
+Material 的颜色系统提供标准的色调值和测量方法，可用于实现方便轻松查看的颜色对比度。
+
+图 19. Reply 示例应用：主色、辅色和第三色色调调色板（从上到下）
+
+所有 Material 组件和动态主题均已使用上述颜色角色，这些角色来自一组色调调色板，旨在满足无障碍要求。不过，如果您要自定义组件，请务必使用适当的颜色角色，并避免不匹配。
+
+在主色上面使用 on-primary，在主容器上使用 on-primary-container，对于其他强调色和中性色也做同样的处理，以向用户提供能够感知的颜色对比度。
+
+在主色上使用第三容器色会导致按钮对比度不佳：
+
+```
+// ✅ Button with sufficient contrast ratio
+Button(
+    onClick = { },
+    colors = ButtonDefaults.buttonColors(
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary
+    )
+) {
+}
+
+// ❌ Button with poor contrast ratio
+Button(
+    onClick = { },
+    colors = ButtonDefaults.buttonColors(
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.primaryContainer
+    )
+) {
+}
+
+Material3Snippets.kt
+
+```
+
+图 20. 足够的对比度（左图）与较差的对比度（右图）
+
+### 字体排版无障碍
+
+M3 字体比例更新了静态字体比例和值，以提供一个简化但动态的尺寸类别框架，该框架可跨设备缩放。
+
+例如，在 M3 中，可以根据设备上下文（例如手机或平板电脑）为 Display Small 分配不同的值。
+
+## 大屏设备
+
+Material 提供了有关自适应布局和可折叠设备的指南，旨在让您的应用更易于访问，并改善用户手持大屏设备时的工效学体验。
+
+Material 提供了不同类型的导航，可帮助您为大屏设备提供更好的用户体验。
+
+您可以详细了解 Android 大屏应用质量指南，并查看我们的 Reply 示例，了解自适应和无障碍设计。
+
+## 了解详情
+
+如需详细了解 Compose 中的 Material 主题设置，请参阅以下资源：
+
+### 示例应用
+
+- 回复 M3 示例应用
+
+### 文档
+
+- 在 Compose 中从 Material 2 迁移到 Material 3
+
+- Material Design 指南
+
+### API 参考文档和源代码
+
+- Compose Material 3 API 参考文档
+
+- 源代码中的 Compose Material 3 示例
+
+### 视频
+
+- 使用 Jetpack Compose 实现 Material You
+
+目前没有任何推荐文档页面。
+
+请尝试登录您的 Google 账号。
+
+该内容对您有帮助吗？
+
+本页面上的内容和代码示例受内容许可部分所述许可的限制。Java 和 OpenJDK 是 Oracle 和/或其关联公司的注册商标。
+
+最后更新时间 (UTC)：2026-11-30。
+
+[[["易于理解","easyToUnderstand","thumb-up"],["解决了我的问题","solvedMyProblem","thumb-up"],["其他","otherUp","thumb-up"]],[["没有我需要的信息","missingTheInformationINeed","thumb-down"],["太复杂/步骤太多","tooComplicatedTooManySteps","thumb-down"],["内容需要更新","outOfDate","thumb-down"],["翻译问题","translationIssue","thumb-down"],["示例/代码问题","samplesCodeIssue","thumb-down"],["其他","otherDown","thumb-down"]],["最后更新时间 (UTC)：2026-11-30。"],[],[]]
+
+-
+
+X
+
+在 X 上关注 @AndroidDev
+
+-
+
+YouTube
+
+在 YouTube 上访问“Android Developers”频道
+
+-
+
+LinkedIn
+
+Connect with the Android Developers community on LinkedIn
+
+-
+
+### 关于 Android
+
+-
+
+Android
+
+-
+
+适用于企业的 Android
+
+-
+
+安全
+
+-
+
+源代码
+
+-
+
+新闻
+
+-
+
+博客
+
+-
+
+播客
+
+-
+
+### 发现
+
+-
+
+游戏
+
+-
+
+机器学习
+
+-
+
+健康与健身
+
+-
+
+相机与媒体
+
+-
+
+隐私权政策
+
+-
+
+5G
+
+-
+
+### Android 设备
+
+-
+
+大屏幕
+
+-
+
+Wear OS
+
+-
+
+ChromeOS 设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+### 版本
+
+-
+
+Android 17
+
+-
+
+Android 16
+
+-
+
+Android 15
+
+-
+
+Android 14
+
+-
+
+Android 13
+
+-
+
+Android 12
+
+-
+
+Android 11
+
+-
+
+### 文档和下载
+
+-
+
+Android Studio 指南
+
+-
+
+开发者指南
+
+-
+
+API 参考
+
+-
+
+下载 Studio
+
+-
+
+Android NDK
+
+-
+
+### 支持
+
+-
+
+报告平台错误
+
+-
+
+报告文档错误
+
+-
+
+Google Play support
+
+-
+
+参加调查研究
+
+-
+
+Android
+
+-
+
+Chrome
+
+-
+
+Firebase
+
+-
+
+Google Cloud Platform
+
+-
+
+所有产品
+
+-
+
+隐私权政策
+
+-
+
+许可
+
+-
+
+品牌指南
+
+-
+
+Manage cookies
+
+-
+
+通过电子邮件接收资讯和提示
+
+订阅
+
+-
+English
+
+-
+Deutsch
+
+-
+Español – América Latina
+
+-
+Français
+
+-
+Indonesia
+
+-
+Italiano
+
+-
+Polski
+
+-
+Português – Brasil
+
+-
+Tiếng Việt
+
+-
+Türkçe
+
+-
+Русский
+
+-
+עברית
+
+-
+العربيّة
+
+-
+فارسی
+
+-
+हिंदी
+
+-
+বাংলা
+
+-
+ภาษาไทย
+
+-
+中文 – 简体
+
+-
+中文 – 繁體
+
+-
+日本語
+
+-
+한국어
+

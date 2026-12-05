@@ -1,0 +1,232 @@
+Skip to main content
+
+search
+
+material_design
+
+Home
+
+apps
+
+Get started
+
+code
+
+Develop
+
+book
+
+Foundations
+
+palette
+
+Styles
+
+add_circle
+
+Components
+
+pages
+
+Blog
+
+play_arrow
+
+pause
+
+dark_mode
+
+light_mode
+
+# Navigation bar
+
+Navigation bars let people switch between UI views on smaller devices
+
+Resourcesandroidandroid+3
+
+infoOverviewstyleSpecsdesign_servicesGuidelinesaccessibility_newAccessibility
+
+On this page
+
+- Availability & resources
+
+- M3 Expressive update
+
+- Differences from M2
+
+link
+
+Copy linkLink copied
+
+-
+
+Use navigation bars in
+
+compact
+
+Window widths smaller than 600dp, such as a phone in portrait orientation.
+
+More on compact breakpoints
+
+or
+
+medium breakpoints
+
+Window widths from 600dp to 839dp, such as a tablet or foldable in portrait orientation.
+
+More on medium breakpoints
+
+-
+
+Can contain 3-5 destinations of equal importance
+
+-
+
+Destinations don't change. They should be consistent across app screens.
+
+link
+
+Copy linkLink copied
+
+Navigation bar for compact and medium breakpoints
+
+link
+
+Copy linkLink copied
+
+## Availability & resources
+
+link
+
+Copy linkLink copied
+
+Close
+
+link
+
+Copy linkLink copied
+
+## M3 Expressive update
+
+link
+
+Copy linkLink copied
+
+May 2025
+
+A new flexible navigation bar was introduced to replace the baseline navigation bar. It’s shorter and supports horizontal navigation items in medium windows. More on M3 Expressive
+
+link
+
+Copy linkLink copied
+
+Variants and naming:
+
+-
+
+Baseline navigation bar is no longer recommended
+
+-
+
+Added flexible navigation bar
+
+-
+
+Shorter height
+
+-
+
+Can be used in medium breakpoints with horizontal navigation items
+
+Color:
+
+-
+
+Active label changed from on-surface-variant to secondary
+
+The flexible navigation bar is shorter and can be used in medium windows with horizontal nav items
+
+link
+
+Copy linkLink copied
+
+## Differences from M2
+
+link
+
+Copy linkLink copied
+
+- Color: New color mappings and compatibility with dynamic color
+
+- Elevation: No shadow
+
+- Layout: Container height is taller
+
+- States: The active destination can be indicated with a pill shape in a contrasting color
+
+- Name: Bottom navigation has been renamed navigation bar
+
+link
+
+Copy linkLink copied
+
+M2: A drop shadow indicates placement on top of content. Filled and regular weight icons indicate active states.
+
+M3: Taller and no drop shadow. Filled icons and an active indicator indicate active state.
+
+arrow_left_alt PreviousMenus: Overview
+
+Up next arrow_right_altNavigation bar: Specs
+
+vertical_align_top
+
+material_design
+
+Material Design is an adaptable system of guidelines, components, and tools that support the best practices of user interface design. Backed by open-source code, Material Design streamlines collaboration between designers and developers, and helps teams quickly build beautiful products.
+
+-
+
+Social
+
+- GitHub
+
+- X
+
+- YouTube
+
+- Blog RSS
+
+-
+
+Libraries
+
+- Android
+
+- Compose
+
+- Flutter
+
+- Web
+
+-
+
+More Google sites
+
+- Google Design
+
+-
+
+Archived versions
+
+- Material Design 1
+
+- Material Design 2
+
+- Privacy Policy
+
+- Terms of Service
+
+- Join research studies
+
+- Feedback
+

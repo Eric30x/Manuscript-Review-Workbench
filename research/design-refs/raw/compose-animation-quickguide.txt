@@ -1,0 +1,3222 @@
+跳至主要内容
+
+developer.android.com uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic. Learn more
+
+OK, got it
+
+基本知识
+
+- 打造 AI 体验
+
+- 使用 Gemini API 等构建 AI 赋能的 Android 应用。
+
+-
+
+开始使用
+
+- 开始使用
+
+- 打造您的首个应用。利用 Compose 构建界面并进行自适应开发，轻松支持多种设备规格。
+
+-
+
+Hello, world!
+
+-
+
+自适应应用
+
+-
+
+使用 Compose 构建界面
+
+-
+
+AI 赋能的 IDE
+
+-
+
+利用 Play 变现 ↗️
+
+-
+
+开发者验证
+
+-
+
+注册应用商店
+
+- 按设备规格进行优化
+
+- 打造能够为手机、平板电脑、可折叠设备、车载设备、XR 等各类平台提供卓越用户体验的应用。
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Wear OS
+
+- 按类别构建
+
+- 了解如何按照 Google 的明确规范化指导，针对您的使用场景构建应用。
+
+-
+
+游戏
+
+-
+
+相机与媒体
+
+-
+
+社交与消息
+
+-
+
+健康与健身
+
+-
+
+工作效率
+
+-
+
+企业应用
+
+- 掌握最新资讯
+
+- 及时了解一年中发布的新版本，加入我们的试用计划，并向我们提供反馈。
+
+-
+
+最新动态
+
+-
+
+实验性更新
+
+-
+
+Android Studio 预览版
+
+-
+
+Jetpack 库和 Compose 库
+
+-
+
+Wear OS 版本
+
+-
+
+Privacy Sandbox ↗️
+
+开发
+
+- 利用 Android 中的智能体构建更多功能
+
+- 使用您喜爱的智能体，将提示词转化为真实的 Android 体验。
+
+-
+
+了解详情
+
+-
+
+获取 Android CLI
+
+- 核心领域
+
+- 获取所需功能的相关示例和文档。
+
+-
+
+示例
+
+-
+
+跨设备支持
+
+-
+
+界面
+
+-
+
+后台工作
+
+-
+
+数据和文件
+
+-
+
+连接
+
+-
+
+所有核心领域 ⤵️
+
+- 工具和工作流
+
+- 您可以使用 IDE 编写和构建应用，或创建自己的流水线。
+
+-
+
+编写和调试代码
+
+-
+
+构建项目
+
+-
+
+测试应用
+
+-
+
+性能
+
+-
+
+命令行工具
+
+-
+
+Gradle 插件 API
+
+-
+
+Android Bench
+
+-
+
+使用智能体构建
+
+- 设备技术
+
+- 针对不同设备规格编写代码。连接设备并共享数据。
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Wear OS
+
+-
+
+Android 运行状况
+
+-
+
+Better Together
+
+-
+
+所有设备 ⤵️
+
+- 库
+
+- 浏览 API 参考文档，了解各方面的详细信息。
+
+-
+
+Android 平台
+
+-
+
+Jetpack 库
+
+-
+
+Compose 库
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+更多
+
+设计和规划
+
+- 出色体验
+
+- 为优质用户打造优质体验。
+
+-
+
+了解详情
+
+- 界面设计
+
+- 遵循 Android 最佳实践设计精美的界面。
+
+-
+
+针对 Android 设计应用
+
+-
+
+移动
+
+-
+
+桌面版体验
+
+-
+
+扩展现实头戴设备和扩展现实眼镜
+
+-
+
+AI 眼镜
+
+-
+
+widget
+
+-
+
+Wear OS
+
+-
+
+Android TV
+
+-
+
+Android for Cars
+
+- 架构
+
+- 设计可靠、可测试且可维护的应用逻辑和服务。
+
+-
+
+简介
+
+-
+
+库
+
+-
+
+导航
+
+-
+
+模块化
+
+-
+
+测试
+
+-
+
+Kotlin Multiplatform
+
+- 质量
+
+- 妥善规划，打造高品质应用并符合 Play 商店准则。
+
+-
+
+概览
+
+-
+
+核心价值
+
+-
+
+用户体验
+
+-
+
+无障碍
+
+-
+
+技术质量
+
+-
+
+出色体验
+
+- 安全
+
+- 保护用户免受威胁，确保安全的 Android 体验。
+
+-
+
+概览
+
+-
+
+隐私权
+
+-
+
+权限
+
+-
+
+身份
+
+-
+
+防范欺诈
+
+Google Play
+
+- Play 管理中心
+
+- 在 Google Play 上发布应用或游戏并拓展业务。
+
+-
+
+了解详情 ↗️
+
+-
+
+转到 Play 管理中心
+
+- 基础知识
+
+- 了解如何吸引用户、创收并保障应用安全。
+
+-
+
+Google Play 变现
+
+-
+
+Play Integrity
+
+-
+
+Android Vitals
+
+-
+
+Play 政策
+
+-
+
+Play 计划 ↗️
+
+- 游戏开发中心
+
+- 开发和交付游戏。获取所需的工具、下载内容和示例。
+
+-
+
+概览
+
+-
+
+Play Asset Delivery
+
+-
+
+Play 游戏服务
+
+-
+
+Play 游戏电脑版
+
+-
+
+Level Up 指南
+
+-
+
+所有 Google Play 指南 ⤵️
+
+- 库
+
+- 浏览 API 参考文档，了解各方面的详细信息。
+
+-
+
+Play Feature Delivery
+
+-
+
+Play 应用内更新
+
+-
+
+Play 应用内评价
+
+-
+
+Play Install Referrer
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+所有 Google Play 库 ⤵️
+
+- 工具与资源
+
+- 发布、推广和管理应用的工具。
+
+-
+
+Android App Bundle
+
+-
+
+品牌与营销
+
+-
+
+Play 管理中心 API ↗️
+
+博客
+
+- Android 开发者博客
+
+-
+
+阅读最新内容
+
+-
+
+了解作者 →
+
+- 浏览类别
+
+-
+
+产品资讯
+
+及时了解最新动态、功能发布和幕后故事，看看我们是如何不断发展的。
+
+-
+
+社区
+
+探索用户故事、特色功能，以及将我们紧密联结在一起的协作项目。
+
+-
+
+方法指南
+
+从简要提示到深入研究教程，这些分步指南旨在帮助您更智能、更快速地开展工作。
+
+-
+
+案例研究
+
+真实用户的真实效果。了解不同团队如何使用我们的工具实现目标。
+
+-
+
+活动和计划
+
+详细了解即将举办的在线讲座、研讨会、聚会和旨在帮助您不断成长的特别计划。
+
+-
+
+文档
+
+获取详细手册、API 参考文档和技术规格，帮助您自信地构建和集成。
+
+/
+
+-
+English
+
+-
+Deutsch
+
+-
+Español – América Latina
+
+-
+Français
+
+-
+Indonesia
+
+-
+Italiano
+
+-
+Polski
+
+-
+Português – Brasil
+
+-
+Tiếng Việt
+
+-
+Türkçe
+
+-
+Русский
+
+-
+עברית
+
+-
+العربيّة
+
+-
+فارسی
+
+-
+हिंदी
+
+-
+বাংলা
+
+-
+ภาษาไทย
+
+-
+中文 – 简体
+
+-
+中文 – 繁體
+
+-
+日本語
+
+-
+한국어
+
+Android Studio
+
+登录
+
+-
+
+Develop
+
+-
+
+Core areas
+
+-
+
+UI
+
+概览
+
+教程
+
+示例
+
+文档
+
+简明指南
+
+更多
+
+-
+
+基本知识
+
+-
+
+更多
+
+-
+
+设计和规划
+
+-
+
+更多
+
+-
+
+开发
+
+-
+
+更多
+
+-
+
+概览
+
+-
+
+教程
+
+-
+
+示例
+
+-
+
+文档
+
+-
+
+简明指南
+
+-
+
+Google Play
+
+-
+
+更多
+
+-
+
+博客
+
+-
+
+更多
+
+-
+
+Android Studio
+
+-
+
+简介
+
+- 文档
+
+- 以 Compose 为先的开发
+
+- 快速入门
+
+- 设置 Compose 依赖项和编译器
+
+- Compose 编程思想
+
+- 构建自适应应用
+
+-
+
+物料清单
+
+- 使用物料清单
+
+- BOM 与库版本对应表
+
+-
+
+界面架构
+
+- 生命周期
+
+- 副作用
+
+- 阶段
+
+-
+
+管理状态
+
+- 概览
+
+- 提升状态的场景
+
+- 保存界面状态
+
+- 状态生命周期
+
+- 状态回调
+
+- 架构
+
+- 架构分层
+
+- CompositionLocal
+
+- 导航 ⍈
+
+-
+
+应用布局
+
+-
+
+布局基础知识
+
+- 概览
+
+- 布局基础知识
+
+- 修饰符
+
+- 约束条件和修饰符顺序
+
+- 自定义修饰符
+
+- 从 Modifier.composed 迁移到 Modifier.Node
+
+- 修饰符列表
+
+-
+
+布局容器
+
+- 概览
+
+- 延迟列表和延迟网格
+
+- 寻呼机
+
+- 流式布局
+
+-
+
+网格
+
+- 概览
+
+- 开始使用
+
+- 设置容器属性
+
+- 设置商品属性
+
+-
+
+FlexBox
+
+- 概览
+
+- 开始使用
+
+- 设置容器行为
+
+- 设置商品行为
+
+-
+
+自适应布局
+
+-
+
+基础知识
+
+- 自适应应用入门
+
+- 应用屏幕方向、宽高比和尺寸调整
+
+- 支持多窗口模式
+
+- 自适应广告注意事项
+
+-
+
+容量调整策略
+
+- 使用窗口大小类别
+
+- 支持不同的显示屏尺寸
+
+- 自适应布局的查询信息
+
+-
+
+布局模式
+
+- 规范布局
+
+- 构建列表详情布局
+
+- 构建辅助窗格布局
+
+- 构建自适应导航
+
+-
+
+针对特定设备的支持
+
+- 提高应用可用性
+
+- 支持已连接的显示屏
+
+- 支持桌面窗口化
+
+- 支持多种外形规格的摄像头
+
+-
+
+可折叠设备
+
+- 了解可折叠设备
+
+- 让应用具备折叠感知能力
+
+- 支持可折叠显示屏模式
+
+- 支持三折叠设备和横向折叠设备
+
+-
+
+高级布局和自定义布局
+
+- 自定义版式
+
+- 对齐线
+
+- 固有特性测量
+
+- 曝光度跟踪
+
+-
+
+组件
+
+- 概览
+
+-
+
+应用栏
+
+- 概览
+
+- 从顶部应用栏导航
+
+- 创建动态顶部应用栏
+
+- 标志
+
+-
+
+底部动作条
+
+- 概览
+
+- 部分底部动作条
+
+-
+
+Button
+
+- Overview
+
+- Button groups
+
+- Floating action button
+
+- FAB menu
+
+- Icon button
+
+- Segmented button
+
+- Split button
+
+- 卡
+
+- 轮播界面
+
+- 复选框
+
+- Chip
+
+- 日期选择器
+
+- 对话框
+
+- 分隔线
+
+- 悬浮工具栏
+
+- “正在加载”指示器
+
+- 菜单
+
+- 导航栏
+
+- 抽屉式导航栏
+
+- 侧边导航栏
+
+- 进度指示器
+
+- 下拉即可刷新
+
+- 单选按钮
+
+- 资源
+
+- Scaffold
+
+- 搜索栏
+
+- 滑块
+
+- 快捷信息栏
+
+- 切换
+
+- 标签页
+
+-
+
+时间选择器
+
+- 概览
+
+- 时间选择器对话框
+
+- 工具提示
+
+-
+
+主题
+
+- 概览
+
+- Material Design 3
+
+- 从 Material 2 迁移至 Material 3
+
+- Material Design 2
+
+- 自定义主题
+
+- 主题详解
+
+- 将 XML 主题迁移到 Compose
+
+-
+
+样式
+
+- 样式更新
+
+-
+
+文本和排版
+
+- 概览
+
+-
+
+显示文本和设置文本样式
+
+- 显示资源中的文字
+
+- 设置文本样式
+
+- 设置段落样式
+
+- 配置文本布局
+
+-
+
+处理用户输入
+
+- 配置文本字段
+
+- 设置富文本输入样式
+
+- 迁移到基于状态的文本字段
+
+- 实现用户互动
+
+- 使用字体
+
+- 显示表情符号
+
+- 启用自动填充功能
+
+-
+
+图片和图形
+
+- 概览
+
+-
+
+图像
+
+- 概览
+
+- 加载图片
+
+- ImageBitmap 与 ImageVector
+
+- Material 图标
+
+- 自定义图片
+
+- 自定义 Painter
+
+- 优化位图
+
+-
+
+图形
+
+- 概览
+
+- 图形修饰符
+
+- 笔刷和渐变
+
+- 网格渐变
+
+- 形状
+
+- 影子
+
+-
+
+模糊处理
+
+- Compose 中的模糊处理
+
+- 典型应用场景
+
+-
+
+动画
+
+- 概览
+
+- 选择动画 API
+
+- 简明指南
+
+- 动画修饰符和可组合项
+
+- 基于价值的动画
+
+- 动画形式的矢量图像
+
+- 高级动画示例
+
+- 自定义动画
+
+-
+
+共享元素
+
+- 概览
+
+- 自定义
+
+- 典型应用场景
+
+- 带导航功能
+
+- 其他示例
+
+- 测试动画
+
+- 工具
+
+- 其他资源
+
+-
+
+无障碍
+
+- 概览
+
+- API 默认值
+
+- 语义
+
+- 修改遍历顺序
+
+- 支持可缩放的用户内容
+
+- 合并和清除
+
+- 检查和调试
+
+- 测试
+
+-
+
+轻触和输入
+
+- 概览
+
+-
+
+指针输入
+
+- 概览
+
+- 了解手势
+
+- 点按并按下
+
+- 拖动可组合项
+
+- 多点触控手势
+
+-
+
+滚动
+
+- 了解滚动阶段
+
+- 滚动修饰符
+
+- 嵌套滚动修饰符
+
+- 二维滚动
+
+-
+
+键盘输入
+
+- 处理键盘操作
+
+- 键盘快捷键辅助工具
+
+-
+
+突出焦点
+
+- 概览
+
+- 焦点目标
+
+- 焦点遍历顺序
+
+- 聚焦于文本字段
+
+- 对焦点目标进行分组
+
+- 恢复焦点
+
+- 指示焦点状态
+
+- 回应焦点
+
+- 以编程方式请求焦点
+
+- 移动并清除焦点
+
+- 拍摄并释放焦点
+
+- 测试焦点导航
+
+-
+
+用户互动
+
+- 处理交互
+
+- 迁移到 Indication API 和 Ripple API
+
+- 拖放
+
+- 滑动即可关闭或更新
+
+-
+
+触控笔输入
+
+- 概览
+
+- 在文本字段中使用触控笔输入
+
+- 高级触控笔功能
+
+- 记事应用
+
+-
+
+墨水 API
+
+- 关于 Ink API
+
+- 添加依赖项
+
+- 选择模块
+
+- 定义画笔
+
+- 绘制笔画
+
+- 使用 Geometry API 创建交互式工具
+
+- 管理状态和存储空间
+
+- 选择 epsilon 和坐标系
+
+- 复制和粘贴
+
+- 大屏幕上的输入兼容性
+
+-
+
+性能
+
+- 概览
+
+- 英雄基准
+
+- 阶段
+
+- 向后写入
+
+- 修改阶段
+
+- 基准配置文件
+
+-
+
+稳定性
+
+- 概览
+
+- 诊断稳定性问题
+
+- 解决稳定性问题
+
+- 大量跳过
+
+- 工具
+
+- 最佳实践
+
+-
+
+样式指南
+
+- Compose API 准则
+
+- 将 Kotlin 用于 Compose
+
+-
+
+界面测试
+
+- 概览
+
+- 备忘单
+
+- 语义
+
+- 核心测试 API
+
+- 测试配置和执行 (v2)
+
+- 同步测试
+
+- 互操作性
+
+- 常见模式
+
+- 调试测试
+
+-
+
+迁移到 Compose
+
+- 将 XML 视图迁移到 Jetpack Compose
+
+- 迁移策略
+
+-
+
+Interoperability API
+
+- 概览
+
+- 在 View 中使用 Compose
+
+- 在 Compose 中使用 View
+
+- 在 Compose 中封装 WebView
+
+-
+
+常见迁移场景
+
+- 将 RecyclerView 迁移到 Compose
+
+- 将 CoordinatorLayout 迁移到 Compose
+
+- 将 Jetpack Navigation 迁移到 Navigation Compose
+
+- 其他注意事项
+
+- 在团队中使用 Compose
+
+- Compose 和其他库
+
+- 比较 Compose 指标和 View 指标
+
+-
+
+工具
+
+- 概览
+
+-
+
+设计
+
+- 预览您的界面
+
+- 预览和调试动画
+
+-
+
+开发
+
+- 迭代开发代码
+
+- 编辑器操作
+
+- lint
+
+-
+
+调试
+
+- 概览
+
+- 跟踪应用性能
+
+- 堆栈轨迹
+
+-
+
+系统功能
+
+-
+
+通知
+
+- 通知简介
+
+- 创建通知
+
+- 通知权限
+
+- 通知渠道
+
+- 可展开的通知
+
+- 气泡
+
+- 以进度为中心的通知
+
+- 通话样式通知
+
+- 实时动态
+
+-
+
+共享
+
+- 分享简单的数据
+
+- 发送简单数据
+
+- 接收简单数据
+
+- 直接共享目标
+
+-
+
+窗口边衬区
+
+- 设置全屏显示
+
+- 关于 WindowInsetsRulers
+
+- 窗口边衬区简介
+
+- 设置窗口边衬区
+
+- 使用键盘 IME 动画
+
+- 使用 Material 3 内边距
+
+- 在 View 和 Compose 中使用内边距
+
+- 系统栏保护功能简介
+
+-
+
+刘海屏
+
+- 刘海屏简介
+
+- 测试您的内容使用刘海屏的呈现效果
+
+-
+
+画中画
+
+- PiP 简介
+
+- 设置您的应用以使用画中画功能
+
+- 在正确的时间进入 PiP 模式
+
+- 通过按钮添加画中画
+
+- 向 PiP 添加远程操作
+
+- 使用 Jetpack PiP 库
+
+-
+
+预测性返回
+
+- 预测性返回简介
+
+- 设置预测性返回
+
+- 手动访问进度
+
+- 测试预测性返回
+
+-
+
+应用快捷方式
+
+- 快捷方式简介
+
+- 创建快捷方式
+
+- 为快捷方式添加功能
+
+- 管理快捷方式
+
+- 遵循快捷方式最佳实践
+
+- 自适应图标
+
+- 远程撰写
+
+- 气泡
+
+-
+
+智能体功能
+
+- 概览
+
+- 创建和自定义目录
+
+- 渲染界面
+
+- 实现自定义组件
+
+- 测试 A2UI 接口
+
+- API 命名和架构
+
+-
+
+创建 widget
+
+- 概览
+
+- 使用 Glance 创建应用 widget
+
+- 改进 widget
+
+- 启用 widget 配置
+
+- 向 widget 选择器添加生成的预览
+
+- 在应用内固定 Glance widget
+
+- 使用 Glance 处理错误
+
+- 使用 Glance 进行单元测试
+
+- 使用 Glance 处理用户互动
+
+- 跟踪 widget 的指标
+
+- 管理和更新 GlanceAppWidget
+
+- 借助 Glance 构建界面
+
+- 实现 Glance 主题
+
+- Glance 互操作性
+
+- 其他资源
+
+-
+
+打造 AI 体验
+
+-
+
+开始使用
+
+-
+
+开始使用
+
+-
+
+Hello, world!
+
+-
+
+自适应应用
+
+-
+
+使用 Compose 构建界面
+
+-
+
+AI 赋能的 IDE
+
+-
+
+利用 Play 变现 ↗️
+
+-
+
+开发者验证
+
+-
+
+注册应用商店
+
+-
+
+按设备规格进行优化
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Wear OS
+
+-
+
+按类别构建
+
+-
+
+游戏
+
+-
+
+相机与媒体
+
+-
+
+社交与消息
+
+-
+
+健康与健身
+
+-
+
+工作效率
+
+-
+
+企业应用
+
+-
+
+掌握最新资讯
+
+-
+
+最新动态
+
+-
+
+实验性更新
+
+-
+
+Android Studio 预览版
+
+-
+
+Jetpack 库和 Compose 库
+
+-
+
+Wear OS 版本
+
+-
+
+Privacy Sandbox ↗️
+
+-
+
+出色体验
+
+-
+
+了解详情
+
+-
+
+界面设计
+
+-
+
+针对 Android 设计应用
+
+-
+
+移动
+
+-
+
+桌面版体验
+
+-
+
+扩展现实头戴设备和扩展现实眼镜
+
+-
+
+AI 眼镜
+
+-
+
+widget
+
+-
+
+Wear OS
+
+-
+
+Android TV
+
+-
+
+Android for Cars
+
+-
+
+架构
+
+-
+
+简介
+
+-
+
+库
+
+-
+
+导航
+
+-
+
+模块化
+
+-
+
+测试
+
+-
+
+Kotlin Multiplatform
+
+-
+
+质量
+
+-
+
+概览
+
+-
+
+核心价值
+
+-
+
+用户体验
+
+-
+
+无障碍
+
+-
+
+技术质量
+
+-
+
+出色体验
+
+-
+
+安全
+
+-
+
+概览
+
+-
+
+隐私权
+
+-
+
+权限
+
+-
+
+身份
+
+-
+
+防范欺诈
+
+-
+
+利用 Android 中的智能体构建更多功能
+
+-
+
+了解详情
+
+-
+
+获取 Android CLI
+
+-
+
+核心领域
+
+-
+
+示例
+
+-
+
+跨设备支持
+
+-
+
+界面
+
+-
+
+后台工作
+
+-
+
+数据和文件
+
+-
+
+连接
+
+-
+
+所有核心领域 ⤵️
+
+-
+
+工具和工作流
+
+-
+
+编写和调试代码
+
+-
+
+构建项目
+
+-
+
+测试应用
+
+-
+
+性能
+
+-
+
+命令行工具
+
+-
+
+Gradle 插件 API
+
+-
+
+Android Bench
+
+-
+
+使用智能体构建
+
+-
+
+设备技术
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Wear OS
+
+-
+
+Android 运行状况
+
+-
+
+Better Together
+
+-
+
+所有设备 ⤵️
+
+-
+
+库
+
+-
+
+Android 平台
+
+-
+
+Jetpack 库
+
+-
+
+Compose 库
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+Play 管理中心
+
+-
+
+了解详情 ↗️
+
+-
+
+转到 Play 管理中心
+
+-
+
+基础知识
+
+-
+
+Google Play 变现
+
+-
+
+Play Integrity
+
+-
+
+Android Vitals
+
+-
+
+Play 政策
+
+-
+
+Play 计划 ↗️
+
+-
+
+游戏开发中心
+
+-
+
+概览
+
+-
+
+Play Asset Delivery
+
+-
+
+Play 游戏服务
+
+-
+
+Play 游戏电脑版
+
+-
+
+Level Up 指南
+
+-
+
+所有 Google Play 指南 ⤵️
+
+-
+
+库
+
+-
+
+Play Feature Delivery
+
+-
+
+Play 应用内更新
+
+-
+
+Play 应用内评价
+
+-
+
+Play Install Referrer
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+所有 Google Play 库 ⤵️
+
+-
+
+工具与资源
+
+-
+
+Android App Bundle
+
+-
+
+品牌与营销
+
+-
+
+Play 管理中心 API ↗️
+
+-
+
+Android 开发者博客
+
+-
+
+阅读最新内容
+
+-
+
+了解作者 →
+
+-
+
+浏览类别
+
+-
+
+产品资讯
+
+-
+
+社区
+
+-
+
+方法指南
+
+-
+
+案例研究
+
+-
+
+活动和计划
+
+-
+
+文档
+
+- 本页内容
+
+- 为常见的可组合项属性添加动画效果
+
+- 为出现/消失添加动画效果
+
+- 为背景颜色添加动画效果
+
+- 为可组合项的大小添加动画效果
+
+- 为可组合项的位置添加动画效果
+
+- 为可组合项的内边距添加动画效果
+
+- 为可组合项的高度添加动画效果
+
+- 为文本缩放、平移或旋转添加动画效果
+
+- 动画文字颜色
+
+- 在不同类型的内容之间切换
+
+- 在导航到不同目的地时显示动画
+
+- 重复播放动画
+
+- 在可组合项启动时开始动画
+
+- 创建依序动画
+
+- 创建并发动画
+
+- 优化动画性能
+
+- 更改动画时间设置
+
+- 其他资源
+
+Google 会使用 AI 技术将内容翻译成您偏好的语言。AI 翻译可能包含错误。
+
+-
+
+Android Developers
+
+-
+
+Develop
+
+-
+
+Core areas
+
+-
+
+UI
+
+-
+
+文档
+
+该内容对您有帮助吗？
+
+#
+Compose 中的动画快速指南
+
+使用集合让一切井井有条
+
+根据您的偏好保存内容并对其进行分类。
+
+- 本页内容
+
+- 为常见的可组合项属性添加动画效果
+
+- 为出现/消失添加动画效果
+
+- 为背景颜色添加动画效果
+
+- 为可组合项的大小添加动画效果
+
+- 为可组合项的位置添加动画效果
+
+- 为可组合项的内边距添加动画效果
+
+- 为可组合项的高度添加动画效果
+
+- 为文本缩放、平移或旋转添加动画效果
+
+- 动画文字颜色
+
+- 在不同类型的内容之间切换
+
+- 在导航到不同目的地时显示动画
+
+- 重复播放动画
+
+- 在可组合项启动时开始动画
+
+- 创建依序动画
+
+- 创建并发动画
+
+- 优化动画性能
+
+- 更改动画时间设置
+
+- 其他资源
+
+-
+
+Compose 具有许多内置动画机制，您可能会不知该如何选择。下面列出了常见的动画用例。如需详细了解可供您使用的各种 API 选项，请参阅完整的 Compose 动画文档。
+
+## 为常见的可组合项属性添加动画效果
+
+Compose 提供了便捷的 API，可让您解决许多常见的动画用例。本部分演示了如何为可组合项的常见属性添加动画效果。
+
+### 为出现/消失添加动画效果
+
+使用 AnimatedVisibility 可隐藏或显示可组合项。AnimatedVisibility 中的子项可以使用 Modifier.animateEnterExit() 来实现自己的进入或退出过渡。
+
+```
+var visible by remember {
+    mutableStateOf(true)
+}
+// Animated visibility will eventually remove the item from the composition once the animation has finished.
+AnimatedVisibility(visible) {
+    // your composable here
+    // ...
+}
+
+AnimationQuickGuide.kt
+
+```
+
+图 1. 为 Column 中内容的出现和消失添加动画效果
+
+借助 AnimatedVisibility 的 enter 和 exit 参数，您可以配置可组合项在出现和消失时的行为。如需了解详情，请参阅完整文档。
+
+为可组合项的可见性添加动画效果的另一种方法是使用 animateFloatAsState 为 Alpha 值添加随时间变化的动画效果：
+
+```
+var visible by remember {
+    mutableStateOf(true)
+}
+val animatedAlpha by animateFloatAsState(
+    targetValue = if (visible) 1.0f else 0f,
+    label = "alpha"
+)
+Box(
+    modifier = Modifier
+        .size(200.dp)
+        .graphicsLayer {
+            alpha = animatedAlpha
+        }
+        .clip(RoundedCornerShape(8.dp))
+        .background(colorGreen)
+        .align(Alignment.TopCenter)
+) {
+}
+
+AnimationQuickGuide.kt
+
+```
+
+图 2. 为可组合项的 Alpha 值添加动画效果
+
+不过，更改 Alpha 值时需要注意，可组合项仍会保留在组合中，并继续占用其布局所在的空间。这可能会导致屏幕阅读器和其他无障碍机制仍将该项视为在屏幕上。另一方面，AnimatedVisibility 最终会从组合中移除该项。
+
+### 为背景颜色添加动画效果
+
+图 3. 为可组合项的背景颜色添加动画效果
+
+```
+val animatedColor by animateColorAsState(
+    if (animateBackgroundColor) colorGreen else colorBlue,
+    label = "color"
+)
+Column(
+    modifier = Modifier.drawBehind {
+        drawRect(animatedColor)
+    }
+) {
+    // your composable here
+}
+
+AnimationQuickGuide.kt
+
+```
+
+此选项的性能高于使用 Modifier.background()。
+Modifier.background() 适用于一次性颜色设置，但在为颜色添加动画效果时，这可能会导致不必要的重组。
+
+如需为背景颜色无限期地添加动画效果，请参阅重复动画部分。
+
+### 为可组合项的大小添加动画效果
+
+Compose 允许您通过几种不同的方式为可组合项的大小添加动画效果。使用 animateContentSize() 可在可组合项大小发生变化时添加动画效果。
+
+例如，如果您的框包含可从一行扩展到多行的文本，您可以使用 Modifier.animateContentSize() 来实现更平滑的过渡：
+
+```
+var expanded by remember { mutableStateOf(false) }
+Box(
+    modifier = Modifier
+        .background(colorBlue)
+        .animateContentSize()
+        .height(if (expanded) 400.dp else 200.dp)
+        .fillMaxWidth()
+        .clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null
+        ) {
+            expanded = !expanded
+        }
+
+) {
+}
+
+AnimationQuickGuide.kt
+
+```
+
+图 4. 可组合项在较小尺寸和较大尺寸之间平滑地呈现动画效果
+
+注意：修饰符的顺序在这里很重要。请务必将其放置在任何大小修饰符前面。
+
+您还可以将 AnimatedContent 与 SizeTransform 搭配使用，以描述应如何进行大小更改。
+
+### 为可组合项的位置添加动画效果
+
+如需为可组合项的位置添加动画效果，请将 Modifier.offset{ } 与 animateIntOffsetAsState() 结合使用。
+
+```
+var moved by remember { mutableStateOf(false) }
+val pxToMove = with(LocalDensity.current) {
+    100.dp.toPx().roundToInt()
+}
+val offset by animateIntOffsetAsState(
+    targetValue = if (moved) {
+        IntOffset(pxToMove, pxToMove)
+    } else {
+        IntOffset.Zero
+    },
+    label = "offset"
+)
+
+Box(
+    modifier = Modifier
+        .offset {
+            offset
+        }
+        .background(colorBlue)
+        .size(100.dp)
+        .clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null
+        ) {
+            moved = !moved
+        }
+)
+
+AnimationQuickGuide.kt
+
+```
+
+图 5. 可组合项按偏移量移动
+
+注意：这不会改变父级感知到的可组合项放置位置，因此不会影响同级项的放置位置。这可能会导致同级项相互覆盖。偏移量只会影响 Modifier.offset{} 的子布局的位置。
+
+如果您想确保在为位置或大小添加动画效果时，可组合项不会在其他可组合项上方或下方绘制，请使用 Modifier.layout{ }。此修饰符会将大小和位置更改传播到父级，进而影响其他子级。
+
+例如，如果您要移动 Column 中的 Box，并且其他子项需要在 Box 移动时移动，请使用 Modifier.layout{ } 添加偏移信息，如下所示：
+
+```
+var toggled by remember {
+    mutableStateOf(false)
+}
+val interactionSource = remember {
+    MutableInteractionSource()
+}
+Column(
+    modifier = Modifier
+        .padding(16.dp)
+        .fillMaxSize()
+        .clickable(indication = null, interactionSource = interactionSource) {
+            toggled = !toggled
+        }
+) {
+    val offsetTarget = if (toggled) {
+        IntOffset(150, 150)
+    } else {
+        IntOffset.Zero
+    }
+    val offset = animateIntOffsetAsState(
+        targetValue = offsetTarget, label = "offset"
+    )
+    Box(
+        modifier = Modifier
+            .size(100.dp)
+            .background(colorBlue)
+    )
+    Box(
+        modifier = Modifier
+            .layout { measurable, constraints ->
+                val offsetValue = if (isLookingAhead) offsetTarget else offset.value
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width + offsetValue.x, placeable.height + offsetValue.y) {
+                    placeable.placeRelative(offsetValue)
+                }
+            }
+            .size(100.dp)
+            .background(colorGreen)
+    )
+    Box(
+        modifier = Modifier
+            .size(100.dp)
+            .background(colorBlue)
+    )
+}
+
+AnimationQuickGuide.kt
+
+```
+
+图 6. 使用 Modifier.layout{ } 添加动画效果
+
+### 为可组合项的内边距添加动画效果
+
+如需为可组合项的内边距添加动画效果，请将 animateDpAsState 与 Modifier.padding() 结合使用：
+
+```
+var toggled by remember {
+    mutableStateOf(false)
+}
+val animatedPadding by animateDpAsState(
+    if (toggled) {
+        0.dp
+    } else {
+        20.dp
+    },
+    label = "padding"
+)
+Box(
+    modifier = Modifier
+        .aspectRatio(1f)
+        .fillMaxSize()
+        .padding(animatedPadding)
+        .background(Color(0xff53D9A1))
+        .clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null
+        ) {
+            toggled = !toggled
+        }
+)
+
+AnimationQuickGuide.kt
+
+```
+
+图 7. 可组合项及其内边距动画
+
+### 为可组合项的高度添加动画效果
+
+如需为可组合项的高度添加动画效果，请将 animateDpAsState 与 Modifier.graphicsLayer{ } 结合使用。对于一次性高度变化，请使用 Modifier.shadow()。如果您要为阴影添加动画效果，使用 Modifier.graphicsLayer{ } 修饰符是性能更高的选项。
+
+```
+val mutableInteractionSource = remember {
+    MutableInteractionSource()
+}
+val pressed = mutableInteractionSource.collectIsPressedAsState()
+val elevation = animateDpAsState(
+    targetValue = if (pressed.value) {
+        32.dp
+    } else {
+        8.dp
+    },
+    label = "elevation"
+)
+Box(
+    modifier = Modifier
+        .size(100.dp)
+        .align(Alignment.Center)
+        .graphicsLayer {
+            this.shadowElevation = elevation.value.toPx()
+        }
+        .clickable(interactionSource = mutableInteractionSource, indication = null) {
+        }
+        .background(colorGreen)
+) {
+}
+
+AnimationQuickGuide.kt
+
+```
+
+图 8. 可组合项的高度在点击时呈现动画效果
+
+或者，使用 Card 可组合项，并针对每个状态将高度属性设置为不同的值。
+
+### 为文本缩放、平移或旋转添加动画效果
+
+为文本的缩放、平移或旋转添加动画效果时，请将 TextStyle 上的 textMotion 参数设置为 TextMotion.Animated。这可确保文本动画之间的过渡更加流畅。使用 Modifier.graphicsLayer{ } 平移、旋转或缩放文本。
+
+```
+val infiniteTransition = rememberInfiniteTransition(label = "infinite transition")
+val scale by infiniteTransition.animateFloat(
+    initialValue = 1f,
+    targetValue = 8f,
+    animationSpec = infiniteRepeatable(tween(1000), RepeatMode.Reverse),
+    label = "scale"
+)
+Box(modifier = Modifier.fillMaxSize()) {
+    Text(
+        text = "Hello",
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin.Center
+            }
+            .align(Alignment.Center),
+        // Text composable does not take TextMotion as a parameter.
+        // Provide it via style argument but make sure that we are copying from current theme
+        style = LocalTextStyle.current.copy(textMotion = TextMotion.Animated)
+    )
+}
+
+AnimationQuickGuide.kt
+
+```
+
+图 9. 文字在两种大小之间平滑地呈现动画效果
+
+### 动画文字颜色
+
+如需为文本颜色添加动画效果，请在 BasicText 可组合项上使用 color lambda：
+
+```
+val infiniteTransition = rememberInfiniteTransition(label = "infinite transition")
+val animatedColor by infiniteTransition.animateColor(
+    initialValue = Color(0xFF60DDAD),
+    targetValue = Color(0xFF4285F4),
+    animationSpec = infiniteRepeatable(tween(1000), RepeatMode.Reverse),
+    label = "color"
+)
+
+BasicText(
+    text = "Hello Compose",
+    color = {
+        animatedColor
+    },
+    // ...
+)
+
+AnimationQuickGuide.kt
+
+```
+
+图 10. 显示文本颜色动画效果的示例
+
+## 在不同类型的内容之间切换
+
+使用 AnimatedContent 可在不同的可组合项之间添加动画效果，如果您只想在可组合项之间添加标准淡入淡出效果，请使用 Crossfade。
+
+```
+var state by remember {
+    mutableStateOf(UiState.Loading)
+}
+AnimatedContent(
+    state,
+    transitionSpec = {
+        fadeIn(
+            animationSpec = tween(3000)
+        ) togetherWith fadeOut(animationSpec = tween(3000))
+    },
+    modifier = Modifier.clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null
+    ) {
+        state = when (state) {
+            UiState.Loading -> UiState.Loaded
+            UiState.Loaded -> UiState.Error
+            UiState.Error -> UiState.Loading
+        }
+    },
+    label = "Animated Content"
+) { targetState ->
+    when (targetState) {
+        UiState.Loading -> {
+            LoadingScreen()
+        }
+        UiState.Loaded -> {
+            LoadedScreen()
+        }
+        UiState.Error -> {
+            ErrorScreen()
+        }
+    }
+}
+
+AnimationQuickGuide.kt
+
+```
+
+图 11. 使用 AnimatedContent 为不同可组合项之间的变化添加动画效果（已放慢速度）
+
+您可以自定义 AnimatedContent，以显示许多不同类型的进入和退出过渡效果。如需了解详情，请参阅有关
+AnimatedContent 的文档，或阅读这篇有关
+AnimatedContent 的博文。
+
+## 在导航到不同目的地时显示动画
+
+图 12. 在目的地之间添加动画过渡效果
+
+如需在使用 Navigation 3 时为目的地之间的过渡添加动画效果，请使用 NavDisplay 的 transitionSpec、popTransitionSpec 和 predictivePopTransitionSpec 参数为所有目的地设置默认动画。如需针对单个目标平台覆盖这些设置，请向其条目添加 NavDisplay.TransitionKey、NavDisplay.PopTransitionKey 和 NavDisplay.PredictivePopTransitionKey 元数据：
+
+```
+data object Landing
+
+data class Detail(val photoIndex: Int)
+
+@Preview
+@Composable
+fun AnimateBetweenComposableDestinations() {
+    // To keep the back stack across configuration changes, use rememberNavBackStack instead.
+    val backStack = remember { mutableStateListOf<Any>(Landing) }
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        // Default transitions for every destination: no animation.
+        transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+        popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+        predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+        entryProvider = entryProvider {
+            entry<Landing> {
+                ScreenLanding(
+                    // ...
+                )
+            }
+            entry<Detail>(
+                // Override the transitions for this destination.
+                metadata = metadata {
+                    put(NavDisplay.TransitionKey) {
+                        fadeIn(
+                            animationSpec = tween(
+                                300, easing = LinearEasing
+                            )
+                        ) + slideIntoContainer(
+                            animationSpec = tween(300, easing = EaseIn),
+                            towards = AnimatedContentTransitionScope.SlideDirection.Start
+                        ) togetherWith ExitTransition.KeepUntilTransitionsFinished
+                    }
+                    put(NavDisplay.PopTransitionKey) {
+                        EnterTransition.None togetherWith fadeOut(
+                            animationSpec = tween(
+                                300, easing = LinearEasing
+                            )
+                        ) + slideOutOfContainer(
+                            animationSpec = tween(300, easing = EaseOut),
+                            towards = AnimatedContentTransitionScope.SlideDirection.End
+                        )
+                    }
+                    put(NavDisplay.PredictivePopTransitionKey) {
+                        EnterTransition.None togetherWith fadeOut(
+                            animationSpec = tween(
+                                300, easing = LinearEasing
+                            )
+                        ) + slideOutOfContainer(
+                            animationSpec = tween(300, easing = EaseOut),
+                            towards = AnimatedContentTransitionScope.SlideDirection.End
+                        )
+                    }
+                }
+            ) { detail ->
+                ScreenDetails(
+                    // ...
+                )
+            }
+        }
+    )
+}
+
+AnimationQuickGuide.kt
+
+```
+
+进入和退出过渡有许多不同的类型，可对进入和退出的内容应用不同的效果，如需了解详情，请参阅文档。如需详细了解如何为目的地添加动画效果（包括预测性返回），请参阅在目的地之间添加动画效果。
+
+## 重复播放动画
+
+图 13. 背景颜色在两个值之间无限期地添加动画效果
+
+将 rememberInfiniteTransition 与 infiniteRepeatable animationSpec 搭配使用，可让动画持续重复。更改 RepeatMode 以指定其来回移动的方式。
+
+使用 repeatable 可重复执行设定的次数。
+
+```
+val infiniteTransition = rememberInfiniteTransition(label = "infinite")
+val color by infiniteTransition.animateColor(
+    initialValue = Color.Green,
+    targetValue = Color.Blue,
+    animationSpec = infiniteRepeatable(
+        animation = tween(1000, easing = LinearEasing),
+        repeatMode = RepeatMode.Reverse
+    ),
+    label = "color"
+)
+Column(
+    modifier = Modifier.drawBehind {
+        drawRect(color)
+    }
+) {
+    // your composable here
+}
+
+AnimationQuickGuide.kt
+
+```
+
+## 在可组合项启动时开始动画
+
+LaunchedEffect 会在可组合项进入组合时运行。它会在可组合项启动时开始动画，您可以使用它来驱动动画状态更改。将 Animatable 与 animateTo 方法搭配使用，以便在启动时开始动画：
+
+```
+val alphaAnimation = remember {
+    Animatable(0f)
+}
+LaunchedEffect(Unit) {
+    alphaAnimation.animateTo(1f)
+}
+Box(
+    modifier = Modifier.graphicsLayer {
+        alpha = alphaAnimation.value
+    }
+)
+
+AnimationQuickGuide.kt
+
+```
+
+注意：在延迟布局中使用 LaunchedEffect 时请务必小心。当这些项重新进入组合时，它会重新启动。例如，当列表滚动到屏幕外并返回屏幕时，可能会发生这种情况。相反，请在延迟布局之外提升状态，以确保每次滚动进入和退出组合时都不会发生动画。
+
+## 创建依序动画
+
+图 14. 示意图：显示依序动画如何逐个推进。
+
+使用 Animatable 协程 API 执行依序或并发动画。在 Animatable 上依次调用 animateTo 会导致每个动画都等待上一个动画完成后再继续。
+这是因为它是一个挂起函数。
+
+```
+val alphaAnimation = remember { Animatable(0f) }
+val yAnimation = remember { Animatable(0f) }
+
+LaunchedEffect("animationKey") {
+    alphaAnimation.animateTo(1f)
+    yAnimation.animateTo(100f)
+    yAnimation.animateTo(500f, animationSpec = tween(100))
+}
+
+AnimationQuickGuide.kt
+
+```
+
+## 创建并发动画
+
+图 15. 示意图：并发动画如何同时进行。
+
+使用协程 API（Animatable#animateTo() 或 animate）或 Transition API 来实现并发动画。如果您在协程上下文中使用多个 launch 函数，则会同时启动动画：
+
+```
+val alphaAnimation = remember { Animatable(0f) }
+val yAnimation = remember { Animatable(0f) }
+
+LaunchedEffect("animationKey") {
+    launch {
+        alphaAnimation.animateTo(1f)
+    }
+    launch {
+        yAnimation.animateTo(100f)
+    }
+}
+
+AnimationQuickGuide.kt
+
+```
+
+您可以使用 updateTransition API，通过同一状态同时驱动许多不同的属性动画。以下示例为由状态更改控制的两个属性（rect 和 borderWidth）添加动画效果：
+
+```
+var currentState by remember { mutableStateOf(BoxState.Collapsed) }
+val transition = updateTransition(currentState, label = "transition")
+
+val rect by transition.animateRect(label = "rect") { state ->
+    when (state) {
+        BoxState.Collapsed -> Rect(0f, 0f, 100f, 100f)
+        BoxState.Expanded -> Rect(100f, 100f, 300f, 300f)
+    }
+}
+val borderWidth by transition.animateDp(label = "borderWidth") { state ->
+    when (state) {
+        BoxState.Collapsed -> 1.dp
+        BoxState.Expanded -> 0.dp
+    }
+}
+
+AnimationQuickGuide.kt
+
+```
+
+## 优化动画性能
+
+Compose 中的动画可能会导致性能问题。这是由动画的本质决定的：在屏幕上快速逐帧移动或更改像素，以营造运动的错觉。
+
+考虑 Compose 的不同阶段：组合、布局和绘制。如果动画会更改布局阶段，则需要重新布局和重新绘制所有受影响的可组合项。如果动画发生在绘制阶段，则默认情况下，其性能会比在布局阶段运行动画时更高，因为总体上需要执行的工作更少。
+
+为确保应用在动画播放期间尽可能少地执行操作，请尽可能选择 Modifier 的 lambda 版本。这会跳过重组，并在组合阶段之外执行动画，否则请使用 Modifier.graphicsLayer{ }，因为此修饰符始终在绘制阶段运行。如需了解详情，请参阅性能文档中的推迟读取部分。
+
+## 更改动画时间设置
+
+默认情况下，Compose 会对大多数动画使用弹簧动画。弹簧动画或基于物理特性的动画感觉更自然。它们也是可中断的，因为它们会考虑对象的当前速度，而不是固定时间。如果您想替换默认设置，之前演示的所有 Animation API 都可以设置 animationSpec，以便自定义动画的运行方式，无论您是希望动画在特定时长内执行，还是希望动画更具弹性。
+
+以下是不同 animationSpec 选项的摘要：
+
+- spring：基于物理特性的动画，所有动画的默认设置。您可以更改 stiffness 或 dampingRatio，以实现不同的动画外观和风格。
+
+- tween（between 的缩写）：基于时长的动画，使用 Easing 函数在两个值之间添加动画效果。
+
+- keyframes：用于在动画中的特定关键点指定值的规范。
+
+- repeatable：基于时长的规范，运行特定次数，由 RepeatMode 指定。
+
+- infiniteRepeatable：基于时长的规范，会一直运行。
+
+- snap：立即跳转到结束值，不播放任何动画。
+
+图 16. 未设置规范与自定义 Spring 规范集
+
+如需详细了解 animationSpecs，请参阅完整文档。
+
+## 其他资源
+
+如需查看 Compose 中有趣动画的更多示例，请参阅以下内容：
+
+- Compose 中的 5 种快速动画
+
+- 在 Compose 中让水母移动
+
+- 在 Compose 中自定义 AnimatedContent
+
+- Compose 中的加/减速函数
+
+上一页
+
+arrow_back
+
+选择动画 API
+
+下一页
+
+动画修饰符和可组合项
+
+arrow_forward
+
+该内容对您有帮助吗？
+
+目前没有任何推荐文档页面。
+
+请尝试登录您的 Google 账号。
+
+本页面上的内容和代码示例受内容许可部分所述许可的限制。Java 和 OpenJDK 是 Oracle 和/或其关联公司的注册商标。
+
+最后更新时间 (UTC)：2026-11-13。
+
+[[["易于理解","easyToUnderstand","thumb-up"],["解决了我的问题","solvedMyProblem","thumb-up"],["其他","otherUp","thumb-up"]],[["没有我需要的信息","missingTheInformationINeed","thumb-down"],["太复杂/步骤太多","tooComplicatedTooManySteps","thumb-down"],["内容需要更新","outOfDate","thumb-down"],["翻译问题","translationIssue","thumb-down"],["示例/代码问题","samplesCodeIssue","thumb-down"],["其他","otherDown","thumb-down"]],["最后更新时间 (UTC)：2026-11-13。"],[],[]]
+
+-
+
+X
+
+在 X 上关注 @AndroidDev
+
+-
+
+YouTube
+
+在 YouTube 上访问“Android Developers”频道
+
+-
+
+LinkedIn
+
+Connect with the Android Developers community on LinkedIn
+
+-
+
+### 关于 Android
+
+-
+
+Android
+
+-
+
+适用于企业的 Android
+
+-
+
+安全
+
+-
+
+源代码
+
+-
+
+新闻
+
+-
+
+博客
+
+-
+
+播客
+
+-
+
+### 发现
+
+-
+
+游戏
+
+-
+
+机器学习
+
+-
+
+健康与健身
+
+-
+
+相机与媒体
+
+-
+
+隐私权政策
+
+-
+
+5G
+
+-
+
+### Android 设备
+
+-
+
+大屏幕
+
+-
+
+Wear OS
+
+-
+
+ChromeOS 设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+### 版本
+
+-
+
+Android 17
+
+-
+
+Android 16
+
+-
+
+Android 15
+
+-
+
+Android 14
+
+-
+
+Android 13
+
+-
+
+Android 12
+
+-
+
+Android 11
+
+-
+
+### 文档和下载
+
+-
+
+Android Studio 指南
+
+-
+
+开发者指南
+
+-
+
+API 参考
+
+-
+
+下载 Studio
+
+-
+
+Android NDK
+
+-
+
+### 支持
+
+-
+
+报告平台错误
+
+-
+
+报告文档错误
+
+-
+
+Google Play support
+
+-
+
+参加调查研究
+
+-
+
+Android
+
+-
+
+Chrome
+
+-
+
+Firebase
+
+-
+
+Google Cloud Platform
+
+-
+
+所有产品
+
+-
+
+隐私权政策
+
+-
+
+许可
+
+-
+
+品牌指南
+
+-
+
+Manage cookies
+
+-
+
+通过电子邮件接收资讯和提示
+
+订阅
+
+-
+English
+
+-
+Deutsch
+
+-
+Español – América Latina
+
+-
+Français
+
+-
+Indonesia
+
+-
+Italiano
+
+-
+Polski
+
+-
+Português – Brasil
+
+-
+Tiếng Việt
+
+-
+Türkçe
+
+-
+Русский
+
+-
+עברית
+
+-
+العربيّة
+
+-
+فارسی
+
+-
+हिंदी
+
+-
+বাংলা
+
+-
+ภาษาไทย
+
+-
+中文 – 简体
+
+-
+中文 – 繁體
+
+-
+日本語
+
+-
+한국어

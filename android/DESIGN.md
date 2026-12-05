@@ -1,4 +1,4 @@
-# 安卓端设计规范
+# 安卓端设计规范（已弃用）
 
 这份文档是 `app/src/main/java/com/newsreview/workbench/ui/` 下所有界面的唯一口径。
 改样式先改这里的 token，不要在页面里写裸的 `dp` 和色值。

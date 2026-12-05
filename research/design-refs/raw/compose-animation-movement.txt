@@ -1,0 +1,1495 @@
+跳至主要内容
+
+developer.android.com uses cookies from Google to deliver and enhance the quality of its services and to analyze traffic. Learn more
+
+OK, got it
+
+基本知识
+
+- 打造 AI 体验
+
+- 使用 Gemini API 等构建 AI 赋能的 Android 应用。
+
+-
+
+开始使用
+
+- 开始使用
+
+- 打造您的首个应用。利用 Compose 构建界面并进行自适应开发，轻松支持多种设备规格。
+
+-
+
+Hello, world!
+
+-
+
+自适应应用
+
+-
+
+使用 Compose 构建界面
+
+-
+
+AI 赋能的 IDE
+
+-
+
+利用 Play 变现 ↗️
+
+-
+
+开发者验证
+
+-
+
+注册应用商店
+
+- 按设备规格进行优化
+
+- 打造能够为手机、平板电脑、可折叠设备、车载设备、XR 等各类平台提供卓越用户体验的应用。
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Wear OS
+
+- 按类别构建
+
+- 了解如何按照 Google 的明确规范化指导，针对您的使用场景构建应用。
+
+-
+
+游戏
+
+-
+
+相机与媒体
+
+-
+
+社交与消息
+
+-
+
+健康与健身
+
+-
+
+工作效率
+
+-
+
+企业应用
+
+- 掌握最新资讯
+
+- 及时了解一年中发布的新版本，加入我们的试用计划，并向我们提供反馈。
+
+-
+
+最新动态
+
+-
+
+实验性更新
+
+-
+
+Android Studio 预览版
+
+-
+
+Jetpack 库和 Compose 库
+
+-
+
+Wear OS 版本
+
+-
+
+Privacy Sandbox ↗️
+
+设计和规划
+
+- 出色体验
+
+- 为优质用户打造优质体验。
+
+-
+
+了解详情
+
+- 界面设计
+
+- 遵循 Android 最佳实践设计精美的界面。
+
+-
+
+针对 Android 设计应用
+
+-
+
+移动
+
+-
+
+桌面版体验
+
+-
+
+扩展现实头戴设备和扩展现实眼镜
+
+-
+
+AI 眼镜
+
+-
+
+widget
+
+-
+
+Wear OS
+
+-
+
+Android TV
+
+-
+
+Android for Cars
+
+- 架构
+
+- 设计可靠、可测试且可维护的应用逻辑和服务。
+
+-
+
+简介
+
+-
+
+库
+
+-
+
+导航
+
+-
+
+模块化
+
+-
+
+测试
+
+-
+
+Kotlin Multiplatform
+
+- 质量
+
+- 妥善规划，打造高品质应用并符合 Play 商店准则。
+
+-
+
+概览
+
+-
+
+核心价值
+
+-
+
+用户体验
+
+-
+
+无障碍
+
+-
+
+技术质量
+
+-
+
+出色体验
+
+- 安全
+
+- 保护用户免受威胁，确保安全的 Android 体验。
+
+-
+
+概览
+
+-
+
+隐私权
+
+-
+
+权限
+
+-
+
+身份
+
+-
+
+防范欺诈
+
+更多
+
+开发
+
+- 利用 Android 中的智能体构建更多功能
+
+- 使用您喜爱的智能体，将提示词转化为真实的 Android 体验。
+
+-
+
+了解详情
+
+-
+
+获取 Android CLI
+
+- 核心领域
+
+- 获取所需功能的相关示例和文档。
+
+-
+
+示例
+
+-
+
+跨设备支持
+
+-
+
+界面
+
+-
+
+后台工作
+
+-
+
+数据和文件
+
+-
+
+连接
+
+-
+
+所有核心领域 ⤵️
+
+- 工具和工作流
+
+- 您可以使用 IDE 编写和构建应用，或创建自己的流水线。
+
+-
+
+编写和调试代码
+
+-
+
+构建项目
+
+-
+
+测试应用
+
+-
+
+性能
+
+-
+
+命令行工具
+
+-
+
+Gradle 插件 API
+
+-
+
+Android Bench
+
+-
+
+使用智能体构建
+
+- 设备技术
+
+- 针对不同设备规格编写代码。连接设备并共享数据。
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Wear OS
+
+-
+
+Android 运行状况
+
+-
+
+Better Together
+
+-
+
+所有设备 ⤵️
+
+- 库
+
+- 浏览 API 参考文档，了解各方面的详细信息。
+
+-
+
+Android 平台
+
+-
+
+Jetpack 库
+
+-
+
+Compose 库
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+Google Play
+
+- Play 管理中心
+
+- 在 Google Play 上发布应用或游戏并拓展业务。
+
+-
+
+了解详情 ↗️
+
+-
+
+转到 Play 管理中心
+
+- 基础知识
+
+- 了解如何吸引用户、创收并保障应用安全。
+
+-
+
+Google Play 变现
+
+-
+
+Play Integrity
+
+-
+
+Android Vitals
+
+-
+
+Play 政策
+
+-
+
+Play 计划 ↗️
+
+- 游戏开发中心
+
+- 开发和交付游戏。获取所需的工具、下载内容和示例。
+
+-
+
+概览
+
+-
+
+Play Asset Delivery
+
+-
+
+Play 游戏服务
+
+-
+
+Play 游戏电脑版
+
+-
+
+Level Up 指南
+
+-
+
+所有 Google Play 指南 ⤵️
+
+- 库
+
+- 浏览 API 参考文档，了解各方面的详细信息。
+
+-
+
+Play Feature Delivery
+
+-
+
+Play 应用内更新
+
+-
+
+Play 应用内评价
+
+-
+
+Play Install Referrer
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+所有 Google Play 库 ⤵️
+
+- 工具与资源
+
+- 发布、推广和管理应用的工具。
+
+-
+
+Android App Bundle
+
+-
+
+品牌与营销
+
+-
+
+Play 管理中心 API ↗️
+
+博客
+
+- Android 开发者博客
+
+-
+
+阅读最新内容
+
+-
+
+了解作者 →
+
+- 浏览类别
+
+-
+
+产品资讯
+
+及时了解最新动态、功能发布和幕后故事，看看我们是如何不断发展的。
+
+-
+
+社区
+
+探索用户故事、特色功能，以及将我们紧密联结在一起的协作项目。
+
+-
+
+方法指南
+
+从简要提示到深入研究教程，这些分步指南旨在帮助您更智能、更快速地开展工作。
+
+-
+
+案例研究
+
+真实用户的真实效果。了解不同团队如何使用我们的工具实现目标。
+
+-
+
+活动和计划
+
+详细了解即将举办的在线讲座、研讨会、聚会和旨在帮助您不断成长的特别计划。
+
+-
+
+文档
+
+获取详细手册、API 参考文档和技术规格，帮助您自信地构建和集成。
+
+/
+
+-
+English
+
+-
+Deutsch
+
+-
+Español – América Latina
+
+-
+Français
+
+-
+Indonesia
+
+-
+Polski
+
+-
+Português – Brasil
+
+-
+Tiếng Việt
+
+-
+中文 – 简体
+
+-
+日本語
+
+-
+한국어
+
+Android Studio
+
+登录
+
+-
+
+基本知识
+
+-
+
+更多
+
+-
+
+设计和规划
+
+-
+
+更多
+
+-
+
+开发
+
+-
+
+更多
+
+-
+
+Google Play
+
+-
+
+更多
+
+-
+
+博客
+
+-
+
+更多
+
+-
+
+Android Studio
+
+-
+
+打造 AI 体验
+
+-
+
+开始使用
+
+-
+
+开始使用
+
+-
+
+Hello, world!
+
+-
+
+自适应应用
+
+-
+
+使用 Compose 构建界面
+
+-
+
+AI 赋能的 IDE
+
+-
+
+利用 Play 变现 ↗️
+
+-
+
+开发者验证
+
+-
+
+注册应用商店
+
+-
+
+按设备规格进行优化
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Wear OS
+
+-
+
+按类别构建
+
+-
+
+游戏
+
+-
+
+相机与媒体
+
+-
+
+社交与消息
+
+-
+
+健康与健身
+
+-
+
+工作效率
+
+-
+
+企业应用
+
+-
+
+掌握最新资讯
+
+-
+
+最新动态
+
+-
+
+实验性更新
+
+-
+
+Android Studio 预览版
+
+-
+
+Jetpack 库和 Compose 库
+
+-
+
+Wear OS 版本
+
+-
+
+Privacy Sandbox ↗️
+
+-
+
+出色体验
+
+-
+
+了解详情
+
+-
+
+界面设计
+
+-
+
+针对 Android 设计应用
+
+-
+
+移动
+
+-
+
+桌面版体验
+
+-
+
+扩展现实头戴设备和扩展现实眼镜
+
+-
+
+AI 眼镜
+
+-
+
+widget
+
+-
+
+Wear OS
+
+-
+
+Android TV
+
+-
+
+Android for Cars
+
+-
+
+架构
+
+-
+
+简介
+
+-
+
+库
+
+-
+
+导航
+
+-
+
+模块化
+
+-
+
+测试
+
+-
+
+Kotlin Multiplatform
+
+-
+
+质量
+
+-
+
+概览
+
+-
+
+核心价值
+
+-
+
+用户体验
+
+-
+
+无障碍
+
+-
+
+技术质量
+
+-
+
+出色体验
+
+-
+
+安全
+
+-
+
+概览
+
+-
+
+隐私权
+
+-
+
+权限
+
+-
+
+身份
+
+-
+
+防范欺诈
+
+-
+
+利用 Android 中的智能体构建更多功能
+
+-
+
+了解详情
+
+-
+
+获取 Android CLI
+
+-
+
+核心领域
+
+-
+
+示例
+
+-
+
+跨设备支持
+
+-
+
+界面
+
+-
+
+后台工作
+
+-
+
+数据和文件
+
+-
+
+连接
+
+-
+
+所有核心领域 ⤵️
+
+-
+
+工具和工作流
+
+-
+
+编写和调试代码
+
+-
+
+构建项目
+
+-
+
+测试应用
+
+-
+
+性能
+
+-
+
+命令行工具
+
+-
+
+Gradle 插件 API
+
+-
+
+Android Bench
+
+-
+
+使用智能体构建
+
+-
+
+设备技术
+
+-
+
+手机、平板电脑、可折叠设备
+
+-
+
+Googlebook
+
+-
+
+ChromeOS
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+Android XR
+
+-
+
+Wear OS
+
+-
+
+Android 运行状况
+
+-
+
+Better Together
+
+-
+
+所有设备 ⤵️
+
+-
+
+库
+
+-
+
+Android 平台
+
+-
+
+Jetpack 库
+
+-
+
+Compose 库
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+Play 管理中心
+
+-
+
+了解详情 ↗️
+
+-
+
+转到 Play 管理中心
+
+-
+
+基础知识
+
+-
+
+Google Play 变现
+
+-
+
+Play Integrity
+
+-
+
+Android Vitals
+
+-
+
+Play 政策
+
+-
+
+Play 计划 ↗️
+
+-
+
+游戏开发中心
+
+-
+
+概览
+
+-
+
+Play Asset Delivery
+
+-
+
+Play 游戏服务
+
+-
+
+Play 游戏电脑版
+
+-
+
+Level Up 指南
+
+-
+
+所有 Google Play 指南 ⤵️
+
+-
+
+库
+
+-
+
+Play Feature Delivery
+
+-
+
+Play 应用内更新
+
+-
+
+Play 应用内评价
+
+-
+
+Play Install Referrer
+
+-
+
+Google Play 服务 ↗️
+
+-
+
+Google Play SDK 索引 ↗️
+
+-
+
+所有 Google Play 库 ⤵️
+
+-
+
+工具与资源
+
+-
+
+Android App Bundle
+
+-
+
+品牌与营销
+
+-
+
+Play 管理中心 API ↗️
+
+-
+
+Android 开发者博客
+
+-
+
+阅读最新内容
+
+-
+
+了解作者 →
+
+-
+
+浏览类别
+
+-
+
+产品资讯
+
+-
+
+社区
+
+-
+
+方法指南
+
+-
+
+案例研究
+
+-
+
+活动和计划
+
+-
+
+文档
+
+### 404
+
+抱歉，找不到该页面。
+
+/
+
+### 以下是一些有用的链接：
+
+- 首页
+
+- 指南
+
+- Android Studio
+
+- Jetpack
+
+- Kotlin
+
+- API 参考
+
+- Google Play 管理中心
+
+-
+
+X
+
+在 X 上关注 @AndroidDev
+
+-
+
+YouTube
+
+在 YouTube 上访问“Android Developers”频道
+
+-
+
+LinkedIn
+
+Connect with the Android Developers community on LinkedIn
+
+-
+
+### 关于 Android
+
+-
+
+Android
+
+-
+
+适用于企业的 Android
+
+-
+
+安全
+
+-
+
+源代码
+
+-
+
+新闻
+
+-
+
+博客
+
+-
+
+播客
+
+-
+
+### 发现
+
+-
+
+游戏
+
+-
+
+机器学习
+
+-
+
+健康与健身
+
+-
+
+相机与媒体
+
+-
+
+隐私权政策
+
+-
+
+5G
+
+-
+
+### Android 设备
+
+-
+
+大屏幕
+
+-
+
+Wear OS
+
+-
+
+ChromeOS 设备
+
+-
+
+Android for Cars
+
+-
+
+Android TV
+
+-
+
+### 版本
+
+-
+
+Android 17
+
+-
+
+Android 16
+
+-
+
+Android 15
+
+-
+
+Android 14
+
+-
+
+Android 13
+
+-
+
+Android 12
+
+-
+
+Android 11
+
+-
+
+### 文档和下载
+
+-
+
+Android Studio 指南
+
+-
+
+开发者指南
+
+-
+
+API 参考
+
+-
+
+下载 Studio
+
+-
+
+Android NDK
+
+-
+
+### 支持
+
+-
+
+报告平台错误
+
+-
+
+报告文档错误
+
+-
+
+Google Play support
+
+-
+
+参加调查研究
+
+-
+
+Android
+
+-
+
+Chrome
+
+-
+
+Firebase
+
+-
+
+Google Cloud Platform
+
+-
+
+所有产品
+
+-
+
+隐私权政策
+
+-
+
+许可
+
+-
+
+品牌指南
+
+-
+
+Manage cookies
+
+-
+
+通过电子邮件接收资讯和提示
+
+订阅
+
+-
+English
+
+-
+Deutsch
+
+-
+Español – América Latina
+
+-
+Français
+
+-
+Indonesia
+
+-
+Polski
+
+-
+Português – Brasil
+
+-
+Tiếng Việt
+
+-
+中文 – 简体
+
+-
+日本語
+
+-
+한국어
