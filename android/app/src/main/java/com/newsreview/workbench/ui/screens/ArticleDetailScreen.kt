@@ -235,7 +235,9 @@ fun ArticleDetailScreen(
     }
 
     // ------------------------------------------------ 正文纸面（两套布局共用）
-    val paper: @Composable () -> Unit = {
+    // showInlineActions：窄屏的主/次动作只出现在底部操作条上，行内不再重复一遍，
+    // 否则同一屏会出现两个一模一样的实心主按钮（违反"一屏一个实心主行动"）。
+    val paper: @Composable (Boolean) -> Unit = { showInlineActions ->
         val activeFindings = article.findings.filter { !it.ignored && !it.resolved }
         val charCount = article.paragraphs.sumOf { p -> p.count { ch -> !ch.isWhitespace() } }
         val metaLine = listOf(
@@ -283,8 +285,10 @@ fun ArticleDetailScreen(
                     }
                 )
                 Spacer(Modifier.height(AppSpacing.lg))
-                ActionRow(primary = primary, secondaries = secondaries)
-                Spacer(Modifier.height(AppSpacing.lg))
+                if (showInlineActions) {
+                    ActionRow(primary = primary, secondaries = secondaries)
+                    Spacer(Modifier.height(AppSpacing.lg))
+                }
                 if (article.chain.isNotEmpty()) {
                     ChainBand(members = article.chain)
                     Spacer(Modifier.height(AppSpacing.xs))
@@ -503,7 +507,7 @@ fun ArticleDetailScreen(
                             .widthIn(max = PAPER_MAX_WIDTH_DP.dp)
                             .fillMaxHeight()
                     ) {
-                        paper()
+                        paper(true)
                     }
                 }
                 VerticalHairline()
@@ -524,7 +528,7 @@ fun ArticleDetailScreen(
                         TextButton(onClick = onOpenAi) { Text("AI 检查") }
                     }
                 )
-                Box(modifier = Modifier.weight(1f)) { paper() }
+                Box(modifier = Modifier.weight(1f)) { paper(false) }
                 Surface(onClick = { sheetOpen = true }, color = AppColors.CardBg) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Hairline()
