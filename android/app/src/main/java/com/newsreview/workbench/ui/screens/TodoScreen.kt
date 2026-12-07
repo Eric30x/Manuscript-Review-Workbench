@@ -76,15 +76,30 @@ private val DAY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd")
 private val SCOPE_TITLES = listOf("待我处理", "我发起的", "全部")
 private val STATUS_FILTERS = listOf("全部", "进行中", "已退回", "已签发", "草稿")
 
+/**
+ * 范围档与状态筛选的下标口径（首页三张计数卡按这个跳进来，所以放在包级而不是藏在函数里）。
+ * 待我处理 0 / 我发起的 1 / 全部 2；状态：全部 0 / 进行中 1 / 已退回 2 / 已签发 3 / 草稿 4。
+ */
+const val TODO_SCOPE_TODO = 0
+const val TODO_SCOPE_MINE = 1
+const val TODO_SCOPE_ALL = 2
+const val TODO_STATUS_ALL = 0
+const val TODO_STATUS_SIGNED = 3
+
 @Composable
 fun TodoScreen(
     vm: WorkbenchViewModel,
+    initialScope: Int = TODO_SCOPE_TODO,
+    initialStatus: Int = TODO_STATUS_ALL,
     onOpenArticle: (String) -> Unit,
     onOpenEdit: (String) -> Unit = onOpenArticle
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    var scope by remember { mutableIntStateOf(0) }
-    var statusFilter by remember { mutableIntStateOf(0) }
+    // 进来时按路由参数落档：从首页"我发起的"点进来，就停在"我发起的"，不会再跳回"待我处理"。
+    var scope by remember(initialScope) { mutableIntStateOf(initialScope.coerceIn(0, SCOPE_TITLES.lastIndex)) }
+    var statusFilter by remember(initialStatus) {
+        mutableIntStateOf(initialStatus.coerceIn(0, STATUS_FILTERS.lastIndex))
+    }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var createOpen by remember { mutableStateOf(false) }
@@ -128,7 +143,19 @@ fun TodoScreen(
             },
             onCreate = { createOpen = true }
         )
-        ScopeTabs(tabs = SCOPE_TITLES, counts = counts, selected = scope, onSelect = { scope = it })
+        // 换范围档时把状态筛选退回「全部」：从首页「已完成」跳进来带着「已签发」，
+        // 再点「待我处理」会只剩一张空清单 —— 那是两套筛选打架，不是真没活干。
+        ScopeTabs(
+            tabs = SCOPE_TITLES,
+            counts = counts,
+            selected = scope,
+            onSelect = { picked ->
+                if (picked != scope) {
+                    scope = picked
+                    statusFilter = TODO_STATUS_ALL
+                }
+            }
+        )
         Spacer(Modifier.height(AppSpacing.md))
         FilterChips(
             options = STATUS_FILTERS,

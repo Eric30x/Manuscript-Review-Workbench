@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -91,6 +93,7 @@ import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.components.InlineNotes
 import com.newsreview.workbench.ui.components.LedgerRow
 import com.newsreview.workbench.ui.components.NoteInputDialog
+import com.newsreview.workbench.ui.components.ReviewerOrb
 import com.newsreview.workbench.ui.components.SegmentedRow
 import com.newsreview.workbench.ui.components.SignerLineBlock
 import com.newsreview.workbench.ui.components.VersionRow
@@ -155,6 +158,9 @@ fun ArticleDetailScreen(
     val role = state.role
     val connected = state.connected
     val report = remember(article) { vm.reportOf(article.id) }
+    // AI 入口的计数：只看"还开着"的问题，忽略 / 已消解的都不算。
+    val openFindings = article.findings.count { !it.ignored && !it.resolved }
+    val everChecked = report != null || article.findings.isNotEmpty()
     val fontIndex by vm.documentFontIndex.collectAsStateWithLifecycle()
     val bodyFontSize = AppType.documentSizes[fontIndex.coerceIn(0, AppType.documentSizes.lastIndex)]
     val paperListState = rememberLazyListState()
@@ -296,6 +302,28 @@ fun ArticleDetailScreen(
                         "  |  更新 " + formatTime(article.updatedAt),
                     style = MaterialTheme.typography.labelSmall,
                     color = AppColors.InkSoft
+                )
+                Spacer(Modifier.height(AppSpacing.md))
+                // 「AI 检查」的显式入口：稿件页首屏就看得见，谁都能点。
+                // v3 起 AI 检查不是某个角色的特权，所以这里不挂任何身份门槛，也不藏在 ⋯ 里。
+                // 没查过 → 点一下直接让小审跑一遍；查过 → 点开看结果（AI 页签）。
+                AiCheckEntry(
+                    connected = connected,
+                    round = article.checkRound ?: 1,
+                    openCount = openFindings,
+                    everChecked = everChecked,
+                    onOpen = {
+                        when {
+                            connected && !everChecked -> {
+                                vm.check(article.id)
+                                flash = "小审开始检查…"
+                            }
+                            !connected && !everChecked ->
+                                flash = "离线模式：连上后端才能跑 AI 检查"
+                        }
+                        panelTab = 2
+                        sheetOpen = true
+                    }
                 )
                 if (showInlineActions) {
                     Spacer(Modifier.height(AppSpacing.lg))
@@ -494,6 +522,7 @@ fun ArticleDetailScreen(
             canComment = canComment,
             onJumpParagraph = locateParagraph,
             onOpenAi = onOpenAi,
+            checkError = state.checkError,
             onAddCommentAt = openComment,
             onJumpComment = jumpToComment,
             onFlash = { flash = it },
@@ -915,6 +944,57 @@ private fun ActionRow(primary: Pair<String, () -> Unit>?, secondaries: List<Pair
     }
 }
 
+/**
+ * 稿件页上的「AI 检查」入口卡（v3）。
+ *
+ * 它是这一页唯一一处"AI 存在感"：小审的脸 + 一句现在的状态 + 右箭头。
+ * 摆在报头下面而不是底栏，是因为底栏只放"这篇稿现在该谁动手"的状态动作 ——
+ * AI 检查任何人都能做、任何状态都能做，所以它属于报头，不属于状态动作。
+ */
+@Composable
+private fun AiCheckEntry(
+    connected: Boolean,
+    round: Int,
+    openCount: Int,
+    everChecked: Boolean,
+    onOpen: () -> Unit
+) {
+    // 副文案一律先说"点开能看见什么"：没连后端不是一堵墙，只是这次不重跑，旧结论照样能看。
+    val subtitle = when {
+        !connected && !everChecked -> "未连后端 · 连上后小审能跑一遍规则"
+        !connected -> "未连后端 · 上次查出 $openCount 处待核，点开看结论"
+        !everChecked -> "还没查过 · 点一下让小审跑一遍规则"
+        openCount == 0 -> "第 $round 轮 · 这一版没有待核实的问题"
+        else -> "第 $round 轮 · 发现 $openCount 处可改进"
+    }
+    Surface(
+        onClick = onOpen,
+        shape = RoundedCornerShape(AppRadius.card),
+        color = AppColors.AiBg
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ReviewerOrb(size = 40.dp)
+            Spacer(Modifier.width(AppSpacing.sm))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("AI 检查", style = AppType.rowTitle, color = AppColors.Ink)
+                Spacer(Modifier.height(2.dp))
+                Text(subtitle, style = AppType.meta, color = AppColors.InkSoft)
+            }
+            Icon(
+                Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = AppColors.Ai,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
 /** 窄屏底部操作条。它浮在正文之上，所以允许有底面（全站唯一两个例外之一）。 */
 @Composable
 private fun BottomActionBar(primary: Pair<String, () -> Unit>?, secondaries: List<Pair<String, () -> Unit>>) {
@@ -991,6 +1071,7 @@ private fun PanelColumn(
     canComment: Boolean,
     onJumpParagraph: (Int) -> Unit,
     onOpenAi: () -> Unit,
+    checkError: String?,
     onAddCommentAt: (Int?) -> Unit,
     onJumpComment: (ReviewComment) -> Unit,
     onFlash: (String) -> Unit,
@@ -1141,17 +1222,39 @@ private fun PanelColumn(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = AppColors.InkSoft
                                 )
+                                // "重新核验"能不能点，由稿件状态决定，不由身份决定 —— 谁都能点。
+                                // 但已签发 / 离线这两种情况后端一定会拒（409 / 无连接），
+                                // 所以这里直接把按钮变成禁用态，并写清为什么点不动，不让人白点一次。
+                                val signedLocked = article.status == ArticleStatus.SIGNED
+                                val blockReason = when {
+                                    !connected -> "离线中：连上后端才能重新核验，这里先看上次的结果。"
+                                    signedLocked -> "已签发版本已锁定：核验只对新版本开放，这里看得到既有结果。"
+                                    else -> null
+                                }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (connected) {
-                                        TextButton(
-                                            onClick = {
-                                                vm.check(article.id)
-                                                onFlash("已开始重新核验")
-                                            },
-                                            enabled = !busy
-                                        ) { Text("重新核验") }
-                                    }
+                                    TextButton(
+                                        onClick = {
+                                            vm.check(article.id)
+                                            onFlash("已提交核验，结果出来后自动刷新")
+                                        },
+                                        enabled = !busy && blockReason == null
+                                    ) { Text("重新核验") }
                                     TextButton(onClick = onOpenAi) { Text("查看完整 AI 报告") }
+                                }
+                                if (blockReason != null) {
+                                    Text(
+                                        blockReason,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = AppColors.InkFaint
+                                    )
+                                }
+                                if (checkError != null) {
+                                    Spacer(Modifier.height(AppSpacing.xxs))
+                                    Text(
+                                        "上次核验没成功：" + checkError,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = AppColors.Danger
+                                    )
                                 }
                             }
                         }

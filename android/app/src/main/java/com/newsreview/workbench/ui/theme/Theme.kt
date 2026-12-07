@@ -45,6 +45,10 @@ object AppColors {
     /** 小审（AI）专用紫。只出现在 AI 相关的元素上，不参与普通业务配色。 */
     val Ai = Color(0xFF7A5AF8)
     val AiBg = Color(0xFFF2EFFF)
+    /** 小审的瞳孔色（Figma P1 实测 #3B2A7A）：比主色深，戴在白色眼球里才有神。 */
+    val AiPupil = Color(0xFF3B2A7A)
+    /** 小审额头的扁平高光（Figma 规范页 32:67 实测 #9279FB）。是一块纯色椭圆，不是白色渐变。 */
+    val AiSheen = Color(0xFF9279FB)
 
     // 版面分层的补充色：层级默认靠留白与 hairline，这几个只在"需要把两块内容分开"时用。
     val PrimaryDeep = Color(0xFF2440CC)

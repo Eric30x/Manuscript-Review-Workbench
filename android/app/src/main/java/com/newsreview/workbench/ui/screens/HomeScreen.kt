@@ -87,7 +87,7 @@ import java.time.LocalDate
 fun HomeScreen(
     vm: WorkbenchViewModel,
     onOpenArticle: (String) -> Unit,
-    onOpenTodo: () -> Unit,
+    onOpenTodo: (scope: Int, status: Int) -> Unit,
     onOpenAi: (String) -> Unit = onOpenArticle,
     onOpenFlow: (String) -> Unit = onOpenArticle,
     onOpenProfile: () -> Unit = {}
@@ -106,7 +106,9 @@ fun HomeScreen(
     }
     val signedCount = state.articles.count { it.status == ArticleStatus.SIGNED }
     val focus = todoList.firstOrNull() ?: state.articles.firstOrNull()
-    val aiTarget = focus?.takeIf { it.findings.any { f -> !f.ignored } }
+    // 小审这张卡在 P1 里是**常驻**的：只要手上有一篇稿，它就出现。
+    // 之前写成"有 findings 才画"，结果没查过的稿子让整张卡凭空消失 —— 看着像把这版 AI 去掉了。
+    val todoJump: () -> Unit = { onOpenTodo(TODO_SCOPE_TODO, TODO_STATUS_ALL) }
 
     LazyColumn(
         state = listState,
@@ -125,13 +127,14 @@ fun HomeScreen(
             HomeHeader(
                 pending = todoList.size,
                 userName = state.userName,
-                onBell = onOpenTodo,
+                onBell = { onOpenTodo(TODO_SCOPE_TODO, TODO_STATUS_ALL) },
                 onAvatar = onOpenProfile
             )
         }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // 三张卡各跳各的：待我处理 / 我发起的 / 已完成 —— 点哪张就落在哪一档，不再一律进"待我处理"。
                 StatCard(
                     icon = Icons.Outlined.Schedule,
                     iconTint = AppColors.Primary,
@@ -140,7 +143,7 @@ fun HomeScreen(
                     label = "待我处理",
                     valueColor = AppColors.Primary,
                     modifier = Modifier.weight(1f),
-                    onClick = onOpenTodo
+                    onClick = { onOpenTodo(TODO_SCOPE_TODO, TODO_STATUS_ALL) }
                 )
                 StatCard(
                     icon = Icons.Outlined.Description,
@@ -150,7 +153,7 @@ fun HomeScreen(
                     label = "我发起的",
                     valueColor = AppColors.Ink,
                     modifier = Modifier.weight(1f),
-                    onClick = onOpenTodo
+                    onClick = { onOpenTodo(TODO_SCOPE_MINE, TODO_STATUS_ALL) }
                 )
                 StatCard(
                     icon = Icons.Outlined.VerifiedUser,
@@ -160,7 +163,8 @@ fun HomeScreen(
                     label = "已完成",
                     valueColor = AppColors.Ink,
                     modifier = Modifier.weight(1f),
-                    onClick = onOpenTodo
+                    // 已完成 = 全部范围 + 已签发筛选：进去看到的就是那 N 篇，而不是一张长列表。
+                    onClick = { onOpenTodo(TODO_SCOPE_ALL, TODO_STATUS_SIGNED) }
                 )
             }
         }
@@ -169,24 +173,38 @@ fun HomeScreen(
             item {
                 ContinueBlock(
                     article = focus,
+                    // 有待办时这张卡是"接着干活"；没有待办时它只是"最近一篇"。
+                    // 标题写死"继续处理"会把一篇已签发终稿说成待办，是骗人的。
+                    label = if (todoList.isNotEmpty()) "继续处理" else "最近一篇",
                     onOpen = { onOpenArticle(focus.id) }
                 )
             }
         }
 
-        if (aiTarget != null) {
+        if (focus != null) {
             item {
-                AiBlock(article = aiTarget, onOpen = { onOpenAi(aiTarget.id) })
+                AiBlock(
+                    article = focus,
+                    // 「查过没有」不能只看 findings：查完没问题的稿子同样是"查过"。
+                    everChecked = vm.reportOf(focus.id) != null || focus.findings.isNotEmpty(),
+                    onOpen = { onOpenAi(focus.id) }
+                )
             }
         }
 
-        if (todoList.isNotEmpty()) {
+        item {
+            SectionHead(
+                title = "待我处理",
+                trailing = "${todoList.size} 项",
+                // 空的时候不给箭头也不给主色：它不再是一条能走的路，点进去只会看到一张空列表。
+                onTrailing = if (todoList.isEmpty()) null else todoJump
+            )
+        }
+        if (todoList.isEmpty()) {
             item {
-                SectionHead(
-                    title = "待我处理",
-                    trailing = "${todoList.size} 项"
-                )
+                EmptyNote("现在没有轮到你动手的稿子 —— 发起送审之后，轮到你的那篇会出现在这里。")
             }
+        } else {
             items(todoList.take(3)) { article ->
                 ArticleRow(
                     article = article,
@@ -333,20 +351,36 @@ private fun StatCard(
     }
 }
 
-/** 分区块标题：标题在左，计数在右（P1 的「待我处理 …… 3 项」，右侧没有动作词）。 */
+/** 分区块标题：标题在左，计数在右（P1 的「待我处理 …… 3 项」）。右侧整体可点，直达那一档列表。 */
 @Composable
 private fun SectionHead(
     title: String,
-    trailing: String? = null
+    trailing: String? = null,
+    onTrailing: (() -> Unit)? = null
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = AppSpacing.xs)
+            .clickable(enabled = onTrailing != null) { onTrailing?.invoke() },
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(title, style = AppType.h2, color = AppColors.Ink)
         Spacer(Modifier.weight(1f))
         if (trailing != null) {
-            Text(trailing, style = AppType.cardLabel, color = AppColors.InkFaint)
+            Text(
+                trailing,
+                style = AppType.cardLabel,
+                color = if (onTrailing != null) AppColors.Primary else AppColors.InkFaint
+            )
+            if (onTrailing != null) {
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = AppColors.Primary,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
         }
     }
 }
@@ -383,9 +417,9 @@ private fun PrimaryButton(
  * 最后一行是进度条 + 唯一的主按钮。整张卡可点，点哪儿都进这篇稿。
  */
 @Composable
-private fun ContinueBlock(article: Article, onOpen: () -> Unit) {
+private fun ContinueBlock(article: Article, label: String, onOpen: () -> Unit) {
     Card(onClick = onOpen) {
-        Text("继续处理", style = AppType.cardLabel, color = AppColors.InkSoft)
+        Text(label, style = AppType.cardLabel, color = AppColors.InkSoft)
         Spacer(Modifier.height(4.dp))
         Text(
             article.title,
@@ -419,28 +453,42 @@ private fun ContinueBlock(article: Article, onOpen: () -> Unit) {
     }
 }
 
-/** 小审卡：紫色圆角方块 + 一句话结论 + 说明 + 右箭头。 */
+/**
+ * 小审卡：紫色圆角方块 + 一句话结论 + 说明 + 右箭头。
+ *
+ * 三种状态都要写清楚「小审到现在为止做了什么」，而不是用同一句话糊过去：
+ * 没查过就请它跑一遍；查完没剩下问题就如实说"查过了"；有问题才给可直接采纳 / 需核对的分账。
+ */
 @Composable
-private fun AiBlock(article: Article, onOpen: () -> Unit) {
+private fun AiBlock(article: Article, everChecked: Boolean, onOpen: () -> Unit) {
     val open = article.findings.filter { !it.ignored && !it.resolved }
     val adoptable = open.count { it.suggestions.isNotEmpty() && !it.needsConfirm }
     val verify = (open.size - adoptable).coerceAtLeast(0)
+    val round = article.checkRound ?: 1
+    val title: String
+    val caption: String
+    when {
+        !everChecked -> {
+            title = "小审还没查过这篇"
+            caption = "点一下让它跑一遍规则，看看哪儿能改"
+        }
+        open.isEmpty() -> {
+            title = "小审查过了，这一版没有待核实的"
+            caption = "第 $round 轮 · ${article.findings.size} 条历史意见都已处理"
+        }
+        else -> {
+            title = "小审已在这篇里找出 ${open.size} 处可改进"
+            caption = "$adoptable 条建议可直接采纳，$verify 条需你核对"
+        }
+    }
     Card(onClick = onOpen) {
         Row(verticalAlignment = Alignment.Top) {
             ReviewerOrb()
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    "小审已在这篇里找出 ${open.size} 处可改进",
-                    style = AppType.rowTitle,
-                    color = AppColors.Ink
-                )
+                Text(title, style = AppType.rowTitle, color = AppColors.Ink)
                 Spacer(Modifier.height(5.dp))
-                Text(
-                    text = "$adoptable 条建议可直接采纳，$verify 条需你核对",
-                    style = AppType.meta,
-                    color = AppColors.InkFaint
-                )
+                Text(caption, style = AppType.meta, color = AppColors.InkFaint)
             }
             Icon(
                 Icons.Outlined.ChevronRight,
@@ -452,6 +500,20 @@ private fun AiBlock(article: Article, onOpen: () -> Unit) {
             )
         }
     }
+}
+
+/** 一段安静的说明，用在本该有内容、当下却没有的地方 —— 白着比写着更让人犯嘀咕。 */
+@Composable
+private fun EmptyNote(text: String) {
+    Text(
+        text,
+        style = AppType.meta,
+        color = AppColors.InkFaint,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(AppColors.CardBg, RoundedCornerShape(AppRadius.card))
+            .padding(AppSpacing.md)
+    )
 }
 
 // ------------------------------------------------------------------ 文案推导
