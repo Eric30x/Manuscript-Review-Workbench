@@ -40,6 +40,7 @@ import com.newsreview.workbench.domain.model.Role
 import com.newsreview.workbench.ui.Hairline
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
+import com.newsreview.workbench.ui.metaLine
 import com.newsreview.workbench.ui.components.ChainBand
 import com.newsreview.workbench.ui.components.EmptyHint
 import com.newsreview.workbench.ui.components.InfoBanner
@@ -109,7 +110,7 @@ fun PickReviewerScreen(
     ) {
         ScreenTopBar(
             title = title,
-            subtitle = article.title,
+            subtitle = metaLine(article.title),
             onBack = onBack
         )
         LazyColumn(

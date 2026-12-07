@@ -32,6 +32,7 @@ import com.newsreview.workbench.domain.model.TranscriptCue
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.theme.AppColors
 
@@ -50,7 +51,10 @@ fun MaterialsScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
     ) {
         ScreenTopBar(
             title = "参考资料",
-            subtitle = "${state.materials.size} 份材料 · ${state.transcript.size} 条录音转写",
+            subtitle = metas(
+                "${state.materials.size} 份材料",
+                "${state.transcript.size} 条录音转写"
+            ),
             onBack = onBack
         )
         LazyColumn(

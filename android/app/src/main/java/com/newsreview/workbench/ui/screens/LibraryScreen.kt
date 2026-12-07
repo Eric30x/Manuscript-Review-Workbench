@@ -29,6 +29,7 @@ import com.newsreview.workbench.domain.model.Role
 import com.newsreview.workbench.domain.rule.WordLists
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.components.FilterChips
 import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.theme.AppColors
@@ -55,7 +56,7 @@ fun LibraryScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
     ) {
         ScreenTopBar(
             title = "词表与规范用语",
-            subtitle = "内置 ${WordLists.size} 条 · 命中即报，不判定",
+            subtitle = metas("内置 ${WordLists.size} 条", "命中即报，不判定"),
             onBack = onBack
         )
         LazyColumn(

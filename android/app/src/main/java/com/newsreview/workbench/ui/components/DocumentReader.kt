@@ -31,6 +31,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
@@ -41,9 +42,11 @@ import com.newsreview.workbench.domain.model.EvidenceRelation
 import com.newsreview.workbench.domain.model.Finding
 import com.newsreview.workbench.domain.model.VerifyStatus
 import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
+import com.newsreview.workbench.ui.theme.AppType
 
 /*
  * 文档阅读视图：把稿件当成"一张纸"来读，对齐大家在 Word / WPS 里的阅读习惯
@@ -56,16 +59,27 @@ import com.newsreview.workbench.ui.theme.AppSpacing
 private const val PARA_INDENT = "　　"
 
 /**
- * 正文排版 v2：字号来自 `AppType.documentSizes` 四档（默认 17sp），行高按 1.8 倍走，两端对齐。
- * 行宽由容器宽度控制（桌面 680dp 约 38 个中文字符）。颜色永远是正文色——
- * 标注只用下划线表达，正文里不再出现底色块。
+ * 正文排版 v3：字号来自 `AppType.documentSizes` 四档（默认 17sp），行高按 1.8 倍走，两端对齐，
+ * 字体走衬线（Noto Serif SC）—— Figma P3 / P5 里稿件正文是"印刷品"，不是界面文字。
+ * 行宽由容器宽度控制（窄屏 390 约 20 个中文字符，桌面 680dp 约 38 个）。
  */
 fun docBodyStyle(fontSize: TextUnit = 17.sp): TextStyle = TextStyle(
+    fontFamily = AppType.docSerif,
     fontSize = fontSize,
     lineHeight = fontSize * 1.8f,
     color = AppColors.Ink,
     textAlign = TextAlign.Justify
 )
+
+/**
+ * 马克笔色块：用户点名的效果 —— 浅底 + 深字。底色按核验状态取（属于哪一类一眼可辨），
+ * 文字仍是正文色，所以整段读起来不会花。图例色（`statusUnderlineColor`）只留给序号角标。
+ */
+fun markerBg(status: VerifyStatus?): Color = when (status) {
+    VerifyStatus.CONFLICT, VerifyStatus.HUMAN_CONFIRMED -> AppColors.MarkDanger
+    VerifyStatus.SUPPORTED -> AppColors.MarkOk
+    else -> AppColors.MarkWarn
+}
 
 /** 按核验状态给弹层里的状态词配色（弹层里的状态是"文字色"，不是填充色）。 */
 fun statusMarkColors(status: VerifyStatus?): Pair<Color, Color> = when (status) {
@@ -140,29 +154,39 @@ fun DocumentBodyText(
             return@Row
         }
         val indent = PARA_INDENT.length
+        // 每条标记后挂一个上标序号，会把后面所有文字整体右移；点击命中区间要按累计位移补回来。
+        val badgeLengths = marks.indices.map { (it + 1).toString().length }
+        val shiftBefore = IntArray(marks.size) { i -> badgeLengths.take(i).sum() }
         val marked = buildAnnotatedString {
             append(PARA_INDENT)
             var cursor = 0
-            marks.forEach { (finding, span) ->
+            marks.forEachIndexed { index, (finding, span) ->
                 val start = span.first.coerceAtLeast(cursor)
                 if (start > cursor) append(text.substring(cursor, start))
                 if (span.last + 1 > start) {
-                    // v2：只有"色 + 1px 下划线"，没有底色块。
+                    // v3 马克笔：浅底 + 深字（正文色），不是下划线。
+                    withStyle(SpanStyle(background = markerBg(finding.status))) {
+                        append(text.substring(start, span.last + 1))
+                    }
+                    // 序号角标：颜色是"这一类属于哪一条"的图例色，跟面板里的编号对得上。
                     withStyle(
                         SpanStyle(
                             color = statusUnderlineColor(finding.status),
-                            textDecoration = TextDecoration.Underline
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            baselineShift = BaselineShift.Superscript
                         )
                     ) {
-                        append(text.substring(start, span.last + 1))
+                        append((index + 1).toString())
                     }
                 }
                 cursor = maxOf(cursor, span.last + 1)
             }
             if (cursor < text.length) append(text.substring(cursor))
         }
-        val hitRanges = marks.map { (finding, span) ->
-            (span.first + indent until span.last + 1 + indent) to finding
+        val hitRanges = marks.mapIndexed { index, (finding, span) ->
+            val off = indent + shiftBefore[index]
+            (span.first + off until span.last + 1 + off) to finding
         }
         ClickableText(
             text = marked,
@@ -190,7 +214,12 @@ fun EvidenceSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val (statusFg, statusBg) = statusMarkColors(finding.status)
     val statusLabel = finding.status?.label ?: if (finding.needsConfirm) "待人工核实" else "已核对"
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        // 同详情页弹层：纸面白，不跟随 M3 默认的淡紫 surfaceContainer。
+        containerColor = AppColors.CardBg
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -358,7 +387,7 @@ fun DocumentFooter(
     ) {
         HorizontalDivider(thickness = 1.dp, color = AppColors.Line)
         Text(
-            "全文 $charCount 字 · 共 ${paragraphs.size} 段",
+            metas("全文 $charCount 字", "共 ${paragraphs.size} 段"),
             style = MaterialTheme.typography.labelSmall,
             color = AppColors.InkFaint
         )

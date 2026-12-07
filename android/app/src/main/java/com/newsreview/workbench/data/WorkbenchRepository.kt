@@ -5,7 +5,9 @@ import com.newsreview.workbench.domain.check.CheckReport
 import com.newsreview.workbench.domain.flow.ReviewFlow
 import com.newsreview.workbench.domain.model.ActorAction
 import com.newsreview.workbench.domain.model.Article
+import com.newsreview.workbench.domain.model.ArticleImage
 import com.newsreview.workbench.domain.model.ArticleStatus
+import com.newsreview.workbench.domain.model.ArticleTable
 import com.newsreview.workbench.domain.model.ArticleVersion
 import com.newsreview.workbench.domain.model.Adoption
 import com.newsreview.workbench.domain.model.ChainMember
@@ -145,7 +147,12 @@ class WorkbenchRepository {
     // ------------------------------------------------------------ 写稿人动作
 
     /** 导入 Word：新建一篇草稿并立即跑一遍 AI 预检。 */
-    fun importFromDocx(title: String, paragraphs: List<String>): String {
+    fun importFromDocx(
+        title: String,
+        paragraphs: List<String>,
+        tables: List<ArticleTable> = emptyList(),
+        images: List<ArticleImage> = emptyList()
+    ): String {
         val id = "a-imported-${System.currentTimeMillis()}"
         val now = System.currentTimeMillis()
         val article = Article(
@@ -153,6 +160,9 @@ class WorkbenchRepository {
             title = title,
             pushText = "",
             paragraphs = paragraphs,
+            // 导入时把 Word 里的表格与图片一起带进来，阅读页按原顺序还原。
+            tables = tables,
+            images = images,
             status = ArticleStatus.DRAFT,
             versions = listOf(ArticleVersion(1, now, writerName(), "由 Word 导入", paragraphs, submittedNo = null)),
             referenceIds = emptyList(),

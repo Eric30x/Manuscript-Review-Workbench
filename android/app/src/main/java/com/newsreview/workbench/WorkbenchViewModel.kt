@@ -142,11 +142,8 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         val stream = app.assets.open(com.newsreview.workbench.data.DemoData.SAMPLE_DOCX_ASSET)
         val content = DocxReader.read(stream)
         val title = content.title ?: "未命名稿件"
-        repo.notify(
-            if (content.revisions.isEmpty()) "已解析 Word：${content.paragraphs.size} 段"
-            else "已解析 Word：${content.paragraphs.size} 段，识别到 ${content.revisions.size} 处修订（默认接受并留痕）"
-        )
-        repo.importFromDocx(title, content.paragraphs)
+        repo.notify(importSummary("已解析 Word", content))
+        repo.importFromDocx(title, content.paragraphs, content.tables, content.images)
     }.getOrElse {
         repo.notify("解析失败：${it.message}")
         null
@@ -167,16 +164,30 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                 }
             }
             outcome.onSuccess { (displayName, docTitle, content) ->
-                repo.notify(
-                    if (content.revisions.isEmpty()) "已导入 $displayName：${content.paragraphs.size} 段"
-                    else "已导入 $displayName：${content.paragraphs.size} 段，识别到 ${content.revisions.size} 处修订（默认接受并留痕）"
+                repo.notify(importSummary("已导入 $displayName", content))
+                onDone(
+                    repo.importFromDocx(
+                        docTitle ?: displayName.removeSuffix(".docx"),
+                        content.paragraphs,
+                        content.tables,
+                        content.images
+                    )
                 )
-                onDone(repo.importFromDocx(docTitle ?: displayName.removeSuffix(".docx"), content.paragraphs))
             }.onFailure {
                 repo.notify("解析失败：${it.message}")
                 onDone(null)
             }
         }
+    }
+
+    /** 导入结果的一行回执：段 / 表 / 图 / 修订，有哪样报哪样。 */
+    private fun importSummary(prefix: String, content: com.newsreview.workbench.domain.docx.DocxContent): String {
+        val parts = mutableListOf("${content.paragraphs.size} 段")
+        if (content.tables.isNotEmpty()) parts.add("${content.tables.size} 张表")
+        if (content.images.isNotEmpty()) parts.add("${content.images.size} 张图")
+        val head = "$prefix：" + parts.joinToString("、")
+        return if (content.revisions.isEmpty()) head
+        else "$head，识别到 ${content.revisions.size} 处修订（默认接受并留痕）"
     }
 
     fun uploadWord(manuscript: Uri, materials: List<Uri>, id: String?, onReady: (String) -> Unit) {

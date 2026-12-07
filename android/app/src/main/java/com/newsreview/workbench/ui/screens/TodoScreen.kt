@@ -1,9 +1,13 @@
 package com.newsreview.workbench.ui.screens
 
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,84 +15,102 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
 import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleStatus
-import com.newsreview.workbench.domain.model.Role
-import com.newsreview.workbench.domain.model.VerifyStatus
-import com.newsreview.workbench.ui.ScreenTopBar
-import com.newsreview.workbench.ui.StatusChip
-import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.Hairline
+import com.newsreview.workbench.ui.components.ArticleRow
 import com.newsreview.workbench.ui.components.EmptyHint
 import com.newsreview.workbench.ui.components.FilterChips
-import com.newsreview.workbench.ui.components.InfoBanner
-import com.newsreview.workbench.ui.relativeTime
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
+import com.newsreview.workbench.ui.theme.AppType
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
-/**
- * 「待办」列表页。它解决的是"一次处理一堆稿子"里的两个问题：
+/*
+ * 稿件列表（Figma v3 · P2「稿件列表 390」）。
  *
- * 1. 看清总量 —— 首页那张卡片只是一个入口，直接跳进第一条稿子，人不知道自己手里还有几份、
- *    刚才那份排在第几。先把待办的稿子铺成一张清单，心里有数再逐条点进去。
- * 2. 排序 —— 待办不是先来先做。有"证据冲突"的稿子比只有错别字的更该先看，
- *    所以默认按"风险最高优先"排，也可以用"最近更新 / 待核实最多"重排。
+ * 版本只有一个入口，所以这一页同时是"待办清单"和"我的稿件库"：
+ *  顶部 待我处理 / 我发起的 / 全部 三个范围 tab → 下面是状态筛选 chips → 再下面才是清单。
+ * 一行的第二行永远回答"为什么它在我这儿"（等谁、第几轮、谁提交的），
+ * 右侧上方是日期、下方是状态胶囊 —— 扫一眼就知道该先点哪一份。
  *
- * 数据来源：写稿人取 status == RETURNED 的稿子（退回给他改）；审核人取 pendingForMe
- * （轮到他这一级的稿子，仓库里已按 currentStep.role 过滤）。两者共用同一套版式。
+ * 新建 / 导入 Word 收在这一页右上角：v3 把"新建稿件"做成独立页（P13），
+ * 但这一版先把入口挂在这里，保证 Word 里的图、表、超链接能导进来看。
  */
-private val TODO_SORTS = listOf("风险最高优先", "最近更新优先", "待核实最多优先")
-private val WRITER_FILTERS = listOf("全部", "有意见待改", "无意见待改")
+
+private val DAY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd")
+
+private val SCOPE_TITLES = listOf("待我处理", "我发起的", "全部")
+private val STATUS_FILTERS = listOf("全部", "进行中", "已退回", "已签发", "草稿")
 
 @Composable
 fun TodoScreen(
     vm: WorkbenchViewModel,
-    onBack: () -> Unit,
-    onOpenArticle: (String) -> Unit
+    onOpenArticle: (String) -> Unit,
+    onOpenEdit: (String) -> Unit = onOpenArticle
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val isWriter = state.role == Role.WRITER
-    var sort by remember { mutableIntStateOf(0) }
-    var writerFilter by remember { mutableIntStateOf(0) }
+    var scope by remember { mutableIntStateOf(0) }
+    var statusFilter by remember { mutableIntStateOf(0) }
+    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var createOpen by remember { mutableStateOf(false) }
 
-    val base = if (isWriter) {
-        state.articles.filter { it.status == ArticleStatus.RETURNED }
-    } else {
-        state.pendingForMe
+    // 三个范围：待我处理 = 需要有人动手的（审核中 + 已退回）；我发起的 = 名下草稿与已签发；全部 = 一份不落。
+    val pending = state.articles
+        .filter { it.status == ArticleStatus.IN_REVIEW || it.status == ArticleStatus.RETURNED }
+        .sortedByDescending { it.updatedAt }
+    val mine = state.articles
+        .filter { it.status == ArticleStatus.DRAFT || it.status == ArticleStatus.SIGNED }
+        .sortedByDescending { it.updatedAt }
+    val scoped = when (scope) {
+        0 -> pending
+        1 -> mine
+        else -> state.articles.sortedByDescending { it.updatedAt }
     }
-    val filtered = if (isWriter) {
-        when (writerFilter) {
-            1 -> base.filter { it.pendingCount > 0 }
-            2 -> base.filter { it.pendingCount == 0 }
-            else -> base
+    val counts = listOf(pending.size, mine.size, state.articles.size)
+    val rows = scoped
+        .filter { matchesStatus(it, statusFilter) }
+        .filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
+
+    val pickDocx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            // 解析在后台线程跑，成功后直接进详情页看结果（图片 / 表格 / 超链接都在正文里）。
+            vm.importDocx(uri) { id -> if (id != null) onOpenArticle(id) }
         }
-    } else {
-        base
-    }
-    val sorted = when (sort) {
-        1 -> filtered.sortedByDescending { it.updatedAt }
-        2 -> filtered.sortedWith(compareByDescending<Article> { it.confirmCount }.thenByDescending { riskRank(it) })
-        else -> filtered.sortedWith(compareByDescending<Article> { riskRank(it) }.thenByDescending { it.updatedAt })
     }
 
     Column(
@@ -96,151 +118,255 @@ fun TodoScreen(
             .fillMaxSize()
             .background(AppColors.PageBg)
     ) {
-        ScreenTopBar(
-            title = if (isWriter) "待我修改" else "待我处理",
-            subtitle = "${state.role?.label ?: "未登录"} · 共 ${base.size} 份 · " +
-                if (isWriter) "退回的稿件，改完重提" else "轮到我这一级的稿件",
-            onBack = onBack
+        ListHeader(
+            searching = searching,
+            query = query,
+            onQuery = { query = it },
+            onToggleSearch = {
+                searching = !searching
+                if (!searching) query = ""
+            },
+            onCreate = { createOpen = true }
         )
+        ScopeTabs(tabs = SCOPE_TITLES, counts = counts, selected = scope, onSelect = { scope = it })
+        Spacer(Modifier.height(AppSpacing.md))
+        FilterChips(
+            options = STATUS_FILTERS,
+            selected = statusFilter,
+            onSelect = { statusFilter = it },
+            contentPadding = PaddingValues(horizontal = AppSpacing.lg)
+        )
+        Spacer(Modifier.height(AppSpacing.sm))
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = AppSpacing.lg,
                 end = AppSpacing.lg,
-                top = AppSpacing.md,
+                top = AppSpacing.xs,
                 bottom = AppSpacing.xxl
             ),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
         ) {
-            item {
-                InfoBanner(
-                    if (isWriter)
-                        "下面按“最该先改”排序：待处理的意见越多越靠前。点一份进去逐条处理，改完再重新送审。"
-                    else
-                        "下面按“最该先看”排序：有证据冲突、缺证据的稿件排在最前。点一份进去逐条处理。"
-                )
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    if (isWriter) {
-                        FilterChips(
-                            options = WRITER_FILTERS,
-                            selected = writerFilter,
-                            onSelect = { writerFilter = it },
-                            contentPadding = PaddingValues(0.dp)
-                        )
-                    }
-                    FilterChips(
-                        options = TODO_SORTS,
-                        selected = sort,
-                        onSelect = { sort = it },
-                        contentPadding = PaddingValues(0.dp)
-                    )
-                }
-            }
-            if (sorted.isEmpty()) {
-                item {
-                    EmptyHint(
-                        if (isWriter) "没有需要你修改的稿件。"
-                        else "当前没有轮到你这一级的稿件。"
-                    )
-                }
+            if (rows.isEmpty()) {
+                item { EmptyHint(emptyHint(scope, statusFilter, query)) }
             } else {
-                items(sorted, key = { it.id }) { article ->
-                    TodoRow(article = article, onClick = { onOpenArticle(article.id) })
+                items(rows, key = { it.id }) { article ->
+                    ArticleRow(
+                        article = article,
+                        onClick = { onOpenArticle(article.id) },
+                        dateLabel = dayLabel(article.updatedAt)
+                    )
                 }
             }
         }
+    }
+
+    if (createOpen) {
+        CreateSheet(
+            busy = state.busy,
+            onDismiss = { createOpen = false },
+            onBlank = {
+                createOpen = false
+                onOpenEdit(vm.createBlankArticle())
+            },
+            onSample = {
+                createOpen = false
+                vm.importSampleDocx()?.let(onOpenArticle)
+            },
+            onPickFile = {
+                createOpen = false
+                pickDocx.launch(
+                    arrayOf(
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        "application/octet-stream"
+                    )
+                )
+            }
+        )
     }
 }
 
-/**
- * 一份稿子的"最该先看"程度，数字越大越靠前：证据冲突 > 缺乏证据 > 待人工核实 > 其它。
- * 离线规则引擎产出的批注没有 status（为 null），这时退回用批注等级 L3/L2/L1 兜底，
- * 保证没有服务端时排序也不全是并列。
- */
-private fun riskRank(article: Article): Int {
-    var byStatus = 0
-    article.findings.forEach { finding ->
-        val rank = when (finding.status) {
-            VerifyStatus.CONFLICT -> 3
-            VerifyStatus.MISSING_EVIDENCE -> 2
-            VerifyStatus.NEEDS_HUMAN -> 1
-            VerifyStatus.SUPPORTED -> 0
-            VerifyStatus.HUMAN_CONFIRMED, VerifyStatus.HUMAN_IGNORED, null -> 0
+// ------------------------------------------------------------------ 页头
+
+@Composable
+private fun ListHeader(
+    searching: Boolean,
+    query: String,
+    onQuery: (String) -> Unit,
+    onToggleSearch: () -> Unit,
+    onCreate: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = AppSpacing.lg)
+    ) {
+        Spacer(Modifier.height(AppSpacing.md))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(todayLabel(), style = AppType.cardLabel, color = AppColors.InkFaint)
+                Spacer(Modifier.height(6.dp))
+                Text("稿件", style = AppType.page, color = AppColors.Ink)
+            }
+            HeaderIcon(Icons.Outlined.Search, "搜索稿件", onToggleSearch)
+            Spacer(Modifier.width(AppSpacing.xs))
+            HeaderIcon(Icons.Outlined.Add, "新建或导入稿件", onCreate)
         }
-        if (rank > byStatus) byStatus = rank
+        if (searching) {
+            Spacer(Modifier.height(AppSpacing.md))
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQuery,
+                placeholder = { Text("按标题找稿件") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(AppRadius.btn)
+            )
+        }
+        Spacer(Modifier.height(AppSpacing.md))
     }
-    if (byStatus > 0) return byStatus
-    return article.findings
-        .filter { !it.resolved && !it.ignored }
-        .maxOfOrNull { it.level.ordinal } ?: 0
+}
+
+/** 页头图标：40dp 的圆形可点区，跟工作台的铃铛同一套手感。 */
+@Composable
+private fun HeaderIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Icon(
+        imageVector = icon,
+        contentDescription = label,
+        tint = AppColors.Ink,
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .padding(9.dp)
+    )
+}
+
+// ------------------------------------------------------------------ 范围 tab
+
+/**
+ * 三个范围 tab：选中项主色 + 3dp 下划线，下面接着一条全宽 hairline。
+ * 用 IntrinsicSize.Max 让下划线只跟文字一样宽，而不是把整行等分。
+ */
+@Composable
+private fun ScopeTabs(
+    tabs: List<String>,
+    counts: List<Int>,
+    selected: Int,
+    onSelect: (Int) -> Unit
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(22.dp)
+        ) {
+            tabs.forEachIndexed { index, label ->
+                val active = index == selected
+                Column(
+                    modifier = Modifier
+                        .width(IntrinsicSize.Max)
+                        .clickable { onSelect(index) },
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = label,
+                            style = if (active) AppType.section else AppType.rowTitle,
+                            color = if (active) AppColors.Primary else AppColors.InkSoft
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = (counts.getOrNull(index) ?: 0).toString(),
+                            style = AppType.meta,
+                            color = if (active) AppColors.Primary else AppColors.InkFaint
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(if (active) AppColors.Primary else Color.Transparent)
+                    )
+                }
+            }
+        }
+        Hairline()
+    }
+}
+
+// ------------------------------------------------------------------ 新建 / 导入
+
+@Composable
+private fun CreateSheet(
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onBlank: () -> Unit,
+    onSample: () -> Unit,
+    onPickFile: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("新建稿件") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                Text(
+                    "从空白写，或把已经写好的 Word 稿件导进来。导入会保留字体、图片、超链接与表格。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppColors.InkSoft
+                )
+                Spacer(Modifier.height(AppSpacing.sm))
+                CreateOption("从空白开始写", "建好草稿直接进编辑页", busy, onBlank)
+                CreateOption("导入样例 Word", "内置样例，演示时不用带文件", busy, onSample)
+                CreateOption("选一份 .docx", "从手机里的文件导入", busy, onPickFile)
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text("取消") } }
+    )
 }
 
 @Composable
-private fun TodoRow(article: Article, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(AppRadius.card),
-        color = AppColors.CardBg,
-        border = BorderStroke(1.dp, AppColors.Line)
+private fun CreateOption(title: String, subtitle: String, enabled: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(AppRadius.inner))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.md)
     ) {
-        Column(Modifier.padding(AppSpacing.md)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = article.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = AppColors.Ink,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(Modifier.width(AppSpacing.sm))
-                StatusChip(article.status)
-            }
-            Spacer(Modifier.height(AppSpacing.xs))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = todoMeta(article),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = AppColors.InkSoft,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = relativeTime(article.updatedAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AppColors.InkFaint
-                )
-            }
-            val chips = riskChips(article)
-            if (chips.isNotEmpty()) {
-                Spacer(Modifier.height(AppSpacing.sm))
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    chips.forEach { chip -> Tag(chip.first, chip.second, chip.third) }
-                }
-            }
-        }
+        Text(title, style = AppType.rowTitle, color = if (enabled) AppColors.Ink else AppColors.InkFaint)
+        Spacer(Modifier.height(2.dp))
+        Text(subtitle, style = AppType.meta, color = AppColors.InkFaint)
     }
 }
 
-private fun todoMeta(article: Article): String {
-    val stage = article.currentStep?.label ?: article.returnedAt?.label ?: "待处理"
-    return "${article.versionLabel} · $stage"
+// ------------------------------------------------------------------ 小工具
+
+private fun matchesStatus(article: Article, filter: Int): Boolean = when (filter) {
+    1 -> article.status == ArticleStatus.IN_REVIEW
+    2 -> article.status == ArticleStatus.RETURNED
+    3 -> article.status == ArticleStatus.SIGNED
+    4 -> article.status == ArticleStatus.DRAFT
+    else -> true
 }
 
-/** 一行最多三枚风险标签，避免窄屏换行把卡片撑成两截。 */
-private fun riskChips(article: Article): List<Triple<String, Color, Color>> {
-    val conflict = article.findings.count { it.status == VerifyStatus.CONFLICT }
-    val missing = article.findings.count { it.status == VerifyStatus.MISSING_EVIDENCE }
-    val all = buildList {
-        if (conflict > 0) add(Triple("$conflict 处证据冲突", AppColors.DangerBg, AppColors.Danger))
-        if (missing > 0) add(Triple("$missing 处缺证据", AppColors.WarnBg, AppColors.Warn))
-        if (article.confirmCount > 0) add(Triple("${article.confirmCount} 条待核实", AppColors.WarnBg, AppColors.Warn))
-        if (article.pendingCount > 0) add(Triple("${article.pendingCount} 条意见", AppColors.PrimaryContainer, AppColors.Primary))
-    }
-    return if (all.size <= 3) all else all.take(3) + Triple("＋${all.size - 3}", AppColors.Line, AppColors.InkSoft)
+private fun emptyHint(scope: Int, statusFilter: Int, query: String): String = when {
+    query.isNotBlank() -> "没有标题里带“${query.trim()}”的稿件。"
+    statusFilter != 0 -> "这个筛选下暂时没有稿件，换成“全部”看看。"
+    scope == 1 -> "还没有你自己发起的稿件。右上角可以新建或导入。"
+    else -> "当前没有需要你处理的稿件。"
+}
+
+private fun dayLabel(millis: Long): String =
+    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(DAY_FORMAT)
+
+/** 2026-12-06 周三。 */
+private fun todayLabel(): String {
+    val now = java.time.LocalDate.now()
+    val week = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[now.dayOfWeek.value - 1]
+    return "${now.year}-%02d-%02d".format(now.monthValue, now.dayOfMonth) + " " + week
 }

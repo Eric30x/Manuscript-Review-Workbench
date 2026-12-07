@@ -32,6 +32,8 @@ import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleStatus
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
+import com.newsreview.workbench.ui.metaLine
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.components.DocumentPaper
 import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.components.wordMarkCount
@@ -85,7 +87,11 @@ fun EditScreen(
     ) {
         ScreenTopBar(
             title = "编辑稿件",
-            subtitle = if (state.connected) "保存生成新版 · 保存后可重新运行 AI 核验" else "保存生成新版本",
+            subtitle = if (state.connected) {
+                metas("保存生成新版", "保存后可重新运行 AI 核验")
+            } else {
+                metaLine("保存生成新版本")
+            },
             onBack = onBack
         )
 

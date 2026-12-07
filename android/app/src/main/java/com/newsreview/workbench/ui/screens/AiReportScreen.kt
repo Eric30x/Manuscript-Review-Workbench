@@ -39,6 +39,8 @@ import com.newsreview.workbench.domain.model.VerifyStatus
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.metaLine
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.components.AgreementRow
 import com.newsreview.workbench.ui.components.EmptyHint
 import com.newsreview.workbench.ui.components.FindingCard
@@ -94,7 +96,7 @@ fun AiReportScreen(
     ) {
         ScreenTopBar(
             title = article.checkLabel,
-            subtitle = article.title,
+            subtitle = metaLine(article.title),
             onBack = onBack,
             actions = {
                 TextButton(onClick = onOpenMaterials) { Text("材料") }
@@ -159,9 +161,11 @@ fun AiReportScreen(
                             }
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "L1 文字层 ${all.count { it.level == FindingLevel.L1 }} 条 · " +
-                                    "L2 一致性 ${all.count { it.level == FindingLevel.L2 }} 条 · " +
-                                    "L3 判断层 ${all.count { it.level == FindingLevel.L3 }} 条",
+                                metas(
+                                    "L1 文字层 ${all.count { it.level == FindingLevel.L1 }} 条",
+                                    "L2 一致性 ${all.count { it.level == FindingLevel.L2 }} 条",
+                                    "L3 判断层 ${all.count { it.level == FindingLevel.L3 }} 条"
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = AppColors.InkSoft
                             )
@@ -295,7 +299,7 @@ private fun ServerReport(
         compareBy({ if (it.needsConfirm) 0 else 1 }, { it.paragraphIndex })
     )
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(title = article.checkLabel, subtitle = article.title, onBack = onBack)
+        ScreenTopBar(title = article.checkLabel, subtitle = metaLine(article.title), onBack = onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),

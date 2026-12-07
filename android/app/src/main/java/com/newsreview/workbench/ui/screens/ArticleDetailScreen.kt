@@ -1,6 +1,7 @@
 package com.newsreview.workbench.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +25,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -43,12 +49,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
@@ -67,11 +75,14 @@ import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.StatusWord
 import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.Vsep
 import com.newsreview.workbench.ui.components.AgreementRow
 import com.newsreview.workbench.ui.components.AnchoredNoteDialog
 import com.newsreview.workbench.ui.components.ChainBand
 import com.newsreview.workbench.ui.components.CommentCard
 import com.newsreview.workbench.ui.components.DocumentBodyText
+import com.newsreview.workbench.ui.components.DocumentFigure
+import com.newsreview.workbench.ui.components.DocumentTable
 import com.newsreview.workbench.ui.components.DocumentFooter
 import com.newsreview.workbench.ui.components.EmptyHint
 import com.newsreview.workbench.ui.components.EvidenceSheet
@@ -87,6 +98,7 @@ import com.newsreview.workbench.ui.components.WordUploadDialog
 import com.newsreview.workbench.ui.components.chainProgressText
 import com.newsreview.workbench.ui.components.statusUnderlineColor
 import com.newsreview.workbench.ui.formatTime
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.shareDocument
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppMotion
@@ -112,7 +124,8 @@ private const val RAIL_WIDTH_DP = 200
 private const val PANEL_WIDTH_DP = 360
 private const val PEEK_HEIGHT_DP = 64
 
-private val PANEL_TABS = listOf("流转", "批注", "AI 检查")
+/** 流转记录与审核链合并成同一个入口「审核流转」，一条时间线看完全过程。 */
+private val PANEL_TABS = listOf("审核流转", "批注", "AI 检查")
 
 /** 右栏默认页签：写稿人被退回时第一眼要看到退改意见；其余先看流转与链。 */
 private fun defaultPanelTab(role: Role?, article: Article): Int =
@@ -160,16 +173,17 @@ fun ArticleDetailScreen(
     var sheetFinding by remember { mutableStateOf<Finding?>(null) }
     var flash by remember { mutableStateOf<String?>(null) }
 
-    // ------------------------------------------------ 角色 × 状态：能做什么
-    // 联机时以后端 allowed_actions 为准（后端按 handler 判定），离线演示按"角色 × 状态"推。
+    // ------------------------------------------------ 状态：能做什么
+    // v3 起没有"三个角色"：谁都能写、谁都能审。一份稿子能做什么只由它当前的状态决定，
+    // 不再由登录时挑的身份决定（登录页已经没有身份可选了）。
+    // 联机时以后端 allowed_actions 为准（后端按那次请求的账号判定），离线演示按稿件状态推。
     val allowed = article.allowedActions
     val canSubmit = if (connected) allowed.any { it == "SUBMIT" || it == "RESUBMIT" }
-    else role == Role.WRITER && article.status in listOf(ArticleStatus.DRAFT, ArticleStatus.RETURNED)
+    else article.status in listOf(ArticleStatus.DRAFT, ArticleStatus.RETURNED)
     val canReview = if (connected) "RETURN" in allowed
-    else role != null && role != Role.WRITER &&
-        article.status == ArticleStatus.IN_REVIEW && article.currentStep?.role == role
+    else article.status == ArticleStatus.IN_REVIEW
     val canDelete = if (connected) "DELETE" in allowed
-    else role == Role.WRITER && article.status == ArticleStatus.DRAFT
+    else article.status == ArticleStatus.DRAFT
     val canSign = if (connected) "SIGN" in allowed
     else canReview && article.currentStep == ReviewStep.FINAL
     val canPass = if (connected) "PASS" in allowed
@@ -185,7 +199,7 @@ fun ArticleDetailScreen(
     }
 
     // 退回后还没上传新版：主按钮先给出"上传修改稿"，避免直接送审撞后端 409。
-    val needsUploadFirst = canSubmit && connected && role == Role.WRITER &&
+    val needsUploadFirst = canSubmit && connected &&
         article.status == ArticleStatus.RETURNED && !article.isCurrentDraft
 
     val primary: Pair<String, () -> Unit>? = when {
@@ -240,12 +254,6 @@ fun ArticleDetailScreen(
     val paper: @Composable (Boolean) -> Unit = { showInlineActions ->
         val activeFindings = article.findings.filter { !it.ignored && !it.resolved }
         val charCount = article.paragraphs.sumOf { p -> p.count { ch -> !ch.isWhitespace() } }
-        val metaLine = listOf(
-            "第 " + (article.checkRound ?: 1) + " 轮核验",
-            article.versionLabel,
-            charCount.toString() + " 字",
-            "更新 " + formatTime(article.updatedAt)
-        ).joinToString(" · ")
         LazyColumn(
             state = paperListState,
             modifier = Modifier.fillMaxSize(),
@@ -257,90 +265,54 @@ fun ArticleDetailScreen(
             )
         ) {
             item {
-                Masthead(
-                    eyebrow = "审稿工作台 · 稿件详情",
-                    title = article.title,
-                    meta = metaLine,
-                    trailing = {
-                        Column(horizontalAlignment = Alignment.End) {
-                            StatusWord(article.status)
-                            Spacer(Modifier.height(AppSpacing.xxs))
-                            Text(
-                                "在办 · " + (article.handlerName ?: "—"),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AppColors.InkSoft
-                            )
-                            // 签发在这里只做"描边次按钮"：行内那一个实心按钮仍是主行动。
-                            if (canSign && canPass) {
-                                Spacer(Modifier.height(AppSpacing.sm))
-                                OutlinedButton(
-                                    onClick = { showSignConfirm = true },
-                                    modifier = Modifier.height(32.dp),
-                                    contentPadding = PaddingValues(horizontal = AppSpacing.md)
-                                ) {
-                                    Text("签发", style = MaterialTheme.typography.labelMedium)
-                                }
-                            }
-                        }
-                    }
+                // 报头 v3：眉标 → 标题 → 一行 meta → 一行"谁在办"。
+                // 状态簇（状态胶囊 + 版本 / 字数 / 更新时间 + 当前处理人 / 级次 / 等待）照 Figma P3 排布，
+                // 但整体压到 4 行以内 —— 点进稿件第一眼要看到文章，元信息不许占满首屏。
+                Text(
+                    text = "审稿工作台 | 稿件详情",
+                    style = AppType.eyebrow,
+                    color = AppColors.InkFaint
                 )
-                Spacer(Modifier.height(AppSpacing.lg))
+                Spacer(Modifier.height(AppSpacing.sm))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatusWord(article.status)
+                    Vsep()
+                    Text(
+                        text = article.versionLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AppColors.InkFaint
+                    )
+                    Vsep()
+                    Text(
+                        text = charCount.toString() + " 字",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AppColors.InkFaint
+                    )
+                }
+                Spacer(Modifier.height(AppSpacing.xxs))
+                Text(
+                    text = "当前处理人 " + (article.handlerName ?: "—") +
+                        "  |  第 " + (article.checkRound ?: 1) + " 轮" +
+                        "  |  更新 " + formatTime(article.updatedAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AppColors.InkSoft
+                )
                 if (showInlineActions) {
-                    ActionRow(primary = primary, secondaries = secondaries)
                     Spacer(Modifier.height(AppSpacing.lg))
+                    ActionRow(primary = primary, secondaries = secondaries)
                 }
-                if (article.chain.isNotEmpty()) {
-                    ChainBand(members = article.chain)
-                    Spacer(Modifier.height(AppSpacing.xs))
-                    Text(
-                        chainProgressText(article.status, article.chain),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AppColors.InkFaint
-                    )
-                    Spacer(Modifier.height(AppSpacing.md))
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { legendOpen = !legendOpen }
-                        .padding(vertical = AppSpacing.xs),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("标注说明", style = MaterialTheme.typography.labelMedium, color = AppColors.InkFaint)
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        if (legendOpen) "收起" else "展开",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AppColors.InkFaint
-                    )
-                }
-                if (legendOpen) {
-                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        LegendLine(
-                            "待核实",
-                            statusUnderlineColor(VerifyStatus.NEEDS_HUMAN),
-                            "材料里查不到依据，要人来判断"
-                        )
-                        LegendLine(
-                            "存在证据冲突",
-                            statusUnderlineColor(VerifyStatus.CONFLICT),
-                            "材料里的写法跟稿件对不上"
-                        )
-                        LegendLine(
-                            "已有证据支持",
-                            statusUnderlineColor(VerifyStatus.SUPPORTED),
-                            "材料里能找到原句"
-                        )
-                        Text(
-                            "点带下划线的字句，弹出「稿件怎么说 / 材料怎么写」的对照。",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AppColors.InkSoft
-                        )
-                    }
-                    Spacer(Modifier.height(AppSpacing.md))
-                }
+                Spacer(Modifier.height(AppSpacing.lg))
                 // 纸面唯一的边框：一条顶 hairline。
                 Hairline()
+                Spacer(Modifier.height(AppSpacing.xxl))
+                // 纸面里的文档标题：衬线、居中（Figma P3 / P5）。窄屏会折两行，正是"一张纸"的样子。
+                Text(
+                    text = article.title,
+                    style = AppType.docTitle,
+                    color = AppColors.Ink,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(AppSpacing.xl))
                 if (showReturnStrip) {
                     TextButton(onClick = { showReturnStrip = false }, contentPadding = PaddingValues(0.dp)) {
                         Text("↑ 回到批注列表", style = MaterialTheme.typography.labelMedium)
@@ -383,6 +355,23 @@ fun ArticleDetailScreen(
                             )
                         }
                     }
+                    // Word 里带进来的图与表按原位置还原：表在上、图在下，顺序照原文档。
+                    article.tables.filter { it.afterParagraph == index }.forEach { table ->
+                        DocumentTable(table)
+                    }
+                    article.images.filter { it.afterParagraph == index }.forEach { image ->
+                        DocumentFigure(image)
+                    }
+                }
+            }
+
+            // 排在文末（或没标位置）的图表统一收在正文末尾、署名行之前。
+            val tailTables = article.tables.filter { it.afterParagraph < 0 || it.afterParagraph >= article.paragraphs.size }
+            val tailImages = article.images.filter { it.afterParagraph < 0 || it.afterParagraph >= article.paragraphs.size }
+            if (tailTables.isNotEmpty() || tailImages.isNotEmpty()) {
+                item {
+                    tailTables.forEach { DocumentTable(it) }
+                    tailImages.forEach { DocumentFigure(it) }
                 }
             }
 
@@ -421,6 +410,47 @@ fun ArticleDetailScreen(
 
             item {
                 Spacer(Modifier.height(AppSpacing.xl))
+                // 标注说明挪到正文末尾：它是一次性的解释，不该挡在文章前面。
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { legendOpen = !legendOpen }
+                        .padding(vertical = AppSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("标注说明", style = MaterialTheme.typography.labelMedium, color = AppColors.InkFaint)
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (legendOpen) "收起" else "展开",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AppColors.InkFaint
+                    )
+                }
+                if (legendOpen) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        LegendLine(
+                            "待核实",
+                            statusUnderlineColor(VerifyStatus.NEEDS_HUMAN),
+                            "材料里查不到依据，要人来判断"
+                        )
+                        LegendLine(
+                            "存在证据冲突",
+                            statusUnderlineColor(VerifyStatus.CONFLICT),
+                            "材料里的写法跟稿件对不上"
+                        )
+                        LegendLine(
+                            "已有证据支持",
+                            statusUnderlineColor(VerifyStatus.SUPPORTED),
+                            "材料里能查到原句"
+                        )
+                        Text(
+                            "点带底色的字句，弹出「稿件怎么说 / 材料怎么写」的对照。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppColors.InkSoft
+                        )
+                    }
+                    Spacer(Modifier.height(AppSpacing.md))
+                }
                 FontSizeRow(fontIndex = fontIndex, onFontIndex = vm::setDocumentFontIndex)
                 Spacer(Modifier.height(AppSpacing.md))
                 DocumentFooter(paragraphs = article.paragraphs)
@@ -439,7 +469,7 @@ fun ArticleDetailScreen(
                 }
             }
 
-            if (connected && role == Role.WRITER && article.status == ArticleStatus.RETURNED && article.isCurrentDraft) {
+            if (connected && article.status == ArticleStatus.RETURNED && article.isCurrentDraft) {
                 item {
                     Spacer(Modifier.height(AppSpacing.md))
                     InfoBanner(
@@ -521,31 +551,67 @@ fun ArticleDetailScreen(
             Column(modifier = Modifier.fillMaxSize()) {
                 ScreenTopBar(
                     title = article.title,
-                    subtitle = article.versionLabel + " · " + article.status.label +
-                        (article.handlerName?.let { " · 在办 " + it } ?: ""),
+                    subtitle = metas(
+                        article.versionLabel,
+                        article.status.label,
+                        article.handlerName?.let { "在办 " + it }
+                    ),
                     onBack = onBack,
                     actions = {
-                        TextButton(onClick = onOpenAi) { Text("AI 检查") }
+                        // 顶栏右端两个动作照 Figma P3 / P5：Aa = 调正文号，⋯ = 开审核流转 / 批注 / AI 面板。
+                        IconButton(onClick = {
+                            val next = (fontIndex + 1) % AppType.documentSizes.size
+                            vm.setDocumentFontIndex(next)
+                            flash = "正文字号 " + AppType.documentSizes[next].value.toInt()
+                        }) {
+                            Text("Aa", style = AppType.section, color = AppColors.Ink)
+                        }
+                        IconButton(onClick = { sheetOpen = true }) {
+                            Icon(Icons.Default.MoreHoriz, contentDescription = "更多", tint = AppColors.Ink)
+                        }
                     }
                 )
                 Box(modifier = Modifier.weight(1f)) { paper(false) }
                 Surface(onClick = { sheetOpen = true }, color = AppColors.CardBg) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Hairline()
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(PEEK_HEIGHT_DP.dp)
                                 .padding(horizontal = AppSpacing.lg),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.Center
                         ) {
+                            // 这一条就是"链上现在有谁"的可见答案：不展开也能一眼扫到经手人。
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "审核流转",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = AppColors.Ink,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(Modifier.width(AppSpacing.sm))
+                                Text(
+                                    article.chainSize.toString() + " 人在链",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AppColors.InkFaint
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    "上拉展开",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AppColors.InkFaint
+                                )
+                            }
+                            Spacer(Modifier.height(AppSpacing.xxs))
                             Text(
-                                "审核链 · " + article.chainSize + " 人在链",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = AppColors.InkSoft
+                                text = if (article.chain.isEmpty()) "还没有审核链数据。"
+                                else article.chain.joinToString("  →  ") { it.name },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AppColors.InkSoft,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            Spacer(Modifier.weight(1f))
-                            Text("上拉展开", style = MaterialTheme.typography.labelSmall, color = AppColors.InkFaint)
                         }
                     }
                 }
@@ -730,7 +796,9 @@ private fun PanelSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // 弹层就是一块纸面：明确指定白底，别让 M3 的默认 surfaceContainer 带出淡紫。
+        containerColor = AppColors.CardBg
     ) {
         content(
             Modifier
@@ -774,7 +842,7 @@ private fun DetailRail(
         )
         Spacer(Modifier.height(AppSpacing.xxs))
         Text(
-            "当前身份 · " + (role?.label ?: "未登录"),
+            metas("当前身份", role?.label ?: "未登录"),
             modifier = Modifier.padding(horizontal = AppSpacing.lg),
             style = MaterialTheme.typography.labelSmall,
             color = AppColors.InkFaint
@@ -808,22 +876,41 @@ private fun RailItem(label: String, badge: Int? = null, onClick: () -> Unit) {
 private fun ActionRow(primary: Pair<String, () -> Unit>?, secondaries: List<Pair<String, () -> Unit>>) {
     if (primary == null && secondaries.isEmpty()) {
         Text(
-            "当前角色在这一步是旁看，没有可执行的动作。",
+            "这份稿子现在没有待办：等它流转到你手上，这里就会出现对应动作。",
             style = MaterialTheme.typography.bodySmall,
             color = AppColors.InkSoft
         )
         return
     }
+    // 底部动作照 Figma P3 / P5：两个通栏胶囊 —— 描边 = 次动作，实心主色 = 主行动。
+    val pill = RoundedCornerShape(percent = 50)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         secondaries.take(2).forEach { item ->
-            OutlinedButton(onClick = item.second, modifier = Modifier.weight(1f)) { Text(item.first) }
+            OutlinedButton(
+                onClick = item.second,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp),
+                shape = pill,
+                border = BorderStroke(1.dp, AppColors.LineStrong)
+            ) { Text(item.first) }
         }
         primary?.let { item ->
-            Button(onClick = item.second, modifier = Modifier.weight(1f)) { Text(item.first) }
+            Button(
+                onClick = item.second,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp),
+                shape = pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AppColors.Primary,
+                    contentColor = Color.White
+                )
+            ) { Text(item.first) }
         }
     }
 }
@@ -873,12 +960,15 @@ private fun FontSizeRow(fontIndex: Int, onFontIndex: (Int) -> Unit) {
 @Composable
 private fun LegendLine(label: String, color: Color, meaning: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodySmall,
-            color = color,
-            textDecoration = TextDecoration.Underline
-        )
+        // 图例跟着正文的马克笔走：浅底色块 + 深字，而不是下划线。
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(color.copy(alpha = 0.16f))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = AppColors.Ink)
+        }
         Spacer(Modifier.width(AppSpacing.md))
         Text(meaning, style = MaterialTheme.typography.labelSmall, color = AppColors.InkSoft)
     }
@@ -932,7 +1022,8 @@ private fun PanelColumn(
             when (panelTab) {
                 0 -> {
                     item {
-                        SectionCard(title = "审核链") {
+                        // 一个入口看完全过程：链上有谁 + 每一步发生了什么（文档要求合并，底层数据不动）。
+                        SectionCard(title = "审核流转") {
                             Column {
                                 ChainBand(members = article.chain, fallbackText = "还没有审核链数据。")
                                 Spacer(Modifier.height(AppSpacing.sm))
@@ -941,12 +1032,14 @@ private fun PanelColumn(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = AppColors.InkFaint
                                 )
-                            }
-                        }
-                    }
-                    item {
-                        SectionCard(title = "流转记录") {
-                            Column {
+                                Spacer(Modifier.height(AppSpacing.lg))
+                                Text(
+                                    "流转记录",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = AppColors.InkSoft,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(Modifier.height(AppSpacing.xs))
                                 article.timeline.forEachIndexed { index, entry ->
                                     LedgerRow(entry = entry, isLast = index == article.timeline.lastIndex)
                                 }
@@ -1035,8 +1128,10 @@ private fun PanelColumn(
                         SectionCard(title = "本轮 AI 检查") {
                             Column {
                                 Text(
-                                    "第 " + (article.checkRound ?: 1) + " 轮核验 · 待核实 " +
-                                        (report?.confirmRequired ?: 0) + " 条",
+                                    metas(
+                                        "第 " + (article.checkRound ?: 1) + " 轮核验",
+                                        "待核实 " + (report?.confirmRequired ?: 0) + " 条"
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = AppColors.Ink
                                 )

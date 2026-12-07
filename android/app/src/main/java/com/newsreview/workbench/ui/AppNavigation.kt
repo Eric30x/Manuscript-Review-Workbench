@@ -33,6 +33,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.newsreview.workbench.WorkbenchViewModel
@@ -45,7 +46,9 @@ import com.newsreview.workbench.ui.screens.LoginScreen
 import com.newsreview.workbench.ui.screens.MaterialsScreen
 import com.newsreview.workbench.ui.screens.MissingArticleScreen
 import com.newsreview.workbench.ui.screens.PickReviewerScreen
+import com.newsreview.workbench.ui.screens.ProfileScreen
 import com.newsreview.workbench.ui.screens.TodoScreen
+import com.newsreview.workbench.ui.components.PillNav
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppMotion
 
@@ -95,6 +98,7 @@ object Routes {
 
     const val LOGIN = "login"
     const val HOME = "home"
+    const val MINE = "mine"
     const val LIBRARY = "library"
     const val MATERIALS = "materials"
     const val TODO = "todo"
@@ -108,6 +112,9 @@ object Routes {
     fun edit(id: String) = "edit/$id"
     fun pickReviewer(id: String) = "pick/$id"
 }
+
+/** 底部胶囊导航只在"正常业务页"出现；详情 / 编辑 / 选人 / AI 报告 / 登录这些沉浸页不挂。 */
+private val NAV_BAR_ROUTES = setOf(Routes.HOME, Routes.TODO, Routes.LIBRARY, Routes.MINE)
 
 /**
  * 界面外壳。只做三件事：全局 Snackbar、导航图、把 ViewModel 交给各页面。
@@ -131,7 +138,37 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
     Scaffold(
         containerColor = AppColors.PageBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            // 全局只在这里挂一次底部导航；任何页面都不再自己画一条。
+            val entry by navController.currentBackStackEntryAsState()
+            val route = entry?.destination?.route
+            if (route in NAV_BAR_ROUTES) {
+                PillNav(
+                    selected = when (route) {
+                        Routes.TODO -> "todo"
+                        Routes.LIBRARY -> "library"
+                        Routes.MINE -> "mine"
+                        else -> "home"
+                    },
+                    onSelect = { key ->
+                        val target = when (key) {
+                            "todo" -> Routes.TODO
+                            "library" -> Routes.LIBRARY
+                            "mine" -> Routes.MINE
+                            else -> Routes.HOME
+                        }
+                        if (target != route) {
+                            navController.navigate(target) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    }
+                )
+            }
+        }
     ) { innerPadding ->
         Box {
             NavHost(
@@ -173,15 +210,27 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     HomeScreen(
                         vm = vm,
                         onOpenArticle = { id -> vm.openArticle(id) { navController.navigate(Routes.article(id)) } },
-                        onImportWord = {
-                            val id = vm.importSampleDocx()
-                            if (id != null) navController.navigate(Routes.article(id))
-                        },
-                        onNewArticle = { navController.navigate(Routes.edit(vm.createBlankArticle())) },
-                        onOpenLibrary = { navController.navigate(Routes.LIBRARY) },
-                        onOpenMaterials = { navController.navigate(Routes.MATERIALS) },
                         onOpenTodo = { navController.navigate(Routes.TODO) },
-                        onSwitchRole = {
+                        onOpenAi = { id -> navController.navigate(Routes.ai(id)) },
+                        onOpenFlow = { id -> navController.navigate(Routes.article(id)) },
+                        onOpenProfile = { navController.navigate(Routes.MINE) }
+                    )
+                }
+
+                detailScreen(Routes.LIBRARY) { entry ->
+                    LibraryScreen(vm = vm, onBack = { navController.popScreen(entry) })
+                }
+
+                composable(
+                    route = Routes.MINE,
+                    enterTransition = { shellEnter },
+                    exitTransition = { shellExit },
+                    popEnterTransition = { shellEnter },
+                    popExitTransition = { shellExit }
+                ) {
+                    ProfileScreen(
+                        vm = vm,
+                        onLogout = {
                             vm.logout()
                             navController.navigate(Routes.LOGIN) {
                                 popUpTo(Routes.HOME) { inclusive = true }
@@ -190,19 +239,15 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                     )
                 }
 
-                detailScreen(Routes.LIBRARY) { entry ->
-                    LibraryScreen(vm = vm, onBack = { navController.popScreen(entry) })
-                }
-
                 detailScreen(Routes.MATERIALS) { entry ->
                     MaterialsScreen(vm = vm, onBack = { navController.popScreen(entry) })
                 }
 
-                detailScreen(Routes.TODO) { entry ->
+                detailScreen(Routes.TODO) { _ ->
                     TodoScreen(
                         vm = vm,
-                        onBack = { navController.popScreen(entry) },
-                        onOpenArticle = { id -> vm.openArticle(id) { navController.navigate(Routes.article(id)) } }
+                        onOpenArticle = { id -> vm.openArticle(id) { navController.navigate(Routes.article(id)) } },
+                        onOpenEdit = { id -> navController.navigate(Routes.edit(id)) }
                     )
                 }
 

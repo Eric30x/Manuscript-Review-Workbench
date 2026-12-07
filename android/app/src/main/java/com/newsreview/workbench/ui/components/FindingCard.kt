@@ -1,19 +1,27 @@
 package com.newsreview.workbench.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -24,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,68 +73,209 @@ fun FindingCard(
     val (levelBg, levelFg) = when (finding.level) {
         FindingLevel.L1 -> AppColors.DangerBg to AppColors.Danger
         FindingLevel.L2 -> AppColors.WarnBg to AppColors.Warn
-        FindingLevel.L3 -> AppColors.PrimaryContainer to AppColors.Primary
+        FindingLevel.L3 -> AppColors.AiBg to AppColors.Ai
     }
     SectionCard(modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Tag(finding.level.label, levelBg, levelFg)
-            Spacer(Modifier.width(6.dp))
-            // 事实类核验优先显示「在核验什么」（人数口径 / 时间 / 职务…），其余回退到种类名。
-            Tag(
-                if (finding.category != FindingCategory.OTHER) finding.category.label else finding.kind.label,
-                AppColors.Line,
-                AppColors.InkSoft
-            )
-            Spacer(Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.Top) {
+            LevelBadge(finding.level.label, levelBg, levelFg)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    finding.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppColors.Ink,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    finding.detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppColors.InkSoft
+                )
+            }
             statusTag(finding)?.let { (text, background, foreground) -> Tag(text, background, foreground) }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            finding.title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = AppColors.Ink,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(Modifier.height(8.dp))
+
+        if (finding.quote.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            QuoteBox(finding.quote)
+        }
+
         // 没有材料依据时不再显示「材料对照」框，避免出现空对照；问题本身仍然照常列出。
-        if (finding.evidence.isNotEmpty()) MaterialCompare(finding)
-        Spacer(Modifier.height(8.dp))
-        Text(finding.detail, style = MaterialTheme.typography.bodySmall, color = AppColors.Ink)
+        if (finding.evidence.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            MaterialCompare(finding)
+        }
+
         if (finding.suggestions.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
-                "建议改法：${finding.suggestions.joinToString("；")}",
+                "建议改法：" + finding.suggestions.joinToString("；"),
                 style = MaterialTheme.typography.bodySmall,
-                color = AppColors.Primary
+                color = AppColors.Ai
             )
         }
+
+        // 段落信息：类别 / 第几段 / 多少字。分隔一律用浅灰竖线，不用中圆点。
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (finding.category != FindingCategory.OTHER) finding.category.label else finding.kind.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = AppColors.InkFaint
+            )
+            MetaSep()
+            Text(
+                "第 " + (finding.paragraphIndex + 1) + " 段",
+                style = MaterialTheme.typography.labelSmall,
+                color = AppColors.InkFaint
+            )
+            MetaSep()
+            Text(
+                finding.quote.length.toString() + " 字",
+                style = MaterialTheme.typography.labelSmall,
+                color = AppColors.InkFaint
+            )
+        }
+
         if (showActions || onJump != null) {
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // 「定位到原句」是裸露文字 + 左侧定位符号，不做成按钮（批注 4）。
                 if (onJump != null) {
-                    OutlinedButton(onClick = onJump) { Text("定位原文") }
+                    Row(
+                        modifier = Modifier
+                            .clickable(onClick = onJump)
+                            .padding(vertical = 8.dp, horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LocateMark()
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "定位到原句",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AppColors.InkSoft
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
                 }
-                if (showActions) {
-                    if (finding.suggestions.isNotEmpty()) {
-                        when {
-                            adopted -> FilledTonalButton(onClick = onUndo ?: onApply) { Text("撤销采用") }
-                            !finding.resolved -> {
-                                FilledTonalButton(onClick = onApply) { Text("一键采用") }
-                                if (onCopy != null) {
-                                    OutlinedButton(onClick = onCopy) { Text("复制建议") }
-                                }
-                            }
+                if (showActions && finding.suggestions.isNotEmpty()) {
+                    if (adopted) {
+                        BareAction("撤销", AppColors.InkSoft) { (onUndo ?: onApply).invoke() }
+                    } else if (!finding.resolved) {
+                        if (onCopy != null) BareAction("复制", AppColors.InkSoft, onCopy)
+                        TextButton(onClick = onApply, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                            Text(
+                                "一键采用",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = AppColors.Primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.width(2.dp))
+                            Icon(
+                                Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = AppColors.Primary,
+                                modifier = Modifier.size(14.dp)
+                            )
                         }
                     }
-                    OutlinedButton(onClick = onToggleIgnore) {
-                        Text(if (finding.ignored) "恢复" else "忽略")
+                }
+            }
+            if (showActions) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onToggleIgnore, contentPadding = PaddingValues(0.dp)) {
+                        Text(
+                            if (finding.ignored) "恢复这条" else "忽略这条",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppColors.InkFaint
+                        )
                     }
                     if (!finding.resolved) {
-                        TextButton(onClick = onComment) { Text("加批注") }
+                        Spacer(Modifier.width(14.dp))
+                        TextButton(onClick = onComment, contentPadding = PaddingValues(0.dp)) {
+                            Text(
+                                "加批注",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AppColors.InkFaint
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** 级别小方块：必改 / 建议 / 参考（对齐 Figma .lv，11px 700，radius 7）。 */
+@Composable
+private fun LevelBadge(text: String, background: Color, foreground: Color) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(7.dp))
+            .background(background)
+            .padding(horizontal = 7.dp, vertical = 3.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = foreground,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+/** 引文框：左 3dp 主色竖线 + 浅底，读起来就是"被引用的那句原话"。 */
+@Composable
+private fun QuoteBox(quote: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(AppColors.Surface2)
+    ) {
+        Box(
+            Modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .background(AppColors.Primary)
+        )
+        Text(
+            quote,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = AppColors.Ink
+        )
+    }
+}
+
+/** 行内浅灰竖线分隔符。 */
+@Composable
+private fun MetaSep() {
+    Box(
+        Modifier
+            .padding(horizontal = 7.dp)
+            .width(1.dp)
+            .height(10.dp)
+            .background(AppColors.LineStrong)
+    )
+}
+
+/** 「定位到原句」左侧那个符号：一个准星（外圈 + 中心点）。 */
+@Composable
+private fun LocateMark() {
+    Canvas(modifier = Modifier.size(14.dp)) {
+        val r = size.minDimension / 2f
+        drawCircle(color = AppColors.InkSoft, radius = r - 1f, style = Stroke(width = 1.4f))
+        drawCircle(color = AppColors.InkSoft, radius = r * 0.32f)
+    }
+}
+
+/** 裸露的文字动作，不带边框不带底。 */
+@Composable
+private fun BareAction(label: String, color: Color, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 8.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 

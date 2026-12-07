@@ -5,6 +5,7 @@ import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleImage
 import com.newsreview.workbench.domain.model.ArticleStatus
 import com.newsreview.workbench.domain.model.ArticleVersion
+import com.newsreview.workbench.domain.model.ArticleTable
 import com.newsreview.workbench.domain.model.Attachment
 import com.newsreview.workbench.domain.model.ChainMember
 import com.newsreview.workbench.domain.model.CommentStatus
@@ -254,7 +255,27 @@ object DemoData {
             title = "校园开放日报名情况",
             pushText = "校园开放日顺利举行，200 人到场",
             paragraphs = paragraphs,
-            images = listOf(ArticleImage(caption = "图 1 · 开放场所参观现场", placeholder = "开放场所参观现场")),
+            // 演示"Word 里带进来的图表"：一张现场图 + 一张签到统计表，都按原位置插回正文。
+            images = listOf(
+                ArticleImage(
+                    caption = "图 1｜志愿者带领来访者参观实验场所",
+                    placeholder = "开放场所参观现场",
+                    resId = com.newsreview.workbench.R.drawable.demo_open_day,
+                    afterParagraph = 2
+                )
+            ),
+            tables = listOf(
+                ArticleTable(
+                    caption = "表 1｜开放日参观预约与到场统计",
+                    headers = listOf("时段", "预约人数", "到场人数", "到场率"),
+                    rows = listOf(
+                        listOf("09:00–11:00", "120", "112", "93.3%"),
+                        listOf("14:00–16:00", "96", "88", "91.7%"),
+                        listOf("合计", "216", "200", "92.6%")
+                    ),
+                    afterParagraph = 5
+                )
+            ),
             status = ArticleStatus.RETURNED,
             owner = Role.WRITER,
             chain = listOf(

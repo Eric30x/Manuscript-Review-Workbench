@@ -22,9 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.newsreview.workbench.domain.model.ArticleStatus
 import com.newsreview.workbench.domain.model.ChainMember
+import com.newsreview.workbench.ui.metaLine
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
@@ -81,6 +84,13 @@ fun ChainBand(
 
 @Composable
 private fun ChainNode(member: ChainMember) {
+    // 老数据里写稿人这一节点三项都叫「写稿人」（级次 / 姓名 / 状态），
+    // 直接排下来会变成「写稿人 / 写稿人 写稿人」。凡是与上一行重复的字样一律不再写第二遍。
+    val levelText = member.levelLabel
+    val nameText = member.name.takeIf { it.isNotBlank() && it != levelText }
+    val statusText = member.statusLabel.takeIf {
+        it.isNotBlank() && it != levelText && it != nameText
+    }
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -91,24 +101,30 @@ private fun ChainNode(member: ChainMember) {
             )
             Spacer(Modifier.width(AppSpacing.sm))
             Text(
-                member.levelLabel,
+                levelText,
                 style = MaterialTheme.typography.labelSmall,
                 color = AppColors.InkFaint
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                member.name,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (member.isPending) AppColors.InkSoft else AppColors.Ink,
-                fontWeight = if (member.isPending) FontWeight.Normal else FontWeight.Medium
-            )
-            Spacer(Modifier.width(AppSpacing.xs))
-            Text(
-                member.statusLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = nodeColor(member)
-            )
+        if (nameText != null || statusText != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                nameText?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (member.isPending) AppColors.InkSoft else AppColors.Ink,
+                        fontWeight = if (member.isPending) FontWeight.Normal else FontWeight.Medium
+                    )
+                }
+                if (nameText != null && statusText != null) Spacer(Modifier.width(AppSpacing.xs))
+                statusText?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = nodeColor(member)
+                    )
+                }
+            }
         }
     }
 }
@@ -123,11 +139,11 @@ private fun nodeColor(member: ChainMember): Color = when {
 }
 
 /** 链上"还有人没走完"时给一句扫读用的短句，放在链带下方。 */
-fun chainProgressText(status: ArticleStatus, members: List<ChainMember>): String {
+fun chainProgressText(status: ArticleStatus, members: List<ChainMember>): AnnotatedString {
     val reviewers = members.filter { !it.isOwner }
     return when {
-        status == ArticleStatus.SIGNED -> "已签发 · 链上共 ${reviewers.size} 位审稿人"
-        reviewers.isEmpty() -> "还没有审稿人入链"
-        else -> "链上 ${reviewers.size} 人 · 已过 ${reviewers.count { it.isDone || it.isSigned }} 人"
+        status == ArticleStatus.SIGNED -> metas("已签发", "链上共 ${reviewers.size} 位审稿人")
+        reviewers.isEmpty() -> metaLine("还没有审稿人入链")
+        else -> metas("链上 ${reviewers.size} 人", "已过 ${reviewers.count { it.isDone || it.isSigned }} 人")
     }
 }

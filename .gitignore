@@ -5,6 +5,11 @@ backend/samples/sample-docs/
 
 # ---- 本地临时产物：真机/模拟器截图，不回仓 ----
 .shots/
+.tmp/
+
+# ---- 交付产物：APK 是大二进制，走发布渠道，不进仓库 ----
+*.apk
+research/submission/
 
 # ---- Python ----
 __pycache__/

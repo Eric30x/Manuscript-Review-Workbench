@@ -9,9 +9,9 @@ package com.newsreview.workbench.domain.model
  */
 enum class Role(val label: String, val duty: String) {
     WRITER("写稿人", "创建稿件、在线编辑、上传稿件、提交前跑 AI 检查"),
-    REVIEW_L1("编辑", "审稿人账号 · 查看 AI 批注、逐条处理、退回或送下一审"),
-    REVIEW_L2("指导老师", "审稿人账号 · 查看 AI 批注与上轮意见、退回或送下一审"),
-    FINAL("负责人", "审稿人账号 · 复核并确认签发，锁定签发版本")
+    REVIEW_L1("编辑", "查看 AI 批注、逐条处理、退回或送下一审"),
+    REVIEW_L2("指导老师", "查看 AI 批注与上轮意见、退回或送下一审"),
+    FINAL("负责人", "复核并确认签发，锁定签发版本")
 }
 
 /** 人工审核的三个环节。AI 预检不是环节，是贯穿每一级的辅助证据层。 */
@@ -282,9 +282,31 @@ data class TranscriptCue(
     val text: String
 )
 
+/**
+ * 稿件里的图。三种来源：
+ *  - 从 Word 导入的真实位图（bytes，解析 word/media 目录）；
+ *  - 内置演示图的资源 id（resId）；
+ *  - 老数据的文字占位（placeholder，仅当上面两者都没有时显示图注）。
+ *
+ * afterParagraph = 排在第几段之后（-1 表示文末），用来在正文里按原顺序还原。
+ */
 data class ArticleImage(
     val caption: String,
-    val placeholder: String
+    val placeholder: String = "",
+    val bytes: ByteArray? = null,
+    val resId: Int = 0,
+    val afterParagraph: Int = -1
+)
+
+/**
+ * 稿件里的表。按「三线表」渲染（顶线 / 表头下线 / 底线），不做彩色表头。
+ * headers 为表头行；rows 为数据行；afterParagraph 与图片同义。
+ */
+data class ArticleTable(
+    val headers: List<String>,
+    val rows: List<List<String>>,
+    val caption: String? = null,
+    val afterParagraph: Int = -1
 )
 
 data class Article(
@@ -293,6 +315,8 @@ data class Article(
     val pushText: String,
     val paragraphs: List<String>,
     val images: List<ArticleImage> = emptyList(),
+    /** Word 里的表格，按 afterParagraph 在正文里原位还原。 */
+    val tables: List<ArticleTable> = emptyList(),
     val status: ArticleStatus = ArticleStatus.DRAFT,
     /** 写稿人账号。审核链第 0 环，也是"谁能删这份草稿"的判据。 */
     val owner: Role? = null,

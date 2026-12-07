@@ -30,6 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.newsreview.workbench.domain.model.ArticleStatus
@@ -61,10 +65,32 @@ fun relativeTime(millis: Long): String {
     }
 }
 
+/**
+ * 一行元信息：用一根浅色细竖线把若干段并列信息串起来。
+ *
+ * 为什么不用「·」：用户点名过 —— 满屏中圆点「有股 AI 味，不够高级」。
+ * 「·」只保留给紧贴的限定词（例如「已读 · 消息」），凡是"并列罗列"一律走这根竖线。
+ * 竖线用 LineStrong（比正文浅一档），所以读起来像排版里的 hairline，而不是一个字符。
+ */
+fun metas(vararg items: String?): AnnotatedString = metas(items.toList())
+
+fun metas(items: List<String?>): AnnotatedString = buildAnnotatedString {
+    val shown = items.filter { !it.isNullOrBlank() }
+    shown.forEachIndexed { index, item ->
+        if (index > 0) {
+            withStyle(SpanStyle(color = AppColors.LineStrong)) { append("  │  ") }
+        }
+        append(item!!)
+    }
+}
+
+/** 单段文本也套一层，方便统一 [ScreenTopBar] 的副标题类型。 */
+fun metaLine(text: String): AnnotatedString = AnnotatedString(text)
+
 @Composable
 fun ScreenTopBar(
     title: String,
-    subtitle: String? = null,
+    subtitle: AnnotatedString? = null,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
@@ -232,7 +258,7 @@ fun EyebrowTitle(title: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** 状态词的语义文字色。v2：状态只用文字色，不用填充色块。 */
+/** 状态词的语义文字色。 */
 fun statusTextColor(status: ArticleStatus): Color = when (status) {
     ArticleStatus.DRAFT -> AppColors.InkSoft
     ArticleStatus.IN_REVIEW -> AppColors.Primary
@@ -240,19 +266,22 @@ fun statusTextColor(status: ArticleStatus): Color = when (status) {
     ArticleStatus.SIGNED -> AppColors.Success
 }
 
-/** 状态词：纯文字 + 1px 下划线，不用色块。 */
-@Composable
-fun StatusWord(status: ArticleStatus, modifier: Modifier = Modifier) {
-    Text(
-        text = status.label,
-        modifier = modifier,
-        style = MaterialTheme.typography.labelMedium,
-        color = statusTextColor(status),
-        fontWeight = FontWeight.SemiBold
-    )
+/** 状态语义色对：浅底 + 深字（Figma 规范「状态胶囊 = 浅底 + 深字，全站共用一套」）。 */
+fun statusChipColors(status: ArticleStatus): Pair<Color, Color> = when (status) {
+    ArticleStatus.DRAFT -> AppColors.SurfaceSunken to AppColors.InkSoft
+    ArticleStatus.IN_REVIEW -> AppColors.PrimaryContainer to AppColors.Primary
+    ArticleStatus.RETURNED -> AppColors.DangerBg to AppColors.Danger
+    ArticleStatus.SIGNED -> AppColors.SuccessBg to AppColors.Success
 }
 
-/** 兼容旧调用点：v2 起状态不再做成 pill。 */
+/** 状态词：浅底 + 深字的胶囊。v3 起从"纯文字"回到色块，但只走浅底，不用纯色实底。 */
+@Composable
+fun StatusWord(status: ArticleStatus, modifier: Modifier = Modifier) {
+    val (bg, fg) = statusChipColors(status)
+    Tag(text = status.label, background = bg, foreground = fg, modifier = modifier)
+}
+
+/** 兼容旧调用点。 */
 @Composable
 fun StatusChip(status: ArticleStatus) = StatusWord(status)
 
@@ -269,23 +298,39 @@ fun SemanticWord(text: String, color: Color, modifier: Modifier = Modifier) {
 }
 
 /**
- * 小标签。v2：不再填色块，改成"文字 + 同色 1px 细框"，避免一屏出现多个色相。
+ * 小标签 / 状态胶囊。v3：浅底 + 深字，圆角 12，全站共用一套。
+ * 调用点传的一直就是「浅底色 + 深色字」这一对，所以这里直接铺底色即可得到 v3 的观感。
  */
 @Composable
 fun Tag(text: String, background: Color, foreground: Color, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(AppRadius.chip))
-            .background(AppColors.CardBg)
-            .border(1.dp, foreground.copy(alpha = 0.35f), RoundedCornerShape(AppRadius.chip))
-            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xxs)
+            .background(background)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = foreground
+            style = AppType.pill,
+            color = foreground,
+            fontWeight = FontWeight.SemiBold
         )
     }
+}
+
+/**
+ * 正文行内的 1px 竖分隔符。用户点名过：满屏「·」有 AI 味，
+ * 所以 meta 行一律用一根浅灰竖线分隔，不再用中圆点。
+ */
+@Composable
+fun Vsep(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .padding(horizontal = 7.dp)
+            .width(1.dp)
+            .height(10.dp)
+            .background(AppColors.LineStrong)
+    )
 }
 
 @Composable
