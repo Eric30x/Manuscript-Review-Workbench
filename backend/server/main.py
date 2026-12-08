@@ -28,6 +28,7 @@ from ai.ai_review import read_docx_paragraphs, read_material_text, review_docx_f
 
 from . import config, seed, workflow  # noqa: E402
 from .lexicon import LexiconStore  # noqa: E402
+from .manuscript_docx import edit_docx  # noqa: E402
 from .store import ArticleStore, NotFound, docx_metrics, now_iso, safe_filename  # noqa: E402
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -239,6 +240,13 @@ def _manuscript_view(record: dict[str, Any], role: str | None) -> dict[str, Any]
     }
 
 
+def _check_matches_body(check: dict[str, Any], paragraphs: dict[str, str]) -> bool:
+    saved_paragraphs = check.get("paragraphs")
+    if isinstance(saved_paragraphs, dict):
+        return saved_paragraphs == paragraphs
+    return check.get("content_sha") == seed.content_sha(paragraphs)
+
+
 def _enrich_issues_and_summary(
     record: dict[str, Any],
     entry: dict[str, Any],
@@ -300,8 +308,7 @@ def _enrich_issues_and_summary(
         cat = item.get("category") or "OTHER"
         by_category[cat] = by_category.get(cat, 0) + 1
 
-    saved_sha = preserved.get("content_sha")
-    stale = bool(saved_sha and saved_sha != seed.content_sha(paragraphs))
+    stale = not _check_matches_body(preserved, paragraphs)
     summary = {
         "rounds": int(preserved.get("check_round") or entry.get("check_rounds") or 1),
         "last_checked_at": preserved.get("checked_at") or entry.get("last_checked_at"),
@@ -417,7 +424,7 @@ def _apply_content_edit(
     latest_entry = store.version_record(record, latest_v)
     latest_author_role = latest_entry.get("author_role") or record.get("owner")
     sealed = workflow.is_sealed(record, latest_entry)
-    blob = seed.build_docx_bytes(clean_paragraphs)
+    blob = edit_docx(store.manuscript_path(article_id, latest_v), clean_paragraphs)
     actor_name = workflow.account_name(role)
 
     if latest_author_role == role and not sealed:
@@ -466,14 +473,13 @@ def _apply_content_edit(
 
 def _load_prior_issues(target_store: ArticleStore, article_id: str, version: int) -> tuple[list[dict[str, Any]], int]:
     """读取该版本已有的核验问题清单与下一轮次号（避免多轮叠加重复）。"""
-    previous_rounds = target_store.load_check_history(article_id, version)
-    if previous_rounds:
-        last_round = previous_rounds[-1]
-        return list(last_round.get("issues", [])), len(previous_rounds) + 1
     existing = target_store.load_check(article_id, version)
-    if existing:
-        return list(existing.get("issues", [])), int(existing.get("check_round") or 1) + 1
-    return [], 1
+    previous_rounds = target_store.load_check_history(article_id, version)
+    latest = previous_rounds[-1] if previous_rounds else existing
+    if not latest:
+        return [], 1
+    last_round = int(latest.get("check_round") or len(previous_rounds) or 1)
+    return list(latest.get("issues", [])), last_round + 1
 
 
 def _merge_issues(
@@ -519,15 +525,16 @@ def _merge_issues(
 
 
 def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any]:
-    record = _load_or_404(article_id, role)
-    entry = _version_or_404(record, version, role)
-
-    manuscript_path = store.manuscript_path(article_id, version)
-    material_paths = store.material_paths(article_id, version)
-    if record.get("owner") and version != _manuscript_view(record, role)["latest_version"]:
-        raise HTTPException(409, "请检查当前稿件版本，历史批注可直接查询")
-    if record.get("status") == "SIGNED":
-        raise HTTPException(409, "已签发版本已锁定")
+    with store.lock:
+        record = _load_or_404(article_id, role)
+        entry = _version_or_404(record, version, role)
+        if record.get("owner") and version != _manuscript_view(record, role)["latest_version"]:
+            raise HTTPException(409, "请检查当前稿件版本，历史批注可直接查询")
+        if record.get("status") == "SIGNED":
+            raise HTTPException(409, "已签发版本已锁定")
+        manuscript_path = store.manuscript_path(article_id, version)
+        material_paths = store.material_paths(article_id, version)
+        paragraphs = read_docx_paragraphs(manuscript_path)
     previous_return = next(
         (event for event in reversed(record.get("timeline", []))
          if event["action"] == "RETURN" and event["version"] < version),
@@ -537,8 +544,10 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
 
     started = time.perf_counter()
     try:
-        options = {"review_note": previous_return["note"]} if previous_return else {}
-        result = review_docx_files(client, manuscript_path, material_paths, **options)
+        result = _invoke_review(
+            review_docx_files, client, manuscript_path, material_paths, paragraphs,
+            previous_return["note"] if previous_return else None,
+        )
     except ValueError as exc:
         # ai_review 的严格校验没过：模型返回的引用定位不到原文/材料。
         raise HTTPException(status_code=502, detail=f"AI 批注不可用（引用无法定位或格式不符）：{exc}") from exc
@@ -555,7 +564,6 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
             close()
     elapsed_ms = int((time.perf_counter() - started) * 1000)
 
-    paragraphs = read_docx_paragraphs(manuscript_path)
     raw_issues = result.get("issues", []) if isinstance(result, dict) else []
     ai_issues = verification.normalize_issues(raw_issues, paragraphs)
 
@@ -572,39 +580,40 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
     rule_count = len(rule_issues)
     ai_count = len(ai_issues)
 
-    # 重新核验"只增不减不改"：旧问题一条不减、一字不改，只追加本轮新发现的。
-    prior_issues, round_no = _load_prior_issues(store, article_id, version)
-    issues = _merge_issues(prior_issues, rule_issues, ai_issues, round_no)
-    payload: dict[str, Any] = {
-        "article_id": article_id,
-        "version": version,
-        "checked_at": now_iso(),
-        "model": config.model(),
-        "elapsed_ms": elapsed_ms,
-        "manuscript": {
-            "name": entry["manuscript"]["name"],
-            "paragraph_count": len(paragraphs),
-        },
-        "materials": [{"name": item["name"]} for item in entry["materials"]],
-        "paragraphs": paragraphs,
-        "issue_count": len(issues),
-        "issues": issues,
-        "check_round": round_no,
-        "new_issue_count": len(issues) - len(prior_issues),
-        "disclaimer": DISCLAIMER,
-        "reviewed_return": previous_return,
-        "content_sha": seed.content_sha(paragraphs),
-        "degraded": False,
-        "ai_error": None,
-        "rule_count": rule_count,
-        "ai_count": ai_count,
-    }
     with store.lock:
         current = _load_or_404(article_id, role)
-        if current.get("owner") and (
-            current.get("status") == "SIGNED" or version != _manuscript_view(current, role)["latest_version"]
+        if (
+            current.get("status") == "SIGNED"
+            or (current.get("owner") and version != _manuscript_view(current, role)["latest_version"])
+            or read_docx_paragraphs(manuscript_path) != paragraphs
         ):
             raise HTTPException(409, "稿件状态或版本已变化，请刷新后重试")
+        prior_issues, round_no = _load_prior_issues(store, article_id, version)
+        issues = _merge_issues(prior_issues, rule_issues, ai_issues, round_no)
+        payload: dict[str, Any] = {
+            "article_id": article_id,
+            "version": version,
+            "checked_at": now_iso(),
+            "model": config.model(),
+            "elapsed_ms": elapsed_ms,
+            "manuscript": {
+                "name": entry["manuscript"]["name"],
+                "paragraph_count": len(paragraphs),
+            },
+            "materials": [{"name": item["name"]} for item in entry["materials"]],
+            "paragraphs": paragraphs,
+            "issue_count": len(issues),
+            "issues": issues,
+            "check_round": round_no,
+            "new_issue_count": len(issues) - len(prior_issues),
+            "disclaimer": DISCLAIMER,
+            "reviewed_return": previous_return,
+            "content_sha": seed.content_sha(paragraphs),
+            "degraded": False,
+            "ai_error": None,
+            "rule_count": rule_count,
+            "ai_count": ai_count,
+        }
         store.append_check(article_id, version, payload, round_no)
     return payload
 
@@ -613,14 +622,19 @@ def _public_job(job: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in job.items() if not k.startswith("_")}
 
 
-def _invoke_review_lenient(review_fn, client, manuscript_path, material_paths, review_note: str | None) -> dict:
-    """调用 AI 核验函数，尽量传 strict=False，并兼容单测里只接基本参数的桩函数。"""
+def _invoke_review(
+    review_fn, client, manuscript_path, material_paths, paragraphs, review_note: str | None,
+    *, strict: bool = True,
+) -> dict:
+    """核验读取时的正文快照，同时兼容只接收文件参数的调用方。"""
     kwargs: dict[str, Any] = {}
     try:
         sig = inspect.signature(review_fn)
         has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
-        if has_var_kw or "strict" in sig.parameters:
+        if not strict and (has_var_kw or "strict" in sig.parameters):
             kwargs["strict"] = False
+        if has_var_kw or "paragraphs" in sig.parameters:
+            kwargs["paragraphs"] = paragraphs
         if review_note and (has_var_kw or "review_note" in sig.parameters):
             kwargs["review_note"] = review_note
     except (TypeError, ValueError):
@@ -649,11 +663,15 @@ def _execute_check_job(
     try:
         # 阶段 1：读取正文与材料
         _update(stage="PARSE", stage_label="读取正文", progress=0.08)
-        record = target_store.load(article_id)
-        entry = target_store.version_record(record, version)
-        manuscript_path = target_store.manuscript_path(article_id, version)
-        material_paths = target_store.material_paths(article_id, version)
-        paragraphs = read_docx_paragraphs(manuscript_path)
+        with target_store.lock:
+            record = target_store.load(article_id)
+            workflow.ensure_read(record, role)
+            entry = target_store.version_record(record, version)
+            if not workflow.is_version_visible(record, entry, role):
+                raise RuntimeError("该修订尚未送审或不存在")
+            manuscript_path = target_store.manuscript_path(article_id, version)
+            material_paths = target_store.material_paths(article_id, version)
+            paragraphs = read_docx_paragraphs(manuscript_path)
         c_sha = seed.content_sha(paragraphs)
         previous_return = next(
             (event for event in reversed(record.get("timeline", []))
@@ -696,12 +714,14 @@ def _execute_check_job(
         client = None
         try:
             client = client_factory()
-            ai_res = _invoke_review_lenient(
+            ai_res = _invoke_review(
                 review_fn,
                 client,
                 manuscript_path,
                 material_paths,
+                paragraphs,
                 previous_return["note"] if previous_return else None,
+                strict=False,
             )
             if isinstance(ai_res, dict) and isinstance(ai_res.get("issues"), list):
                 ai_raw = ai_res["issues"]
@@ -731,8 +751,14 @@ def _execute_check_job(
 
         with target_store.lock:
             current = target_store.load(article_id)
+            workflow.ensure_read(current, role)
             if current.get("status") == "SIGNED":
                 raise RuntimeError("已签发版本已锁定")
+            if (
+                version != _manuscript_view(current, role)["latest_version"]
+                or read_docx_paragraphs(manuscript_path) != paragraphs
+            ):
+                raise RuntimeError("稿件正文已变化，请重新核验")
             prior_issues, round_no = _load_prior_issues(target_store, article_id, version)
             merged = _merge_issues(prior_issues, rule_issues, ai_issues, round_no)
 
@@ -1179,13 +1205,20 @@ def review_action(article_id: str, request: workflow.ActionRequest, role: workfl
             raise HTTPException(409, "稿件版本已变化，请刷新")
         if request.action not in workflow.allowed_actions(record, role):
             raise HTTPException(403, "当前角色或审核环节不能执行此操作")
+        paragraphs = None
         if request.action in workflow.SUBMISSION_ACTIONS:
             if request.channel not in ("COLLEGE_WECHAT", "SCHOOL_SITE", "INNER_NOTICE"):
                 raise HTTPException(422, "发布渠道无效")
-            if config.require_check() and store.load_check(article_id, version) is None:
-                raise HTTPException(409, "请先完成 AI 检查再送审")
+            if config.require_check():
+                check = store.load_check(article_id, version)
+                if check is None:
+                    raise HTTPException(409, "请先完成 AI 检查再送审")
+                paragraphs = read_docx_paragraphs(store.manuscript_path(article_id, version))
+                if not _check_matches_body(check, paragraphs):
+                    raise HTTPException(409, "正文已修改，请重新核验后再送审")
         if request.paragraph_id is not None or request.quote is not None:
-            paragraphs = read_docx_paragraphs(store.manuscript_path(article_id, version))
+            if paragraphs is None:
+                paragraphs = read_docx_paragraphs(store.manuscript_path(article_id, version))
             text = paragraphs.get(request.paragraph_id or "", "")
             if not text or not ai_review.quote_in(request.quote, text):
                 raise HTTPException(422, "请选择正文段落和可定位的原句")
@@ -1646,9 +1679,16 @@ def get_lexicon_log(role: workflow.Account) -> dict[str, Any]:
 
 @app.post("/api/demo/reset", summary="归档旧稿件并重置 6 篇演示数据与默认词库")
 def reset_demo(role: workflow.Account) -> dict[str, int]:
-    with _jobs_lock:
-        for jid in [k for k, v in _jobs.items() if v.get("_root") == store.root]:
-            _jobs.pop(jid, None)
-    seeded = seed.seed_demo_data(store, _lexicon_store(), archive_existing=True)
-    _auto_seeded_roots.add(store.root)
+    if not config.demo_reset_enabled():
+        raise HTTPException(404, "演示重置未启用")
+    if role is None:
+        raise HTTPException(401, "请先登录")
+    if role != "FINAL":
+        raise HTTPException(403, "只有负责人能重置演示数据")
+    with store.lock:
+        seeded = seed.seed_demo_data(store, _lexicon_store(), archive_existing=True)
+        with _jobs_lock:
+            for jid in [k for k, v in _jobs.items() if v.get("_root") == store.root]:
+                _jobs.pop(jid, None)
+        _auto_seeded_roots.add(store.root)
     return {"seeded": seeded}

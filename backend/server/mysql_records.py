@@ -52,3 +52,12 @@ class MySQLRecords:
 
     def delete(self, article_id: str) -> None:
         self.execute("DELETE FROM workbench_manuscripts WHERE article_id = %s", (article_id,))
+
+    def delete_many(self, article_ids: list[str]) -> None:
+        with self.connect(**{**self.options, "autocommit": False}) as connection:
+            with connection.cursor() as cursor:
+                cursor.executemany(
+                    "DELETE FROM workbench_manuscripts WHERE article_id = %s",
+                    [(article_id,) for article_id in article_ids],
+                )
+            connection.commit()

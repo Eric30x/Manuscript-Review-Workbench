@@ -245,7 +245,16 @@ class ArticleStore:
             record = self.load(article_id)
             entry = self.version_record(record, version)
             path = self.manuscript_path(article_id, version)
-            path.write_bytes(manuscript_bytes)
+            previous_bytes = path.read_bytes()
+            original = self.version_dir(article_id, version) / "original.docx"
+            temporary = original.with_name("manuscript-edit.tmp")
+            if previous_bytes != manuscript_bytes:
+                if not original.exists():
+                    backup = original.with_suffix(".tmp")
+                    backup.write_bytes(previous_bytes)
+                    backup.replace(original)
+                temporary.write_bytes(manuscript_bytes)
+                temporary.replace(path)
             stamp = edited_at or now_iso()
             excerpt, word_count = docx_metrics(path)
             if title and title.strip():
@@ -260,7 +269,13 @@ class ArticleStore:
             if author is not None:
                 entry["author"] = author
             record["updated_at"] = stamp
-            self._write_record(record)
+            try:
+                self._write_record(record)
+            except Exception:
+                if previous_bytes != manuscript_bytes:
+                    temporary.write_bytes(previous_bytes)
+                    temporary.replace(path)
+                raise
             return record
 
     def carry_check(self, article_id: str, from_version: int, to_version: int) -> None:
@@ -456,7 +471,8 @@ class ArticleStore:
         if not folder.exists():
             return []
         payloads: list[dict[str, Any]] = []
-        for path in sorted(folder.glob("round-*.json")):
+        paths = [path for path in folder.glob("round-*.json") if path.stem[6:].isdigit()]
+        for path in sorted(paths, key=lambda path: int(path.stem[6:])):
             try:
                 payloads.append(json.loads(path.read_text(encoding="utf-8")))
             except json.JSONDecodeError:
@@ -486,17 +502,21 @@ class ArticleStore:
     def archive_all_articles(self) -> Path | None:
         """把当前所有稿件目录归档到 data/_trash/<timestamp>/（演示重置用）。"""
         with self.lock:
-            if self.records:
-                for rec in self.records.list_all():
-                    self.records.delete(rec["article_id"])
-            if not self.articles_dir.exists():
-                return None
-            items = list(self.articles_dir.iterdir())
-            if not items:
+            records = self.records.list_all() if self.records else []
+            for record in records:
+                folder = self.article_dir(record["article_id"])
+                folder.mkdir(parents=True, exist_ok=True)
+                self._atomic_json(folder / "article.json", record)
+            if not self.articles_dir.exists() or not any(self.articles_dir.iterdir()):
                 return None
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
             trash_dir = self.root / "_trash" / stamp
-            trash_dir.mkdir(parents=True, exist_ok=True)
-            for item in items:
-                shutil.move(str(item), str(trash_dir / item.name))
+            trash_dir.parent.mkdir(parents=True, exist_ok=True)
+            self.articles_dir.rename(trash_dir)
+            if self.records and records:
+                try:
+                    self.records.delete_many([record["article_id"] for record in records])
+                except Exception:
+                    trash_dir.rename(self.articles_dir)
+                    raise
             return trash_dir
