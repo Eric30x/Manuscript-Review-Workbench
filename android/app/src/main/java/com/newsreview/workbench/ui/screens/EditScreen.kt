@@ -1,58 +1,53 @@
 package com.newsreview.workbench.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
 import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleStatus
+import com.newsreview.workbench.domain.model.Role
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
+import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.metaLine
-import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.components.DocumentPaper
-import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.components.wordMarkCount
+import com.newsreview.workbench.ui.formatTime
 import com.newsreview.workbench.ui.theme.AppColors
+import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
+import com.newsreview.workbench.ui.theme.AppType
+import kotlinx.coroutines.delay
 
 /**
- * 写稿人编辑页。保存 = 生成一个新版本（留痕），并立即重跑一遍 AI 预检。
- * 送审不再选发布渠道；改为去送审选人页（PG-08）挑下一位审稿人。
- *
- * 正文是一整篇连续文本（一张"文稿纸"，见 DocumentPaper），段落之间空一行，
- * 不再是"一段一个输入框"。
+ * 沉浸稿纸编辑器（支持写稿人新建/改稿 + 审稿人审中微调正文留痕）：
+ * - 本地草稿自动防丢暂存（停止输入 500ms 自动落盘，异常退出可一键恢复）
+ * - 一键排版整理（清理多余空格与误输英文标点）
+ * - 支持「保存」「保存并让小审检查」「保存并送审」
  */
 @Composable
 fun EditScreen(
     vm: WorkbenchViewModel,
     articleId: String,
     onBack: () -> Unit,
-    onPickReviewer: () -> Unit
+    onPickReviewer: () -> Unit,
+    onSavedAndCheck: (String) -> Unit = { onBack() }
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val article = state.article(articleId)
@@ -61,23 +56,80 @@ fun EditScreen(
         return
     }
 
+    val isReviewerEdit = state.role != null && state.role != Role.WRITER
+    val cacheKey = "edit-$articleId"
+    val cachedDraft = remember(articleId) { vm.loadDraftCache(cacheKey) }
+    val originalBody = remember(articleId, article.latestVersionNo) {
+        article.paragraphs.joinToString("\n\n")
+    }
+    var showRestoreBanner by remember(articleId) {
+        mutableStateOf(
+            cachedDraft != null &&
+                (cachedDraft.title != article.title || cachedDraft.body != originalBody) &&
+                cachedDraft.body.isNotBlank()
+        )
+    }
+
     var title by remember(articleId) { mutableStateOf(article.title) }
-    var pushText by remember(articleId) { mutableStateOf(article.pushText) }
-    var body by remember(articleId) { mutableStateOf(article.paragraphs.joinToString("\n\n")) }
-    var note by remember(articleId) { mutableStateOf(defaultNote(article)) }
-    fun save(onSaved: () -> Unit) {
-        // 空行只用来分段，不写成空段落。
+    var body by remember(articleId) { mutableStateOf(originalBody) }
+    var note by remember(articleId) { mutableStateOf(defaultNote(article, isReviewerEdit)) }
+    var lastAutoSavedAt by remember { mutableLongStateOf(0L) }
+
+    // 自动防丢暂存（防抖 500ms）
+    LaunchedEffect(title, body, note) {
+        if (title == article.title && body == originalBody) return@LaunchedEffect
+        delay(500)
+        vm.saveDraftCache(cacheKey, title, body, note)
+        lastAutoSavedAt = System.currentTimeMillis()
+    }
+
+    fun cleanFormatting() {
+        val cleaned = body
+            .replace("\r\n", "\n")
+            .split("\n")
+            .map { line ->
+                line.trim()
+                    .replace(Regex("([\\u4e00-\\u9fff]),([\\u4e00-\\u9fff])"), "$1，$2")
+                    .replace(Regex("([\\u4e00-\\u9fff]);([\\u4e00-\\u9fff])"), "$1；$2")
+                    .replace(Regex("([\\u4e00-\\u9fff]):([\\u4e00-\\u9fff])"), "$1：$2")
+            }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n\n")
+        body = cleaned
+        vm.notify("已完成段落与中文标点轻整理")
+    }
+
+    fun save(afterSave: (String) -> Unit) {
         val paragraphs = body.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
         if (title.isBlank()) {
             vm.notify("标题不能为空")
             return
         }
         if (paragraphs.isEmpty()) {
-            vm.notify("正文至少要有一段")
+            vm.notify("正文至少需要一段内容")
             return
         }
-        vm.saveRevision(article.id, title.trim(), pushText.trim(), paragraphs, note.ifBlank { "编辑稿件" }, onSaved)
+        // 新建本地空白稿如果已连后端且还没在后端落盘，直接走 createFromText
+        if (state.connected && article.id.startsWith("a-local-")) {
+            vm.createFromText(title.trim(), paragraphs) { newId ->
+                vm.clearDraftCache(cacheKey)
+                afterSave(newId)
+            }
+        } else {
+            vm.saveRevision(
+                id = article.id,
+                title = title.trim(),
+                pushText = "",
+                paragraphs = paragraphs,
+                note = note.ifBlank { defaultNote(article, isReviewerEdit) },
+                onSaved = { afterSave(article.id) }
+            )
+        }
     }
+
+    val charCount = body.count { !it.isWhitespace() }
+    val paragraphCount = body.split("\n").count { it.isNotBlank() }
+    val markCount = wordMarkCount(body)
 
     Column(
         modifier = Modifier
@@ -86,13 +138,25 @@ fun EditScreen(
             .imePadding()
     ) {
         ScreenTopBar(
-            title = "编辑稿件",
-            subtitle = if (state.connected) {
-                metas("保存生成新版", "保存后可重新运行 AI 核验")
-            } else {
-                metaLine("保存生成新版本")
-            },
-            onBack = onBack
+            title = if (isReviewerEdit) "审稿修订正文" else "编辑稿件",
+            subtitle = metaLine(
+                when {
+                    lastAutoSavedAt > 0L -> "防丢暂存 ${formatTime(lastAutoSavedAt)}"
+                    isReviewerEdit -> "保存后将生成审稿修订版本并自动留痕"
+                    else -> "自动防丢暂存 · 保存生成新版本"
+                }
+            ),
+            onBack = onBack,
+            actions = {
+                IconButton(onClick = ::cleanFormatting) {
+                    Icon(
+                        Icons.Outlined.CleaningServices,
+                        contentDescription = "一键整理排版",
+                        tint = AppColors.InkSoft,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         )
 
         Column(
@@ -102,44 +166,97 @@ fun EditScreen(
                 .padding(horizontal = AppSpacing.lg)
         ) {
             Spacer(Modifier.height(AppSpacing.xs))
-            InfoBanner(
-                "当前 AI 批注 ${article.findings.size} 条，其中待核实 ${article.confirmCount} 条。" +
-                    if (state.connected) "保存后可对新正文重新核验。" else "保存后将按新正文重检。"
-            )
-            Spacer(Modifier.height(AppSpacing.md))
+
+            // 防丢草稿恢复提示条
+            if (showRestoreBanner && cachedDraft != null) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(AppRadius.inner),
+                    color = AppColors.WarnBg,
+                    border = BorderStroke(1.dp, AppColors.Warn.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Outlined.Restore, contentDescription = null, tint = AppColors.Warn, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("检测到未保存的本地暂存草稿", style = AppType.pill, color = AppColors.Warn)
+                            Text("保存于 ${formatTime(cachedDraft.savedAt)}", style = AppType.ledger, color = AppColors.InkSoft)
+                        }
+                        TextButton(
+                            onClick = {
+                                title = cachedDraft.title
+                                body = cachedDraft.body
+                                if (cachedDraft.note.isNotBlank()) note = cachedDraft.note
+                                showRestoreBanner = false
+                                vm.notify("已恢复暂存内容")
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
+                        ) {
+                            Text("恢复", color = AppColors.Warn, fontWeight = FontWeight.SemiBold)
+                        }
+                        TextButton(
+                            onClick = {
+                                vm.clearDraftCache(cacheKey)
+                                showRestoreBanner = false
+                            },
+                            contentPadding = PaddingValues(horizontal = 6.dp)
+                        ) {
+                            Text("忽略", color = AppColors.InkFaint)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(AppSpacing.sm))
+            }
+
+            // 退回修改提示（如果正在改被退回的稿）
+            if (article.status == ArticleStatus.RETURNED && !article.returnNote.isNullOrBlank()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(AppRadius.inner),
+                    color = AppColors.DangerBg,
+                    border = BorderStroke(1.dp, AppColors.Danger.copy(alpha = 0.3f))
+                ) {
+                    Column(Modifier.padding(AppSpacing.md)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Tag("退改意见", AppColors.CardBg, AppColors.Danger)
+                            article.returnedBy?.let {
+                                Text("来自 $it", style = AppType.ledger, color = AppColors.Danger)
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(article.returnNote, style = MaterialTheme.typography.bodySmall, color = AppColors.Ink)
+                    }
+                }
+                Spacer(Modifier.height(AppSpacing.sm))
+            }
+
             DocumentPaper(
                 title = title,
                 onTitleChange = { title = it },
                 body = body,
                 onBodyChange = { body = it },
-                charCount = body.count { !it.isWhitespace() },
-                paragraphCount = body.split("\n").count { it.isNotBlank() },
-                markCount = wordMarkCount(body)
+                charCount = charCount,
+                paragraphCount = paragraphCount,
+                markCount = markCount
             )
-            if (!state.connected) {
-                Spacer(Modifier.height(AppSpacing.md))
-                SectionCard(title = "推送文案") {
-                    OutlinedTextField(
-                        value = pushText,
-                        onValueChange = { pushText = it },
-                        label = { Text("订阅号列表里独立出现的那句话") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
+
             Spacer(Modifier.height(AppSpacing.md))
-            SectionCard(title = "版本说明") {
+            SectionCard(title = "版本修订说明") {
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("这一版改了什么（会记进版本记录）") },
-                    modifier = Modifier.fillMaxWidth()
+                    placeholder = { Text("简述本次改动，方便后续版本 Diff 追溯") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(AppRadius.btn)
                 )
             }
             Spacer(Modifier.height(AppSpacing.xl))
         }
 
-        // 底部操作条：一条 hairline 分开，不用阴影（规范：层次靠边框）。
         HorizontalDivider(thickness = 1.dp, color = AppColors.Line)
         Surface(color = AppColors.CardBg) {
             Row(
@@ -150,25 +267,42 @@ fun EditScreen(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
             ) {
                 OutlinedButton(
-                    onClick = { save(onBack) }, enabled = !state.busy,
-                    modifier = Modifier.weight(1f)
+                    onClick = { save { onBack() } },
+                    enabled = !state.busy,
+                    modifier = Modifier
+                        .weight(0.85f)
+                        .height(46.dp),
+                    shape = RoundedCornerShape(AppRadius.btn)
                 ) {
-                    Text("保存")
+                    Text("仅保存")
                 }
                 Button(
-                    onClick = { save(onPickReviewer) }, enabled = !state.busy,
-                    modifier = Modifier.weight(1f)
+                    onClick = { save { savedId -> onSavedAndCheck(savedId) } },
+                    enabled = !state.busy,
+                    modifier = Modifier
+                        .weight(1.35f)
+                        .height(46.dp),
+                    shape = RoundedCornerShape(AppRadius.btn),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AppColors.Ai,
+                        contentColor = Color.White
+                    )
                 ) {
-                    Text(if (article.status == ArticleStatus.RETURNED) "保存并重新送审" else "保存并送审")
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (isReviewerEdit) "保存修订并核验" else "保存并让小审检查",
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
     }
-
 }
 
-private fun defaultNote(article: Article): String = when (article.status) {
-    ArticleStatus.RETURNED -> "按退改意见修改"
-    ArticleStatus.IN_REVIEW -> "修订"
-    else -> "首次提交"
+private fun defaultNote(article: Article, isReviewerEdit: Boolean): String = when {
+    isReviewerEdit -> "审稿人微调正文"
+    article.status == ArticleStatus.RETURNED -> "按退改意见修改"
+    article.versions.isEmpty() -> "首次起草"
+    else -> "修改完善稿件"
 }

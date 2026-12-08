@@ -73,6 +73,8 @@ def fake_result() -> dict:
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.delenv("WORKBENCH_DEMO_PASSWORD", raising=False)
+    monkeypatch.setenv("WORKBENCH_REQUIRE_CHECK", "0")
+    monkeypatch.setenv("WORKBENCH_AUTO_SEED", "0")
     monkeypatch.setattr(server_main, "store", ArticleStore(tmp_path / "data"))
     monkeypatch.setattr(server_main, "build_client", lambda: object())
     monkeypatch.setattr(server_main, "review_docx_files", lambda *args, **kwargs: fake_result())

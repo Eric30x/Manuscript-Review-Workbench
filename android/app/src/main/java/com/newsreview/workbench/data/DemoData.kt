@@ -56,10 +56,10 @@ object DemoData {
      * 名字里不写级次（§3.1）：第几审由审核链在运行时给，登录时只有一个职务身份。
      */
     val roleNames: Map<Role, String> = mapOf(
-        Role.WRITER to "写稿人",
-        Role.REVIEW_L1 to "编辑",
-        Role.REVIEW_L2 to "指导老师",
-        Role.FINAL to "负责人"
+        Role.WRITER to Role.WRITER.displayName,
+        Role.REVIEW_L1 to Role.REVIEW_L1.displayName,
+        Role.REVIEW_L2 to Role.REVIEW_L2.displayName,
+        Role.FINAL to Role.FINAL.displayName
     )
 
     /** 审核链成员。写法与后端 `workflow.chain_members` 一致：第 0 环是写稿人，之后按入链顺序。 */

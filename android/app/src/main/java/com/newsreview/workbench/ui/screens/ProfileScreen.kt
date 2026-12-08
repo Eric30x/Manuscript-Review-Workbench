@@ -1,44 +1,41 @@
 package com.newsreview.workbench.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
 import com.newsreview.workbench.ui.Hairline
-import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.components.MascotMood
+import com.newsreview.workbench.ui.components.XiaoShenMascot
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
+import com.newsreview.workbench.ui.theme.AppType
 
 /**
- * 「我的」。v3 起登录不再选身份（文档 §1.3），所以这里承担旧登录页的收尾功能：
- * 亮出实名身份、后端连接状态，以及退出登录 / 换服务地址的唯一入口。
+ * 「我的」工作台设置与角色切换页：
+ * - 当前实名身份卡 + 小审搭档
+ * - 一键切换全部 4 个协作角色（写稿人 / 编辑 / 指导老师 / 负责人）
+ * - 后端同步状态 + 一键重置 6 篇演示测试稿件 + 退出登录
  */
 @Composable
 fun ProfileScreen(
@@ -46,92 +43,164 @@ fun ProfileScreen(
     onLogout: () -> Unit
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val role = state.role
+    var showResetConfirm by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().background(AppColors.PageBg)) {
-        ScreenTopBar(title = "我的")
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xl)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppColors.PageBg)
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(start = AppSpacing.lg, end = AppSpacing.lg, top = AppSpacing.md, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.lg)
+    ) {
+        Text("我的", style = AppType.page, color = AppColors.Ink)
+
+        // 当前身份与小审卡片
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(AppRadius.card),
+            color = AppColors.CardBg,
+            border = BorderStroke(1.dp, AppColors.Line)
         ) {
-            SectionCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(AppRadius.chip))
-                            .background(AppColors.PrimaryContainer),
-                        contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.padding(AppSpacing.lg),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+            ) {
+                XiaoShenMascot(mood = MascotMood.IDLE, size = 54.dp)
+                Column(Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = state.userName.take(1).ifBlank { "审" },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = AppColors.Primary,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Text(state.userName.ifBlank { "未登录" }, style = AppType.h2, color = AppColors.Ink)
+                        Tag(state.userTitle.ifBlank { "成员" }, AppColors.PrimaryContainer, AppColors.Primary)
                     }
-                    Spacer(Modifier.width(AppSpacing.md))
-                    Column {
-                        Text(
-                            text = state.userName.ifBlank { "未登录" },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = AppColors.Ink,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(Modifier.height(AppSpacing.xxs))
-                        Text(
-                            text = "所有流转记录都记实名与时间",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AppColors.InkFaint
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    role?.let { Tag(it.label, AppColors.SurfaceSunken, AppColors.InkSoft) }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = state.currentAccount?.duty ?: "全流程操作均留痕实名与时间戳",
+                        style = AppType.meta,
+                        color = AppColors.InkSoft
+                    )
                 }
-            }
-
-            SectionCard(title = "服务连接") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("后端", style = MaterialTheme.typography.bodyMedium, color = AppColors.InkSoft)
-                    Spacer(Modifier.weight(1f))
-                    if (state.connected) {
-                        Tag("已连通", AppColors.SuccessBg, AppColors.Success)
-                    } else {
-                        Tag("本地演示数据", AppColors.SurfaceSunken, AppColors.InkSoft)
-                    }
-                }
-                Spacer(Modifier.height(AppSpacing.xs))
-                Text(
-                    text = if (state.connected) {
-                        "稿件、批注与流转记录都以后端为准，链成员变化会即时同步。"
-                    } else {
-                        "当前用内置数据演示：不改任何线上数据，也不依赖外部连接。"
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AppColors.InkFaint
-                )
-                if (state.connected) {
-                    Spacer(Modifier.height(AppSpacing.xs))
-                    TextButton(onClick = { vm.refresh() }, enabled = !state.busy) { Text("手动同步") }
-                }
-            }
-
-            SectionCard(title = "留痕规则") {
-                Text(
-                    text = "链成员变化、退回、签发、词库增删改、AI 建议采纳，都会形成流转记录：" +
-                        "动作 + 实名 + 时间 + 前后状态，所有链内成员可见。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AppColors.InkSoft
-                )
-            }
-
-            Hairline()
-            TextButton(onClick = onLogout) {
-                Text("退出登录", color = AppColors.Danger, fontWeight = FontWeight.Medium)
             }
         }
+
+        // 快速多角色切换（演示与真实协作双便利）
+        SectionCard(title = "切换体验角色") {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                state.accounts.forEach { acc ->
+                    val active = acc.role == state.role
+                    Surface(
+                        onClick = { vm.switchRole(acc.role) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(AppRadius.inner),
+                        color = if (active) AppColors.PrimaryContainer.copy(alpha = 0.5f) else AppColors.Surface2,
+                        border = BorderStroke(
+                            if (active) 1.5.dp else 1.dp,
+                            if (active) AppColors.Primary else AppColors.Line
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(if (active) AppColors.Primary else AppColors.SurfaceSunken),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(acc.initial, style = AppType.rowTitle, color = if (active) Color.White else AppColors.Ink)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(acc.name, style = AppType.rowTitle, color = AppColors.Ink)
+                                    Tag(acc.title, AppColors.CardBg, AppColors.InkSoft)
+                                }
+                                Text(acc.duty, style = AppType.ledger, color = AppColors.InkFaint)
+                            }
+                            if (active) {
+                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = AppColors.Primary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 后端连接与演示环境管理
+        SectionCard(title = "服务与测试环境") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("运行模式", style = MaterialTheme.typography.bodyMedium, color = AppColors.InkSoft)
+                    Spacer(Modifier.weight(1f))
+                    if (state.connected) {
+                        Tag("已连后端 · DeepSeek", AppColors.SuccessBg, AppColors.Success)
+                    } else {
+                        Tag("离线本地演示", AppColors.SurfaceSunken, AppColors.InkSoft)
+                    }
+                }
+                if (state.connected && state.serverUrl.isNotBlank()) {
+                    Text("服务地址：${state.serverUrl}", style = AppType.ledger, color = AppColors.InkFaint)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    if (state.connected) {
+                        OutlinedButton(
+                            onClick = { vm.refresh() },
+                            enabled = !state.busy,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(AppRadius.btn)
+                        ) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("立即同步")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { showResetConfirm = true },
+                        enabled = !state.busy,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(AppRadius.btn)
+                    ) {
+                        Icon(Icons.Outlined.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("重置演示数据")
+                    }
+                }
+            }
+        }
+
+        Hairline()
+        TextButton(
+            onClick = onLogout,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
+            Text("退出登录 / 更换服务地址", color = AppColors.Danger, fontWeight = FontWeight.Medium)
+        }
+    }
+
+    if (showResetConfirm) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirm = false },
+            containerColor = AppColors.CardBg,
+            title = { Text("重置测试演示数据？") },
+            text = { Text("将恢复开箱即用的全状态测试稿件（草稿/待检/审核中/退回/已签发）与默认词库。") },
+            confirmButton = {
+                Button(onClick = {
+                    showResetConfirm = false
+                    vm.resetDemoData()
+                }) { Text("确认重置") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirm = false }) { Text("取消") }
+            }
+        )
     }
 }

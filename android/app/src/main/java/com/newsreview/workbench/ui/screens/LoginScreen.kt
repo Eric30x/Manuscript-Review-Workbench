@@ -1,31 +1,18 @@
 package com.newsreview.workbench.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -35,8 +22,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
 import com.newsreview.workbench.domain.model.Role
 import com.newsreview.workbench.ui.Hairline
-import com.newsreview.workbench.ui.components.ReviewerOrb
+import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.components.MascotMood
 import com.newsreview.workbench.ui.components.SegmentedRow
+import com.newsreview.workbench.ui.components.XiaoShenMascot
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.theme.AppRadius
@@ -44,15 +33,10 @@ import com.newsreview.workbench.ui.theme.AppSpacing
 import com.newsreview.workbench.ui.theme.AppType
 
 /**
- * 进入页（Figma v3 · P12「统一入口」）。
- *
- * v3 取消了"选择进入身份"：只有一个入口。登录后看到的是同一个工作台，
- * 你能对哪篇稿做什么，由这篇稿当前在谁手上决定，不由你在登录时挑的角色决定。
- *
- * 会话仍记一个"链上起点"（写稿人）—— 它是每条审核链都有的第 0 环，也是"我发起的"的定义来源。
- *
- * 进入方式保留两条：本地演示（不联网，内置样例走完整套流程）与连接后端（真实上传 + 真实 AI 检查）。
- * 条件不满足时按钮**不变灰**，只在按钮下方写一行为什么点不动 —— 演示现场最怕的就是点了没反应还猜不出原因。
+ * 入口页：
+ * - 原创 AI 小搭档「小审」带鲜活待机动画迎宾
+ * - 支持直接选择进入身份（写稿人 / 编辑 / 指导老师 / 负责人），进应用后也可随时一键切换
+ * - 支持「连接后端（实时 DeepSeek + 动态流转）」与「本地演示（零配置开箱体验）」双模式
  */
 @Composable
 fun LoginScreen(
@@ -61,19 +45,19 @@ fun LoginScreen(
     onServerEnter: (Role, String, String) -> Unit
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    var mode by remember { mutableIntStateOf(0) }
-    var address by remember { mutableStateOf(vm.serverAddress) }
-    var password by remember { mutableStateOf("") }
+    var mode by remember { mutableIntStateOf(0) } // 0 = 连接后端, 1 = 本地演示
+    var selectedRole by remember { mutableStateOf(Role.WRITER) }
+    var address by remember { mutableStateOf(vm.serverAddress.ifBlank { "http://10.0.2.2:8000" }) }
+    var password by remember { mutableStateOf(vm.serverPasswordSaved) }
 
-    val connected = mode == 1
-    val missingConfig = connected && (address.isBlank() || password.isBlank())
-    val seat = Role.WRITER
+    val connectedMode = mode == 0
+    val missingConfig = connectedMode && (address.isBlank() || password.isBlank())
 
     fun enter() {
         when {
-            !connected -> onEnter(seat)
-            missingConfig -> vm.notify("服务地址和演示口令都要填：地址形如 http://主机:端口，口令是编辑部给的演示口令。")
-            else -> onServerEnter(seat, address.trim(), password)
+            !connectedMode -> onEnter(selectedRole)
+            missingConfig -> vm.notify("请填写后端服务地址与演示口令（或切换到本地演示模式）")
+            else -> onServerEnter(selectedRole, address.trim(), password)
         }
     }
 
@@ -84,76 +68,175 @@ fun LoginScreen(
             .verticalScroll(rememberScrollState())
             .systemBarsPadding()
             .imePadding()
-            .padding(horizontal = AppSpacing.xxl)
+            .padding(horizontal = AppSpacing.xl)
     ) {
-        Spacer(Modifier.height(44.dp))
-        ReviewerOrb(size = 72.dp)
-        Spacer(Modifier.height(22.dp))
-        Text(
-            "审稿台",
-            style = AppType.page.copy(fontSize = 34.sp, lineHeight = 41.sp),
-            color = AppColors.Ink,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "同一个界面，不再选身份。所有人进同一个工作台；你能对哪篇稿做什么，由它当前在谁手上决定。",
-            style = MaterialTheme.typography.bodyMedium,
-            color = AppColors.InkSoft
-        )
         Spacer(Modifier.height(28.dp))
 
+        // 品牌头 + 小审迎宾
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+        ) {
+            XiaoShenMascot(
+                mood = if (state.busy) MascotMood.SCANNING else MascotMood.IDLE,
+                size = 64.dp
+            )
+            Column {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                ) {
+                    Text(
+                        text = "墨核 · 审稿工作台",
+                        style = AppType.page.copy(fontSize = 26.sp),
+                        color = AppColors.Ink
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "动态审稿链 × 小审 AI 编审副驾驶",
+                    style = AppType.meta,
+                    color = AppColors.InkSoft
+                )
+            }
+        }
+
+        Spacer(Modifier.height(AppSpacing.xl))
+
+        // 角色选择网格（2x2，进入后顶部随时一键切换）
+        Text("选择体验视角（进入后可随时切换）", style = AppType.cardLabel, color = AppColors.InkFaint)
+        Spacer(Modifier.height(AppSpacing.sm))
+        val roles = Role.entries
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            roles.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    pair.forEach { role ->
+                        val active = role == selectedRole
+                        Surface(
+                            onClick = { selectedRole = role },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(AppRadius.inner),
+                            color = if (active) AppColors.CardBg else AppColors.Surface2,
+                            border = BorderStroke(
+                                width = if (active) 1.5.dp else 1.dp,
+                                color = if (active) AppColors.Primary else AppColors.Line
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(if (active) AppColors.Primary else AppColors.SurfaceSunken),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = role.initial,
+                                        style = AppType.rowTitle,
+                                        color = if (active) Color.White else AppColors.InkSoft
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = role.displayName,
+                                        style = AppType.rowTitle,
+                                        color = AppColors.Ink
+                                    )
+                                    Text(
+                                        text = role.label,
+                                        style = AppType.ledger,
+                                        color = if (active) AppColors.Primary else AppColors.InkFaint
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(AppSpacing.lg))
+
+        // 运行模式切换
         SegmentedRow(
-            options = listOf("本地演示", "连接后端"),
+            options = listOf("连接后端", "本地演示"),
             selected = mode,
             onSelect = { mode = it },
             contentPadding = PaddingValues(0.dp)
         )
         Spacer(Modifier.height(AppSpacing.md))
 
-        if (connected) {
-            OutlinedTextField(
-                value = address,
-                onValueChange = { address = it },
-                label = { Text("服务地址") },
-                placeholder = { Text("http://192.168.1.10:8000") },
-                singleLine = true,
+        if (connectedMode) {
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(AppRadius.btn),
-                enabled = !state.busy
-            )
-            Spacer(Modifier.height(AppSpacing.sm))
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("演示口令") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(AppRadius.btn),
-                enabled = !state.busy,
-                visualTransformation = PasswordVisualTransformation()
-            )
-            Spacer(Modifier.height(AppSpacing.sm))
-            Text(
-                "稿件会上传到团队服务端，AI 检查用服务端的模型跑；地址只记在这台设备上。",
-                style = AppType.cardLabel,
-                color = AppColors.InkFaint
-            )
+                shape = RoundedCornerShape(AppRadius.card),
+                color = AppColors.CardBg,
+                border = BorderStroke(1.dp, AppColors.Line)
+            ) {
+                Column(
+                    modifier = Modifier.padding(AppSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                ) {
+                    OutlinedTextField(
+                        value = address,
+                        onValueChange = { address = it },
+                        label = { Text("后端服务地址") },
+                        placeholder = { Text("http://10.0.2.2:8000") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(AppRadius.btn),
+                        enabled = !state.busy
+                    )
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text("演示口令") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(AppRadius.btn),
+                        enabled = !state.busy,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                    Text(
+                        text = "联机模式启用完整规则引擎 + DeepSeek 深度核验、实时协作流转与 6 篇开箱测试稿件。",
+                        style = AppType.meta,
+                        color = AppColors.InkFaint
+                    )
+                }
+            }
         } else {
-            Text(
-                "内置样例，不联网也能走完整套流程：导入 Word → AI 检查 → 送审 → 送下一审 → 签发 → 导出。",
-                style = AppType.cardLabel,
-                color = AppColors.InkFaint
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(AppRadius.card),
+                color = AppColors.CardBg,
+                border = BorderStroke(1.dp, AppColors.Line)
+            ) {
+                Column(modifier = Modifier.padding(AppSpacing.md)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Tag("离线可用", AppColors.SuccessBg, AppColors.Success)
+                        Text("无需配置服务器即可体验完整流程", style = AppType.meta, color = AppColors.Ink)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "内置样例稿件与本地规则引擎：起草/导入 Word → 小审 AI 扫描 → 一键改入正文 → 动态送审与签发导出。",
+                        style = AppType.meta,
+                        color = AppColors.InkSoft
+                    )
+                }
+            }
         }
 
-        Spacer(Modifier.height(AppSpacing.xxl))
+        Spacer(Modifier.height(AppSpacing.xl))
         Button(
             onClick = { enter() },
             enabled = !state.busy,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(50.dp)
                 .alpha(if (state.busy) AppMotion.disabledAlpha else 1f),
             shape = RoundedCornerShape(AppRadius.btn),
             colors = ButtonDefaults.buttonColors(
@@ -161,25 +244,29 @@ fun LoginScreen(
                 contentColor = Color.White
             )
         ) {
-            Text("进入工作台", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = if (state.busy) "正在进入工作台…" else "以「${selectedRole.displayName} · ${selectedRole.label}」进入",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
         }
         if (missingConfig) {
-            Spacer(Modifier.height(AppSpacing.sm))
+            Spacer(Modifier.height(AppSpacing.xs))
             Text(
-                "还差一项：服务地址和演示口令都填上，按钮才连得上后端（现在按下去只会提示这一句）。",
-                style = AppType.cardLabel,
+                text = "提示：填好服务地址和口令即可联机；或切到「本地演示」一键进入。",
+                style = AppType.meta,
                 color = AppColors.Warn
             )
         }
 
-        Spacer(Modifier.height(36.dp))
+        Spacer(Modifier.height(24.dp))
         Hairline()
-        Spacer(Modifier.height(AppSpacing.lg))
+        Spacer(Modifier.height(AppSpacing.md))
         Text(
-            "稿件、批注与检查结论都留在编辑部自己的服务器上，不进第三方模型，也不外发。",
-            style = AppType.cardLabel,
+            text = "所有稿件、AI 核验证据与动态署名均保留在团队自有服务中，全程留痕可追溯。",
+            style = AppType.meta,
             color = AppColors.InkFaint
         )
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(32.dp))
     }
 }

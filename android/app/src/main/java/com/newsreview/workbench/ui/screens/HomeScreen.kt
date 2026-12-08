@@ -1,117 +1,84 @@
 package com.newsreview.workbench.ui.screens
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
 import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleStatus
-import com.newsreview.workbench.domain.flow.ReviewFlow
-import com.newsreview.workbench.domain.model.ReviewStep
 import com.newsreview.workbench.domain.model.Role
-import com.newsreview.workbench.ui.components.ArticleRow
-import com.newsreview.workbench.ui.components.ReviewerOrb
-import com.newsreview.workbench.ui.formatTime
-import com.newsreview.workbench.ui.metas
+import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.components.*
 import com.newsreview.workbench.ui.theme.AppColors
-import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
 import com.newsreview.workbench.ui.theme.AppType
 import java.time.LocalDate
 
 /**
- * 工作台（Figma P1「工作台 390×844」的实现）。
- *
- * 结构照设计稿从上到下：日期 + 工作台 → 三张计数卡 → 快捷动作 → 接着处理（进度条 + 唯一主按钮）
- * → 小审 → 待我处理（右侧状态胶囊）→ 我发起的 → 工具。
- * 所有身份共用这一套版式，只有数据不同：写稿人看到的是"被退回要改"的稿子，
- * 审稿人看到的是"轮到我这一级"的稿子；两者的判断都由 [WorkbenchState] 给出。
+ * 工作台首页（Linear / Notion 专业质感）：
+ * 1. 顶栏：问候与日期 + 一键角色切换胶囊（写稿人/编辑/指导老师/负责人）+ 动态收件箱铃铛
+ * 2. 强突出「新建稿件」创作主舞台：一进应用零摩擦直达「在线起草」「导入 Word」「模板速建」
+ * 3. 三张精准数字概览卡（待我处理 / AI 风险项 / 已签发）
+ * 4. 小审 AI 副驾驶状态雷达卡：一眼看到最需要小审把关的稿件，一键直达核验主战场
+ * 5. 当前角色精准待办清单 + 近期动态稿件
  */
 @Composable
 fun HomeScreen(
     vm: WorkbenchViewModel,
     onOpenArticle: (String) -> Unit,
+    onOpenEdit: (String) -> Unit,
     onOpenTodo: (scope: Int, status: Int) -> Unit,
-    onOpenAi: (String) -> Unit = onOpenArticle,
-    onOpenFlow: (String) -> Unit = onOpenArticle,
+    onOpenAi: (String) -> Unit,
+    onOpenInbox: () -> Unit,
     onOpenProfile: () -> Unit = {}
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    val role = state.role ?: Role.WRITER
+    val isWriter = role == Role.WRITER
 
-    // v3 起没有"身份"这回事，只有"这篇稿现在在谁手上"。所以「待我处理」= 所有需要有人动手的：
-    // 审核中（轮到某一级复核）+ 已退回（要写稿人改）。合起来正好是 P1 里那张清单。
-    val todoList = state.articles
-        .filter { it.status == ArticleStatus.IN_REVIEW || it.status == ArticleStatus.RETURNED }
-        .sortedByDescending { it.updatedAt }
-    // 「我发起的」= 自己名下、当前不在别人手上的（草稿与已签发）。
-    val mineCount = state.articles.count {
-        it.status == ArticleStatus.DRAFT || it.status == ArticleStatus.SIGNED
+    var showRoleSheet by remember { mutableStateOf(false) }
+    var showCreateSheet by remember { mutableStateOf(false) }
+
+    val pickDocx = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            vm.importDocx(uri) { id -> if (id != null) onOpenArticle(id) }
+        }
     }
+
+    val todoList = state.pendingForMe
     val signedCount = state.articles.count { it.status == ArticleStatus.SIGNED }
-    val focus = todoList.firstOrNull() ?: state.articles.firstOrNull()
-    // 小审这张卡在 P1 里是**常驻**的：只要手上有一篇稿，它就出现。
-    // 之前写成"有 findings 才画"，结果没查过的稿子让整张卡凭空消失 —— 看着像把这版 AI 去掉了。
-    val todoJump: () -> Unit = { onOpenTodo(TODO_SCOPE_TODO, TODO_STATUS_ALL) }
+    val aiRiskArticles = state.articles.filter {
+        it.status != ArticleStatus.SIGNED && (!it.hasChecked || it.openFindingCount > 0)
+    }
+    val totalOpenIssues = state.articles
+        .filter { it.status != ArticleStatus.SIGNED }
+        .sumOf { it.openFindingCount }
+    val aiSpotlight = todoList.firstOrNull { !it.hasChecked || it.openFindingCount > 0 }
+        ?: aiRiskArticles.firstOrNull()
+        ?: state.articles.firstOrNull()
 
     LazyColumn(
-        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(AppColors.PageBg),
@@ -119,205 +86,492 @@ fun HomeScreen(
             start = AppSpacing.lg,
             end = AppSpacing.lg,
             top = 0.dp,
-            bottom = AppSpacing.xxl
+            bottom = 104.dp
         ),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
     ) {
+        // 1. 顶栏 + 一键角色切换胶囊 + 收件箱铃铛
         item {
             HomeHeader(
-                pending = todoList.size,
                 userName = state.userName,
-                onBell = { onOpenTodo(TODO_SCOPE_TODO, TODO_STATUS_ALL) },
-                onAvatar = onOpenProfile
+                userTitle = state.userTitle,
+                inboxCount = state.inbox.size,
+                connected = state.connected,
+                onSwitchRole = { showRoleSheet = true },
+                onBell = onOpenInbox
             )
         }
 
+        // 2. 强突出「新建稿件」主舞台（写稿人最醒目；审稿人同样可快速起草或直奔待审）
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                // 三张卡各跳各的：待我处理 / 我发起的 / 已完成 —— 点哪张就落在哪一档，不再一律进"待我处理"。
-                StatCard(
+            CreateManuscriptHeroCard(
+                isWriter = isWriter,
+                pendingCount = todoList.size,
+                onNewDraft = {
+                    if (isWriter) {
+                        val id = vm.createBlankArticle()
+                        onOpenEdit(id)
+                    } else {
+                        vm.switchRole(Role.WRITER) {
+                            val id = vm.createBlankArticle()
+                            onOpenEdit(id)
+                        }
+                    }
+                },
+                onImportWord = {
+                    if (isWriter) {
+                        pickDocx.launch(arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "*/*"))
+                    } else {
+                        vm.switchRole(Role.WRITER) {
+                            pickDocx.launch(arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "*/*"))
+                        }
+                    }
+                },
+                onOpenMoreCreate = { showCreateSheet = true },
+                onJumpPending = {
+                    val first = todoList.firstOrNull()
+                    if (first != null) onOpenArticle(first.id)
+                    else onOpenTodo(TODO_SCOPE_TODO, TODO_STATUS_ALL)
+                }
+            )
+        }
+
+        // 3. 三张指标卡
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                MetricCard(
                     icon = Icons.Outlined.Schedule,
                     iconTint = AppColors.Primary,
                     iconBg = AppColors.PrimaryContainer,
                     value = todoList.size,
-                    label = "待我处理",
-                    valueColor = AppColors.Primary,
+                    label = if (isWriter) "待我修改/送审" else "轮到我审稿",
+                    valueColor = if (todoList.isNotEmpty()) AppColors.Primary else AppColors.Ink,
                     modifier = Modifier.weight(1f),
                     onClick = { onOpenTodo(TODO_SCOPE_TODO, TODO_STATUS_ALL) }
                 )
-                StatCard(
-                    icon = Icons.Outlined.Description,
-                    iconTint = AppColors.InkSoft,
-                    iconBg = AppColors.SurfaceSunken,
-                    value = mineCount,
-                    label = "我发起的",
-                    valueColor = AppColors.Ink,
+                MetricCard(
+                    icon = Icons.Outlined.AutoAwesome,
+                    iconTint = AppColors.Ai,
+                    iconBg = AppColors.AiBg,
+                    value = totalOpenIssues,
+                    label = "AI 待核项",
+                    valueColor = if (totalOpenIssues > 0) AppColors.Ai else AppColors.Ink,
                     modifier = Modifier.weight(1f),
-                    onClick = { onOpenTodo(TODO_SCOPE_MINE, TODO_STATUS_ALL) }
+                    onClick = {
+                        if (aiSpotlight != null) onOpenArticle(aiSpotlight.id)
+                        else onOpenTodo(TODO_SCOPE_ALL, TODO_STATUS_ALL)
+                    }
                 )
-                StatCard(
+                MetricCard(
                     icon = Icons.Outlined.VerifiedUser,
                     iconTint = AppColors.Success,
                     iconBg = AppColors.SuccessBg,
                     value = signedCount,
-                    label = "已完成",
+                    label = "已终审签发",
                     valueColor = AppColors.Ink,
                     modifier = Modifier.weight(1f),
-                    // 已完成 = 全部范围 + 已签发筛选：进去看到的就是那 N 篇，而不是一张长列表。
                     onClick = { onOpenTodo(TODO_SCOPE_ALL, TODO_STATUS_SIGNED) }
                 )
             }
         }
 
-        if (focus != null) {
+        // 4. 小审 AI 审稿副驾驶雷达卡（把小审做成首页最有生命力的交互入口）
+        if (aiSpotlight != null) {
             item {
-                ContinueBlock(
-                    article = focus,
-                    // 有待办时这张卡是"接着干活"；没有待办时它只是"最近一篇"。
-                    // 标题写死"继续处理"会把一篇已签发终稿说成待办，是骗人的。
-                    label = if (todoList.isNotEmpty()) "继续处理" else "最近一篇",
-                    onOpen = { onOpenArticle(focus.id) }
+                XiaoShenHomeRadarCard(
+                    article = aiSpotlight,
+                    onClick = { onOpenArticle(aiSpotlight.id) }
                 )
             }
         }
 
-        if (focus != null) {
-            item {
-                AiBlock(
-                    article = focus,
-                    // 「查过没有」不能只看 findings：查完没问题的稿子同样是"查过"。
-                    everChecked = vm.reportOf(focus.id) != null || focus.findings.isNotEmpty(),
-                    onOpen = { onOpenAi(focus.id) }
-                )
-            }
-        }
-
+        // 5. 待我处理区块
         item {
-            SectionHead(
-                title = "待我处理",
-                trailing = "${todoList.size} 项",
-                // 空的时候不给箭头也不给主色：它不再是一条能走的路，点进去只会看到一张空列表。
-                onTrailing = if (todoList.isEmpty()) null else todoJump
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (isWriter) "待我推进的稿件" else "轮到我把关的稿件",
+                    style = AppType.h2,
+                    color = AppColors.Ink,
+                    modifier = Modifier.weight(1f)
+                )
+                if (todoList.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onOpenTodo(TODO_SCOPE_TODO, TODO_STATUS_ALL) }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("全部 ${todoList.size} 篇", style = AppType.meta, color = AppColors.Primary)
+                        Icon(
+                            Icons.Outlined.ChevronRight,
+                            contentDescription = null,
+                            tint = AppColors.Primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
         }
+
         if (todoList.isEmpty()) {
             item {
-                EmptyNote("现在没有轮到你动手的稿子 —— 发起送审之后，轮到你的那篇会出现在这里。")
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(AppRadius.card),
+                    color = AppColors.CardBg,
+                    border = BorderStroke(1.dp, AppColors.Line)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(AppSpacing.lg),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+                    ) {
+                        XiaoShenMascot(mood = MascotMood.SUCCESS, size = 44.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text("当前身份待办已清零", style = AppType.rowTitle, color = AppColors.Ink)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = if (isWriter) "所有稿件都在流转或已签发，点上方「新建稿件」开始下一篇。"
+                                else "暂时没有转交给你的稿件，可点顶部角色胶囊切换视角查看其他环节。",
+                                style = AppType.meta,
+                                color = AppColors.InkSoft
+                            )
+                        }
+                    }
+                }
             }
         } else {
-            items(todoList.take(3)) { article ->
+            items(todoList.take(4), key = { it.id }) { article ->
                 ArticleRow(
                     article = article,
+                    currentRole = role,
+                    onClick = { onOpenArticle(article.id) }
+                )
+            }
+        }
+
+        // 6. 近期流转与已签发速览
+        val others = state.articles.filter { it.id !in todoList.map { t -> t.id }.toSet() }
+            .sortedByDescending { it.updatedAt }
+            .take(3)
+        if (others.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = AppSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("全部稿件动态", style = AppType.section, color = AppColors.InkSoft, modifier = Modifier.weight(1f))
+                    Text(
+                        text = "查看全部",
+                        style = AppType.meta,
+                        color = AppColors.InkFaint,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { onOpenTodo(TODO_SCOPE_ALL, TODO_STATUS_ALL) }
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            items(others, key = { "recent-${it.id}" }) { article ->
+                ArticleRow(
+                    article = article,
+                    currentRole = role,
                     onClick = { onOpenArticle(article.id) }
                 )
             }
         }
     }
+
+    if (showRoleSheet) {
+        RoleSwitcherSheet(
+            currentRole = role,
+            accounts = state.accounts,
+            articles = state.articles,
+            connected = state.connected,
+            onPick = { picked ->
+                showRoleSheet = false
+                vm.switchRole(picked)
+            },
+            onDismiss = { showRoleSheet = false }
+        )
+    }
+
+    if (showCreateSheet) {
+        NewManuscriptSheet(
+            connected = state.connected,
+            onCreateBlank = {
+                showCreateSheet = false
+                val startCreate = {
+                    val id = vm.createBlankArticle()
+                    onOpenEdit(id)
+                }
+                if (isWriter) startCreate() else vm.switchRole(Role.WRITER) { startCreate() }
+            },
+            onImportDocx = {
+                showCreateSheet = false
+                if (isWriter) {
+                    pickDocx.launch(arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "*/*"))
+                } else {
+                    vm.switchRole(Role.WRITER) {
+                        pickDocx.launch(arrayOf("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "*/*"))
+                    }
+                }
+            },
+            onImportSample = {
+                showCreateSheet = false
+                val doImport = {
+                    vm.importSampleDocx { id -> if (id != null) onOpenArticle(id) }
+                }
+                if (isWriter) doImport() else vm.switchRole(Role.WRITER) { doImport() }
+            },
+            onPickTemplate = { tpl ->
+                showCreateSheet = false
+                val doCreate = {
+                    vm.createFromTemplate(tpl) { id -> onOpenEdit(id) }
+                }
+                if (isWriter) doCreate() else vm.switchRole(Role.WRITER) { doCreate() }
+            },
+            onDismiss = { showCreateSheet = false }
+        )
+    }
 }
 
-// ------------------------------------------------------------------ 页头
-
-/** 日期 + 工作台 +（待处理角标 / 铃铛 / 头像）。头像用当前身份的首字，不显示完整姓名。 */
 @Composable
 private fun HomeHeader(
-    pending: Int,
     userName: String,
-    onBell: () -> Unit,
-    onAvatar: () -> Unit
+    userTitle: String,
+    inboxCount: Int,
+    connected: Boolean,
+    onSwitchRole: () -> Unit,
+    onBell: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(top = AppSpacing.md, bottom = AppSpacing.xxs),
+            .padding(top = AppSpacing.md, bottom = AppSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(todayLabel(), style = AppType.cardLabel, color = AppColors.InkFaint)
-            Spacer(Modifier.height(6.dp))
+            Text(
+                text = todayLabel() + if (connected) " · 联机同步" else " · 本地演示",
+                style = AppType.cardLabel,
+                color = AppColors.InkFaint
+            )
+            Spacer(Modifier.height(2.dp))
             Text("工作台", style = AppType.page, color = AppColors.Ink)
         }
-        // 铃铛：P1 里就是一枚 22dp 的线性图标，没有白底方块，也没有"待办角标"。
-        Box {
+
+        // 一键角色切换胶囊
+        Surface(
+            onClick = onSwitchRole,
+            shape = RoundedCornerShape(20.dp),
+            color = AppColors.CardBg,
+            border = BorderStroke(1.dp, AppColors.Line)
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 6.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(AppColors.PrimaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = userName.take(1).ifBlank { "审" },
+                        style = AppType.pill,
+                        color = AppColors.Primary
+                    )
+                }
+                Column {
+                    Text(userName.ifBlank { "写稿人" }, style = AppType.pill, color = AppColors.Ink)
+                    Text(userTitle, style = AppType.navLabel, color = AppColors.InkFaint)
+                }
+                Icon(
+                    Icons.Outlined.UnfoldMore,
+                    contentDescription = "切换角色",
+                    tint = AppColors.InkFaint,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        // 消息收件箱铃铛
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(AppColors.CardBg)
+                .clickable(onClick = onBell),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(
                 Icons.Outlined.Notifications,
-                contentDescription = "待我处理",
+                contentDescription = "消息动态",
                 tint = AppColors.Ink,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onBell)
-                    .padding(9.dp)
+                modifier = Modifier.size(20.dp)
             )
-            if (pending > 0) {
+            if (inboxCount > 0) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 6.dp, end = 7.dp)
-                        .size(7.dp)
-                        .background(AppColors.Danger, CircleShape)
-                )
-            }
-        }
-        Spacer(Modifier.width(6.dp))
-        Surface(
-            onClick = onAvatar,
-            modifier = Modifier.size(32.dp),
-            shape = CircleShape,
-            color = AppColors.Primary
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = userName.take(1).ifBlank { "我" },
-                    style = AppType.pill,
-                    color = Color.White
+                        .padding(top = 8.dp, end = 8.dp)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(AppColors.Danger)
                 )
             }
         }
     }
 }
 
-/** 2026-12-06 周三。 */
-private fun todayLabel(): String {
-    val now = LocalDate.now()
-    val week = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")[now.dayOfWeek.value - 1]
-    return "${now.year}-%02d-%02d".format(now.monthValue, now.dayOfMonth) + " " + week
-}
-
-// ------------------------------------------------------------------ 通用小件
-
-/** 白卡：20 圆角 + 轻阴影，全站唯一的"卡片"外观（v3 --sh）。 */
+/**
+ * 强突出「新建稿件」主舞台卡片：
+ * 写稿人打开第一眼零摩擦就能直接起草、导入 Word 或选用采编模板；
+ * 审稿人同样有醒目的快速审稿入口 + 随时新建稿件通道。
+ */
 @Composable
-private fun Card(
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit
+private fun CreateManuscriptHeroCard(
+    isWriter: Boolean,
+    pendingCount: Int,
+    onNewDraft: () -> Unit,
+    onImportWord: () -> Unit,
+    onOpenMoreCreate: () -> Unit,
+    onJumpPending: () -> Unit
 ) {
-    val shape = RoundedCornerShape(AppRadius.card)
-    if (onClick == null) {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = shape,
-            color = AppColors.CardBg,
-            shadowElevation = 6.dp
-        ) {
-            Column(Modifier.padding(AppSpacing.lg), content = content)
-        }
-    } else {
-        Surface(
-            onClick = onClick,
-            modifier = modifier.fillMaxWidth(),
-            shape = shape,
-            color = AppColors.CardBg,
-            shadowElevation = 6.dp
-        ) {
-            Column(Modifier.padding(AppSpacing.lg), content = content)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(AppRadius.card),
+        color = AppColors.CardBg,
+        border = BorderStroke(1.2.dp, AppColors.Primary.copy(alpha = 0.22f))
+    ) {
+        Column(modifier = Modifier.padding(AppSpacing.lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (isWriter) "开始新稿创作" else "审稿工作台就绪",
+                        style = AppType.h2,
+                        color = AppColors.Ink
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = if (isWriter) "在线稿纸防丢暂存 · 导入 Word · 小审实时把关"
+                        else if (pendingCount > 0) "当前有 $pendingCount 篇稿件等你把关，支持直改正文、转交或签发"
+                        else "当前暂无待审积压，可随时新建稿件或查阅稿件库",
+                        style = AppType.meta,
+                        color = AppColors.InkSoft
+                    )
+                }
+            }
+            Spacer(Modifier.height(AppSpacing.md))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+            ) {
+                if (isWriter || pendingCount == 0) {
+                    Button(
+                        onClick = onNewDraft,
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .height(46.dp),
+                        shape = RoundedCornerShape(AppRadius.btn),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AppColors.Primary,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(Icons.Outlined.EditNote, contentDescription = null, modifier = Modifier.size(19.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("新建稿件", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    }
+                    OutlinedButton(
+                        onClick = onImportWord,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp),
+                        shape = RoundedCornerShape(AppRadius.btn),
+                        border = BorderStroke(1.dp, AppColors.Primary.copy(alpha = 0.35f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Primary)
+                    ) {
+                        Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("导入 Word", style = MaterialTheme.typography.labelLarge)
+                    }
+                } else {
+                    Button(
+                        onClick = onJumpPending,
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .height(46.dp),
+                        shape = RoundedCornerShape(AppRadius.btn),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AppColors.Primary,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(Icons.Outlined.RateReview, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("立即审稿 ($pendingCount)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    }
+                    OutlinedButton(
+                        onClick = onOpenMoreCreate,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp),
+                        shape = RoundedCornerShape(AppRadius.btn),
+                        border = BorderStroke(1.dp, AppColors.Line),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AppColors.Ink)
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("新建稿件", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+            if (isWriter || pendingCount == 0) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("模板速建：", style = AppType.ledger, color = AppColors.InkFaint)
+                    listOf("新闻通稿", "通知公文", "人物专访").forEach { label ->
+                        Surface(
+                            onClick = onOpenMoreCreate,
+                            shape = RoundedCornerShape(8.dp),
+                            color = AppColors.SurfaceSunken
+                        ) {
+                            Text(
+                                text = label,
+                                style = AppType.pill,
+                                color = AppColors.InkSoft,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
-/** 计数卡：一枚方形图标徽标 + 大数字 + 一行小灰标签。 */
+
 @Composable
-private fun StatCard(
+private fun MetricCard(
     icon: ImageVector,
     iconTint: Color,
     iconBg: Color,
@@ -327,239 +581,95 @@ private fun StatCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    // P1 实测：卡片 110×108，图标瓦片 32×32 圆角 9，左右内边距 14。
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(AppRadius.card),
+        shape = RoundedCornerShape(AppRadius.inner),
         color = AppColors.CardBg,
-        shadowElevation = 6.dp
+        border = BorderStroke(1.dp, AppColors.Line)
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .background(iconBg, RoundedCornerShape(AppRadius.tile)),
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(iconBg),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Text(value.toString(), style = AppType.statNumber, color = valueColor)
-            Text(label, style = AppType.cardLabel, color = AppColors.InkFaint, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            Text(label, style = AppType.ledger, color = AppColors.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
-/** 分区块标题：标题在左，计数在右（P1 的「待我处理 …… 3 项」）。右侧整体可点，直达那一档列表。 */
+/** 首页小审雷达卡：展示小审情绪 + 最需要 AI 审稿把关的那篇稿件，一键直达 AI 审稿主战场。 */
 @Composable
-private fun SectionHead(
-    title: String,
-    trailing: String? = null,
-    onTrailing: (() -> Unit)? = null
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = AppSpacing.xs)
-            .clickable(enabled = onTrailing != null) { onTrailing?.invoke() },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(title, style = AppType.h2, color = AppColors.Ink)
-        Spacer(Modifier.weight(1f))
-        if (trailing != null) {
-            Text(
-                trailing,
-                style = AppType.cardLabel,
-                color = if (onTrailing != null) AppColors.Primary else AppColors.InkFaint
-            )
-            if (onTrailing != null) {
-                Icon(
-                    Icons.Outlined.ChevronRight,
-                    contentDescription = null,
-                    tint = AppColors.Primary,
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-        }
-    }
-}
-
-/** 卡内的小主按钮：P1 实测 82×28、圆角 14、白字 12.5sp。 */
-@Composable
-private fun PrimaryButton(
-    text: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+private fun XiaoShenHomeRadarCard(
+    article: Article,
     onClick: () -> Unit
 ) {
-    Button(
+    val open = article.openFindingCount
+    val high = article.highFindingCount
+    val mood = when {
+        article.status == ArticleStatus.SIGNED -> MascotMood.SUCCESS
+        !article.hasChecked -> MascotMood.IDLE
+        open == 0 -> MascotMood.SUCCESS
+        else -> MascotMood.ALERT
+    }
+    Surface(
         onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.height(28.dp),
-        shape = RoundedCornerShape(AppRadius.btn),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = AppColors.Primary,
-            contentColor = Color.White,
-            disabledContainerColor = AppColors.Primary,
-            disabledContentColor = Color.White
-        ),
-        contentPadding = PaddingValues(horizontal = 16.dp)
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(AppRadius.card),
+        color = AppColors.AiBg.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, AppColors.Ai.copy(alpha = 0.28f))
     ) {
-        Text(text, style = AppType.pill)
-    }
-}
-
-// ------------------------------------------------------------------ 接着处理
-
-/**
- * 「接着处理」大卡（P1 逐节点）：卡内第一行是小灰标签，然后标题、元信息，
- * 最后一行是进度条 + 唯一的主按钮。整张卡可点，点哪儿都进这篇稿。
- */
-@Composable
-private fun ContinueBlock(article: Article, label: String, onOpen: () -> Unit) {
-    Card(onClick = onOpen) {
-        Text(label, style = AppType.cardLabel, color = AppColors.InkSoft)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            article.title,
-            style = AppType.section,
-            color = AppColors.Ink,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = metas(waitingWord(article), waitDetail(article)),
-            style = AppType.meta,
-            color = AppColors.InkFaint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LinearProgressIndicator(
-                progress = { chainProgress(article) },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp)),
-                color = AppColors.Primary,
-                trackColor = AppColors.Line
-            )
-            Spacer(Modifier.width(14.dp))
-            PrimaryButton(text = primaryActionLabel(article), onClick = onOpen)
-        }
-    }
-}
-
-/**
- * 小审卡：紫色圆角方块 + 一句话结论 + 说明 + 右箭头。
- *
- * 三种状态都要写清楚「小审到现在为止做了什么」，而不是用同一句话糊过去：
- * 没查过就请它跑一遍；查完没剩下问题就如实说"查过了"；有问题才给可直接采纳 / 需核对的分账。
- */
-@Composable
-private fun AiBlock(article: Article, everChecked: Boolean, onOpen: () -> Unit) {
-    val open = article.findings.filter { !it.ignored && !it.resolved }
-    val adoptable = open.count { it.suggestions.isNotEmpty() && !it.needsConfirm }
-    val verify = (open.size - adoptable).coerceAtLeast(0)
-    val round = article.checkRound ?: 1
-    val title: String
-    val caption: String
-    when {
-        !everChecked -> {
-            title = "小审还没查过这篇"
-            caption = "点一下让它跑一遍规则，看看哪儿能改"
-        }
-        open.isEmpty() -> {
-            title = "小审查过了，这一版没有待核实的"
-            caption = "第 $round 轮 · ${article.findings.size} 条历史意见都已处理"
-        }
-        else -> {
-            title = "小审已在这篇里找出 ${open.size} 处可改进"
-            caption = "$adoptable 条建议可直接采纳，$verify 条需你核对"
-        }
-    }
-    Card(onClick = onOpen) {
-        Row(verticalAlignment = Alignment.Top) {
-            ReviewerOrb()
-            Spacer(Modifier.width(11.dp))
+        Row(
+            modifier = Modifier.padding(horizontal = AppSpacing.lg, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
+        ) {
+            XiaoShenMascot(mood = mood, size = 50.dp)
             Column(Modifier.weight(1f)) {
-                Text(title, style = AppType.rowTitle, color = AppColors.Ink)
-                Spacer(Modifier.height(5.dp))
-                Text(caption, style = AppType.meta, color = AppColors.InkFaint)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("小审 AI 审稿副驾驶", style = AppType.rowTitle, color = AppColors.AiDeep)
+                    if (high > 0) Tag("高风险 $high", AppColors.DangerBg, AppColors.Danger)
+                    else if (open > 0) Tag("待核 $open", AppColors.WarnBg, AppColors.Warn)
+                    else if (!article.hasChecked) Tag("待首检", AppColors.CardBg, AppColors.Ai)
+                    else Tag("稳健", AppColors.SuccessBg, AppColors.Success)
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = when {
+                        !article.hasChecked -> "《${article.title}》尚未做 AI 把关，点我开始扫描"
+                        open > 0 -> "《${article.title}》有 $open 处建议待核实，点我逐条处理"
+                        else -> "《${article.title}》核验清零，可放心进入下一步流转"
+                    },
+                    style = AppType.meta,
+                    color = AppColors.InkSoft,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             Icon(
                 Icons.Outlined.ChevronRight,
                 contentDescription = null,
-                tint = AppColors.InkFaint,
-                modifier = Modifier
-                    .padding(top = 3.dp)
-                    .size(18.dp)
+                tint = AppColors.Ai,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
 }
 
-/** 一段安静的说明，用在本该有内容、当下却没有的地方 —— 白着比写着更让人犯嘀咕。 */
-@Composable
-private fun EmptyNote(text: String) {
-    Text(
-        text,
-        style = AppType.meta,
-        color = AppColors.InkFaint,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(AppColors.CardBg, RoundedCornerShape(AppRadius.card))
-            .padding(AppSpacing.md)
-    )
-}
-
-// ------------------------------------------------------------------ 文案推导
-
-/** 三级审核的短称呼：初审 / 复审 / 终审。界面上一律用短的，全称只留在流转记录里。 */
-private fun stepShort(step: ReviewStep?): String = when (step) {
-    ReviewStep.FIRST -> "初审"
-    ReviewStep.SECOND -> "复审"
-    ReviewStep.FINAL -> "终审"
-    null -> "处理"
-}
-
-/** 状态词：退回 → 「已退回」；轮到我 → 「等你初审」。 */
-private fun waitingWord(article: Article): String = when {
-    article.status == ArticleStatus.RETURNED -> "已退回"
-    article.status == ArticleStatus.SIGNED -> "已签发"
-    article.status == ArticleStatus.DRAFT -> "草稿"
-    else -> "等你" + stepShort(article.currentStep)
-}
-
-/** 主按钮文字：退回 → 去修改；审核中 → 去初审 / 去复审 / 去终审。 */
-private fun primaryActionLabel(article: Article): String = when {
-    article.status == ArticleStatus.RETURNED -> "去修改"
-    article.status == ArticleStatus.SIGNED -> "看签发版"
-    article.status == ArticleStatus.DRAFT -> "继续写"
-    article.status == ArticleStatus.IN_REVIEW -> "去" + stepShort(article.currentStep)
-    else -> "打开"
-}
-
-/** 「第 2 轮 │ 已等待 2 天」这类补充信息。 */
-private fun waitDetail(article: Article): String {
-    val round = "第 ${article.checkRound ?: 1} 轮"
-    val wait = ((System.currentTimeMillis() - article.updatedAt) / 86_400_000L).toInt()
-    val waited = if (wait >= 1) "已等待 $wait 天" else "今天更新"
-    return "$round │ $waited"
-}
-
-/**
- * 「继续处理」卡里的进度条。把"正在办的这一环"也算进分子，所以第一轮就有 1/3 ——
- * 一眼能看出稿子走到三审的哪一段（对齐 Figma P1：等你初审时进度条约 1/3）。
- * 分母取「链上审稿人数」与三审标准长度里的较大值，链再短也不会一上来就满格。
- */
-private fun chainProgress(article: Article): Float {
-    val reviewers = article.chain.count { it.role != Role.WRITER }
-    val total = maxOf(reviewers, ReviewFlow.order.size).coerceAtLeast(1)
-    val passed = article.passedSteps.size
-    val inFlight = if (article.status == ArticleStatus.IN_REVIEW) 1 else 0
-    return ((passed + inFlight).toFloat() / total).coerceIn(0f, 1f)
+private fun todayLabel(): String {
+    val today = LocalDate.now()
+    val weekdays = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+    val wd = weekdays[(today.dayOfWeek.value - 1).coerceIn(0, 6)]
+    return "${today.monthValue}月${today.dayOfMonth}日 · $wd"
 }

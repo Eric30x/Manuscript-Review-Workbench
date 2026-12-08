@@ -40,6 +40,8 @@ def docx_bytes(paragraphs) -> bytes:
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("WORKBENCH_DEMO_PASSWORD", PASSWORD)
+    monkeypatch.setenv("WORKBENCH_REQUIRE_CHECK", "0")
+    monkeypatch.setenv("WORKBENCH_AUTO_SEED", "0")
     monkeypatch.setattr(server_main, "store", ArticleStore(tmp_path / "data"))
     monkeypatch.setattr(server_main, "build_client", lambda: object())
     monkeypatch.setattr(server_main, "review_docx_files", lambda *args, **kwargs: {"issues": []})
@@ -92,8 +94,8 @@ def test_submit_opens_chain_with_first_reviewer(client, accounts):
     ]
     assert detail["handler"]["name"] == "沈佳"
     assert detail["handler"]["level_label"] == "初审"
-    # 送审后当前处理人是第 1 审，写稿人不再持有动作
-    assert detail["allowed_actions"] == []
+    # 送审后审稿人尚未处理前，写稿人仅持有撤回动作（v2 WITHDRAW 规则）
+    assert detail["allowed_actions"] == ["WITHDRAW"]
     handler_view = client.get(
         f"/api/manuscripts/{article_id}", headers=accounts["REVIEW_L1"]
     ).json()
