@@ -100,9 +100,22 @@ enum class FindingCategory(val label: String) {
     OTHER("其它");
 
     companion object {
+        /**
+         * 后端 main 分支上那套「四类事实核验」的旧类别名，按语义映射到六类：
+         * 历史核验结果照常显示编号与配色，不会全掉进「其它」。
+         */
+        private val LEGACY_ALIASES = mapOf(
+            "TIME_PLACE" to "TIME",
+            "ENTITY" to "PERSON",
+            "UNSUPPORTED" to "SUPPORT",
+        )
+
         /** 认不出的取值一律归 OTHER，不抛异常。 */
-        fun from(raw: String?): FindingCategory =
-            entries.firstOrNull { it.name == raw?.trim()?.uppercase() } ?: OTHER
+        fun from(raw: String?): FindingCategory {
+            val rawKey = raw?.trim()?.uppercase() ?: return OTHER
+            val key = LEGACY_ALIASES[rawKey] ?: rawKey
+            return entries.firstOrNull { it.name == key } ?: OTHER
+        }
     }
 }
 

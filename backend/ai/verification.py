@@ -43,8 +43,18 @@ CATEGORY_LABELS: dict[str, str] = {
     "QUOTE": "引语核验",
     "SUPPORT": "事实支撑",
     "OTHER": "其它",
+    # main（Eric30x · 5f95220）那套「四类事实核验」的旧口径，作为别名一并收下：
+    # 老客户端 / 历史核验结果走同一条链路，照样落到下面的 L2 / L3 与配色，
+    # 不会因为分类叫法不同就报错或者掉进「其它」。标签沿用旧口径的提法。
+    "TIME_PLACE": "时间地点待核实",
+    "ENTITY": "姓名职务或单位待核实",
+    "UNSUPPORTED": "缺少材料依据",
 }
 DEFAULT_CATEGORY = "OTHER"
+
+# main 那套四类口径的分类名。它们的标签本身就是完整提法（「缺少材料依据」
+# 不该再补成「缺少材料依据待核实」），生成默认标题时不能再追加后缀。
+LEGACY_ALIASES: tuple[str, ...] = ("TIME_PLACE", "ENTITY", "UNSUPPORTED")
 
 # 核验类型 -> Android 端既有的级别 / 种类，沿用原有 UI 配色，不新增枚举。
 # 事实类核验落在 L2 一致性，缺少材料支撑的结论落在 L3 判断层。
@@ -56,6 +66,10 @@ CATEGORY_KIND: dict[str, tuple[str, str]] = {
     "QUOTE": ("CONSISTENCY", "L2"),
     "SUPPORT": ("FACT_SUPPORT", "L3"),
     "OTHER": ("CONSISTENCY", "L2"),
+    # 四类旧口径的别名：时间地点 / 姓名单位属于一致性核对，缺少材料依据属于事实支撑。
+    "TIME_PLACE": ("CONSISTENCY", "L2"),
+    "ENTITY": ("CONSISTENCY", "L2"),
+    "UNSUPPORTED": ("FACT_SUPPORT", "L3"),
 }
 
 # 风险等级由状态推出来，不让模型随口给：事实冲突是要改稿的硬伤，风险最高。
@@ -110,8 +124,14 @@ def derive_status(evidence: list[dict]) -> str:
 
 
 def default_title(category: str) -> str:
-    """模型没给问题标题时的兜底文案，例如 COUNT -> 「人数统计口径待核实」。"""
-    return f"{CATEGORY_LABELS.get(category, CATEGORY_LABELS[DEFAULT_CATEGORY])}待核实"
+    """模型没给问题标题时的兜底文案，例如 COUNT -> 「人数统计口径待核实」。
+
+    四类旧口径的别名标签本身就是完整提法，不能重复追加「待核实」。
+    """
+    label = CATEGORY_LABELS.get(category, CATEGORY_LABELS[DEFAULT_CATEGORY])
+    if category in LEGACY_ALIASES or label.endswith("待核实"):
+        return label
+    return f"{label}待核实"
 
 
 def normalize_issue(issue: dict, *, index: int, paragraph_text: str) -> dict:

@@ -24,16 +24,35 @@ try:  # 作为包导入时（from ai import ai_review）
 except ImportError:  # 直接以脚本方式运行时（python ai/ai_review.py）
     from materials import load_material
 
-try:  # 作为包导入（server 用）
-    from .verification import normalize_category
-except ImportError:  # 直接调试 python ai/ai_review.py 时退化成顶层导入
-    from verification import normalize_category
-
-
 # 模型名不在业务代码里写死，统一从配置读（见 server/config.py 的 DEEPSEEK_MODEL）。
 DEFAULT_MODEL = "deepseek-flash"
 # 只在读不到 server.config 时兜底；正常路径走 config.max_tokens()。
 DEFAULT_MAX_TOKENS = 4096
+
+# 批注类别白名单 + 缺省标题。
+#
+# 模型被要求只取 SYSTEM_PROMPT 里列的六类；TIME_PLACE / ENTITY / UNSUPPORTED 是 main 上
+# 「四类事实核验」的旧口径，作为别名一起收下 —— 两套口径进来的批注都能落地，
+# 不会因为分类叫法不同就让整条核验报错。别名同时登记在 verification.CATEGORY_KIND，
+# 好让它们照样映射到 Android 端既有的 L2/L3 级别与配色。
+ISSUE_CATEGORIES: dict[str, str] = {
+    # 六类口径（产品要求 / 前端重构文档）
+    "COUNT": "人数口径待核实",
+    "TIME": "时间待核实",
+    "LOCATION": "地点待核实",
+    "PERSON": "姓名职务待核实",
+    "QUOTE": "引语待核实",
+    "SUPPORT": "缺少依据的结论",
+    "OTHER": "待核实",
+    # 兼容 main 的四类口径（Eric30x · 5f95220），标题沿用那边的提法
+    "TIME_PLACE": "时间地点待核实",
+    "ENTITY": "姓名职务或单位待核实",
+    "UNSUPPORTED": "缺少材料依据",
+}
+# 模型没给类别时按人数口径回填（main 上的向后兼容行为）。
+DEFAULT_ISSUE_CATEGORY = "COUNT"
+# 这些类别本来就可能是「找不到出处」，允许 evidence 为空数组。
+ALLOW_EMPTY_EVIDENCE: tuple[str, ...] = ("SUPPORT", "UNSUPPORTED")
 
 # 中文标点 -> 半角：定位引用时忽略空白与全半角差异，但仍然逐字回溯到原文。
 _PUNCT_MAP = str.maketrans(
@@ -277,12 +296,41 @@ def check_manuscript(
         # 回写为原文逐字片段，确保安卓端 indexOf 高亮定位 100% 命中。
         issue["quote"] = matched_quote
 
-        if not issue.get("reason") or not issue.get("suggestion"):
+        raw_category = issue.get("category")
+        if isinstance(raw_category, str) and raw_category.strip().upper() in ISSUE_CATEGORIES:
+            category = raw_category.strip().upper()
+        elif raw_category is None or raw_category == "":
+            category = DEFAULT_ISSUE_CATEGORY
+        else:
+            raise ValueError(f"不支持的批注类别：{raw_category}")
+        issue["category"] = category
+
+        raw_title = issue.get("title")
+        issue["title"] = (
+            raw_title.strip()
+            if isinstance(raw_title, str) and raw_title.strip()
+            else ISSUE_CATEGORIES[category]
+        )
+
+        reason = issue.get("reason")
+        suggestion = issue.get("suggestion")
+        if (
+            not isinstance(reason, str)
+            or not reason.strip()
+            or not isinstance(suggestion, str)
+            or not suggestion.strip()
+        ):
             raise ValueError("批注缺少核验意见或修改建议。")
+        issue["reason"] = reason.strip()
+        issue["suggestion"] = suggestion.strip()
 
         evidence = issue.get("evidence")
+        # 模型偶尔给 null；统一成 []，安卓端 getJSONArray("evidence") 才不会崩。
+        if evidence is None:
+            evidence = []
         if not isinstance(evidence, list):
             raise ValueError("批注的 evidence 字段必须是列表。")
+        issue["evidence"] = evidence
 
         if not has_materials:
             # 没有上传任何参考材料：不存在可核对的出处，模型若仍给出 evidence
@@ -290,8 +338,9 @@ def check_manuscript(
             issue["evidence"] = []
             continue
 
-        # 有材料时，除「事实支撑」外必须有至少一条可定位的证据，否则视为编造。
-        if not evidence and normalize_category(issue.get("category")) != "SUPPORT":
+        # 有材料时，除「事实支撑 / 缺少材料依据」这类本就允许无出处的类别外，
+        # 必须有至少一条可定位的证据，否则视为编造。
+        if not evidence and category not in ALLOW_EMPTY_EVIDENCE:
             raise ValueError("批注缺少可核对的参考材料。")
 
         for item in evidence:
