@@ -96,6 +96,14 @@ SEVERITY_BY_STATUS: dict[str, str] = {
     "HUMAN_IGNORED": "INFO",
 }
 
+# 风险等级 -> 严重程度。规则引擎的发现没有"证据关系"可言，直接按风险给严重度，
+# 不再借道 status（否则 HIGH 会被硬编码成 CONFLICT，错别字也变成"存在证据冲突"）。
+SEVERITY_BY_RISK: dict[str, str] = {
+    "HIGH": "HIGH",
+    "MEDIUM": "MEDIUM",
+    "LOW": "INFO",
+}
+
 RELATION_SUPPORTS = "supports"
 RELATION_CONFLICTS = "conflicts"
 RELATION_UNKNOWN = "unknown"

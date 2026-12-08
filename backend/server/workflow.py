@@ -97,10 +97,11 @@ def login(request: LoginRequest) -> dict[str, str]:
     password = config.demo_password()
     if not password:
         raise HTTPException(503, "后端尚未配置 WORKBENCH_DEMO_PASSWORD")
-    if request.role not in ACCOUNTS or not hmac.compare_digest(request.password.encode(), password.encode()):
+    accounts = _accounts_by_role()
+    if request.role not in accounts or not hmac.compare_digest(request.password.encode(), password.encode()):
         raise HTTPException(401, "演示角色或口令有误")
     message = f"{request.role}.{int(time.time()) + SESSION_SECONDS}"
-    return {"token": f"{message}.{_signature(message, password)}", "name": ACCOUNTS[request.role]}
+    return {"token": f"{message}.{_signature(message, password)}", "name": accounts[request.role]}
 
 
 def account(authorization: Annotated[str | None, Header()] = None) -> str | None:
@@ -113,7 +114,7 @@ def account(authorization: Annotated[str | None, Header()] = None) -> str | None
     if (
         scheme.lower() != "bearer"
         or not password
-        or role not in ACCOUNTS
+        or role not in _accounts_by_role()
         or not expiration.isascii()
         or not expiration.isdecimal()
         or len(expiration) > 12
@@ -135,12 +136,12 @@ def level_label(level: int) -> str:
 
 
 def _actor_name(role: str | None) -> str:
-    return ACCOUNTS.get(role or "", "未知")
+    return _accounts_by_role().get(role or "", "未知")
 
 
 def account_name(role: str | None) -> str:
     """按角色取中文实名；空角色返回空串。"""
-    return ACCOUNTS.get(role, "") if role else ""
+    return _accounts_by_role().get(role, "") if role else ""
 
 
 def resolve_reviewer_role(raw: str | None) -> str | None:
@@ -187,6 +188,20 @@ def reviewer_role(name: str) -> str | None:
     if not cleaned:
         return None
     return next((item["role"] for item in reviewer_pool() if item["name"] == cleaned), None)
+
+
+def _accounts_by_role() -> dict[str, str]:
+    """全部可登录账号：内置四角色，加上 reviewers.json 里额外配置的审稿人。
+
+    reviewers.json 里新增的角色此前登录不上（login/account 只认内置 ACCOUNTS），
+    导致稿件派给新审稿人后没人能处理。这里把它们并进登录白名单。
+    """
+    merged = dict(ACCOUNTS)
+    for item in reviewer_pool():
+        role = item.get("role")
+        if role and role not in merged:
+            merged[role] = item.get("name") or role
+    return merged
 
 
 def review_chain(record: dict[str, Any]) -> list[dict[str, Any]]:
@@ -303,8 +318,14 @@ def _advance(record: dict[str, Any], next_reviewer: str | None, version: int, ti
         if not role:
             raise HTTPException(422, "选定的审稿人不在审稿人名单里")
     if role is None:
-        index = STEPS.index(step) + 1 if step in STEPS else len(STEPS)
-        role = REVIEWERS[STEPS[index]] if index < len(STEPS) else None
+        if step in STEPS:
+            # 内置三审走固定顺序兜底：FIRST -> SECOND -> FINAL -> 无人（签发权下放）。
+            index = STEPS.index(step) + 1
+            role = REVIEWERS[STEPS[index]] if index < len(STEPS) else None
+        else:
+            # 动态链（超出内置三审）：没有固定的下一位，必须由审稿人明确选择下一位，
+            # 或改用 SIGN 签发；不能像内置三审那样静默转成签发。
+            raise HTTPException(422, "请选择下一位审稿人，或使用「签发」结束流程")
     if role is None:
         # 后面没有人可转交了：按"签发权下放"，这一次通过即等同定稿。
         record.update(status="SIGNED", current_step=None, signed_version=version, handler=None)
