@@ -23,11 +23,13 @@ python -m uvicorn backend.server.main:app --host 0.0.0.0 --port 8000
 
 默认用 `backend/data` 保存稿件、版本、退改意见和审核记录，重启可以继续使用。要使用 MySQL，先创建 `workbench` 数据库，设置 `WORKBENCH_MYSQL_URL`，再启动同一个后端进程。示例见 `backend/.env.example`。MySQL 保存元数据，Word 和每版检查结果仍保存在数据目录。开始正式联调时先选定存储方式，并保持数据库和数据目录的配置一致。
 
+演示重置默认关闭。在使用独立数据目录和数据库的演示实例中，可设置 `WORKBENCH_ENABLE_DEMO_RESET=1` 并为 `WORKBENCH_DEMO_FINAL_PASSWORD` 配置与共用口令不同的负责人登录口令。以负责人身份登录后可重置，原稿件和元数据会归档到数据目录下的 `_trash`。
+
 ## 安卓真机
 
 1. 在 Android Studio 打开仓库里的 `android` 目录，构建并运行 Debug 版。也可以直接安装与此版本对应的 Debug APK。
 2. 电脑和手机连到同一个局域网。在电脑运行 `ipconfig`，找到当前网卡的 IPv4 地址。如果手机访问不了，在浏览器先试 `http://电脑IP:8000/health`，并检查 Windows 防火墙是否允许 Python 在本地专用网络接收入站连接。用 Android Studio 模拟器时，地址用 `http://10.0.2.2:8000`。
-3. 把 `backend/samples/sample-docs/` 中四份 Word 放进手机的「下载」。在 App 角色选择页打开「连接团队后端」，填 `http://电脑IP:8000` 和自己设置的演示口令。这样后续操作都使用这个后端。每次切换角色，重新输入同一个演示口令。
+3. 把 `backend/samples/sample-docs/` 中四份 Word 放进手机的「下载」。在 App 角色选择页打开「连接团队后端」，填 `http://电脑IP:8000` 和自己设置的演示口令。这样后续操作都使用这个后端。切换角色后重新输入登录口令。如果已单独设置负责人口令，切换到负责人时使用该口令。
 
 ## 真机验收顺序
 

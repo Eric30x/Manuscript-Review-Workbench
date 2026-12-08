@@ -7,7 +7,10 @@ import json
 import sys
 import threading
 import time
+from base64 import b64decode
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from docx import Document
@@ -54,6 +57,7 @@ def _stub_openai(content: str):
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
     monkeypatch.setenv("WORKBENCH_DEMO_PASSWORD", PASSWORD)
+    monkeypatch.delenv("WORKBENCH_DEMO_FINAL_PASSWORD", raising=False)
     monkeypatch.setenv("WORKBENCH_REQUIRE_CHECK", "1")
     monkeypatch.setenv("WORKBENCH_AUTO_SEED", "0")
     data_root = tmp_path / "data"
@@ -296,6 +300,8 @@ def test_withdraw_and_dynamic_submit_return_resubmit(env):
         json={"paragraphs": ["第一段补充背景内容。", "第二段内容。"], "base_version": 1},
     ).json()
     assert ed["latest_version"] == 2
+    checked = client.post(f"/api/manuscripts/{article_id}/check", headers=tokens["WRITER"])
+    assert checked.status_code == 200, checked.text
 
     # RESUBMIT 自动回到退回人郑毅（FINAL）
     resub = client.post(
@@ -689,6 +695,8 @@ def test_diff_inbox_and_list_enrichment(env):
 
 def test_demo_reset_and_auto_seed(tmp_path, monkeypatch):
     monkeypatch.setenv("WORKBENCH_DEMO_PASSWORD", PASSWORD)
+    monkeypatch.delenv("WORKBENCH_DEMO_FINAL_PASSWORD", raising=False)
+    monkeypatch.delenv("WORKBENCH_ENABLE_DEMO_RESET", raising=False)
     monkeypatch.setenv("WORKBENCH_REQUIRE_CHECK", "1")
     monkeypatch.setenv("WORKBENCH_AUTO_SEED", "1")
     root = tmp_path / "seed_data"
@@ -719,10 +727,213 @@ def test_demo_reset_and_auto_seed(tmp_path, monkeypatch):
     paras = [p.text for p in Document(io.BytesIO(dl.content)).paragraphs]
     assert paras[-1] == "初审：沈佳　复审：顾言　终审：郑毅"
 
-    # 一键重置归档旧稿件到 _trash 并重新灌入 6 篇
-    reset_resp = client.post("/api/demo/reset", headers=token_w)
+    # 重置默认关闭。单独的负责人口令启用后，只有负责人可以重置。
+    reset_url = "/api/demo/reset"
+    assert client.post(reset_url, headers=token_w).status_code == 404
+    monkeypatch.setenv("WORKBENCH_ENABLE_DEMO_RESET", "1")
+    monkeypatch.setenv("WORKBENCH_DEMO_FINAL_PASSWORD", PASSWORD)
+    assert client.post(reset_url, headers=token_w).status_code == 404
+    final_password = "v2-test-final-password"
+    monkeypatch.setenv("WORKBENCH_DEMO_FINAL_PASSWORD", final_password)
+    assert client.post(reset_url).status_code == 401
+    assert client.post(reset_url, headers=token_w).status_code == 403
+    assert client.post("/api/session", json={"role": "FINAL", "password": PASSWORD}).status_code == 401
+    final = client.post("/api/session", json={"role": "FINAL", "password": final_password})
+    assert final.status_code == 200
+    token_final = {"Authorization": "Bearer " + final.json()["token"]}
+    reset_resp = client.post(reset_url, headers=token_final)
     assert reset_resp.status_code == 200
     assert reset_resp.json() == {"seeded": 6}
     trash_dirs = list((root / "_trash").iterdir())
     assert len(trash_dirs) == 1
     assert len(list(trash_dirs[0].iterdir())) == 6
+
+
+def test_archive_preserves_mysql_records_and_restores_files_if_delete_fails(tmp_path):
+    store = ArticleStore(tmp_path)
+    record = store.create("report.docx", server_main.seed.build_docx_bytes(["测试稿。"]), [])
+    article_id = record["article_id"]
+    record["status"] = "RETURNED"
+    record["timeline"] = [{"action": "RETURN", "version": 1, "note": "需要修改"}]
+    (store.article_dir(article_id) / "article.json").unlink()
+    removed = []
+
+    def fail_delete(article_ids):
+        assert article_ids == [article_id]
+        assert not store.articles_dir.exists()
+        raise OSError("database unavailable")
+
+    store.records = SimpleNamespace(list_all=lambda: [record], delete_many=fail_delete)
+    with pytest.raises(OSError, match="database unavailable"):
+        store.archive_all_articles()
+    assert store.manuscript_path(article_id, 1).is_file()
+
+    store.records.delete_many = removed.extend
+    archived = store.archive_all_articles()
+    assert removed == [article_id]
+    metadata = archived / article_id / "article.json"
+    assert json.loads(metadata.read_text(encoding="utf-8")) == record
+    assert (archived / article_id / "versions/1/manuscript/report.docx").is_file()
+
+
+def test_online_word_edits_and_adoption_preserve_document(env):
+    client, tokens, _ = env
+    writer = tokens["WRITER"]
+    original = Document()
+    original.sections[0].header.paragraphs[0].text = "校园新闻"
+    original.add_heading("活动报道", level=1)
+    paragraph = original.add_paragraph("活动在")
+    paragraph.add_run("五月").bold = True
+    pixel = b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZkAAAAASUVORK5CYII=")
+    paragraph.runs[-1].add_picture(io.BytesIO(pixel))
+    paragraph.add_run("举办。")
+    original.add_table(rows=1, cols=1).cell(0, 0).text = "签到 126 人"
+    original.add_paragraph("保留段落。")
+    buffer = io.BytesIO()
+    original.save(buffer)
+    uploaded = client.post("/api/manuscripts", files={"manuscript": ("report.docx", buffer.getvalue())}, headers=writer)
+    assert uploaded.status_code == 201, uploaded.text
+    article_id = uploaded.json()["article_id"]
+    url = f"/api/manuscripts/{article_id}"
+    edited = client.put(f"{url}/content", headers=writer, json={
+        "base_version": 1, "paragraphs": ["活动报道", "活动在六月举办。", "新增段落。", "保留段落。"],
+    })
+    assert list(edited.json()["paragraphs"].values()) == ["活动报道", "活动在六月举办。", "新增段落。", "保留段落。"]
+    adoption = client.post(f"{url}/adoptions", headers=writer, json={
+        "version": 1, "action": "ADOPT", "issue_id": "date", "paragraph_id": "P2",
+        "quote": "六月", "replacement": "七月", "apply": True,
+    })
+    assert adoption.status_code == 200, adoption.text
+    path = server_main.store.manuscript_path(article_id, 1)
+    revised = Document(path)
+    assert revised.sections[0].header.paragraphs[0].text == "校园新闻"
+    assert revised.paragraphs[0].style.name == "Heading 1"
+    assert revised.paragraphs[1].text == "活动在七月举办。"
+    assert [run.text for run in revised.paragraphs[1].runs if run.bold] == ["七月"]
+    assert len(revised.inline_shapes) == 1
+    assert revised.tables[0].cell(0, 0).text == "签到 126 人"
+
+    undo = client.post(f"{url}/adoptions", headers=writer, json={
+        "version": 1, "action": "UNDO", "issue_id": "date", "apply": True,
+    })
+    assert undo.status_code == 200, undo.text
+    assert Document(path).paragraphs[1].text == "活动在六月举办。"
+    assert len(Document(path).inline_shapes) == 1
+    assert (server_main.store.version_dir(article_id, 1) / "original.docx").read_bytes() == buffer.getvalue()
+
+
+def test_edited_draft_requires_fresh_check_for_submit_and_resubmit(env):
+    client, tokens, _ = env
+    writer = tokens["WRITER"]
+    created = client.post("/api/manuscripts/text", headers=writer, json={"paragraphs": ["首稿。"]})
+    url = f"/api/manuscripts/{created.json()['article_id']}"
+    assert client.post(f"{url}/check", headers=writer).status_code == 200
+    edited = client.put(f"{url}/content", headers=writer, json={"base_version": 1, "paragraphs": ["首稿已修改。"]})
+    assert edited.json()["check_summary"]["stale"] is True
+    action_url = f"{url}/actions"
+    submit = {"action": "SUBMIT", "version": 1}
+    assert client.post(action_url, headers=writer, json=submit).status_code == 409
+    assert client.post(f"{url}/check", headers=writer).status_code == 200
+    assert client.post(action_url, headers=writer, json=submit).status_code == 200
+    returned = client.post(action_url, headers=tokens["REVIEW_L1"], json={
+        "action": "RETURN", "version": 1, "note": "请改写正文",
+    })
+    assert returned.status_code == 200, returned.text
+    edited = client.put(f"{url}/content", headers=writer, json={"base_version": 1, "paragraphs": ["重提稿。"]})
+    assert edited.json()["latest_version"] == 2
+    resubmit = {"action": "RESUBMIT", "version": 2}
+    assert client.post(action_url, headers=writer, json=resubmit).status_code == 409
+    assert client.post(f"{url}/check", headers=writer).status_code == 200
+    assert client.post(action_url, headers=writer, json=resubmit).status_code == 200
+
+
+def test_custom_reviewer_can_read_and_process_assigned_article(env, monkeypatch):
+    client, tokens, root = env
+    monkeypatch.setenv("WORKBENCH_DATA_DIR", str(root))
+    root.mkdir()
+    (root / "reviewers.json").write_text(json.dumps([
+        {"role": "REVIEW_EXTRA", "name": "新增审稿人"},
+        {"role": "REVIEW_OTHER", "name": "其他审稿人"},
+    ]), encoding="utf-8")
+
+    headers = {}
+    for role in ("REVIEW_EXTRA", "REVIEW_OTHER"):
+        login = client.post("/api/session", json={"role": role, "password": PASSWORD})
+        assert login.status_code == 200, login.text
+        headers[role] = {"Authorization": "Bearer " + login.json()["token"]}
+
+    writer = tokens["WRITER"]
+    custom = headers["REVIEW_EXTRA"]
+    created = client.post("/api/manuscripts/text", headers=writer, json={"paragraphs": ["测试稿。"]})
+    url = f"/api/manuscripts/{created.json()['article_id']}"
+    assert client.post(f"{url}/check", headers=writer).status_code == 200
+    assert client.post(f"{url}/actions", headers=writer, json={
+        "action": "SUBMIT", "version": 1, "next_reviewer": "REVIEW_EXTRA",
+    }).status_code == 200
+    assert client.get("/api/manuscripts", headers=custom, params={"pending": True}).json()["count"] == 1
+    assert client.get(url, headers=custom).status_code == 200
+    assert client.get(url, headers=headers["REVIEW_OTHER"]).status_code == 403
+    signed = client.post(f"{url}/actions", headers=custom, json={"action": "SIGN", "version": 1})
+    assert signed.status_code == 200, signed.text
+    assert signed.json()["timeline"][-1]["actor"] == "新增审稿人"
+    assert client.get(f"{url}/signed", headers=custom).status_code == 200
+
+
+def test_concurrent_sync_checks_keep_both_rounds(env, monkeypatch):
+    client, tokens, _ = env
+    writer = tokens["WRITER"]
+    created = client.post("/api/manuscripts/text", headers=writer, json={"paragraphs": ["并发核验。"]})
+    article_id = created.json()["article_id"]
+    barrier = threading.Barrier(2, timeout=5)
+
+    def review(*args, **kwargs):
+        barrier.wait()
+        return {"issues": []}
+
+    def check():
+        response = client.post(f"/api/manuscripts/{article_id}/check", headers=writer)
+        assert response.status_code == 200, response.text
+        return response.json()["check_round"]
+
+    store = server_main.store
+    load_prior = server_main._load_prior_issues
+
+    def read_prior(*args):
+        assert store.lock._is_owned()
+        return load_prior(*args)
+
+    monkeypatch.setattr(server_main, "review_docx_files", review)
+    monkeypatch.setattr(server_main, "_load_prior_issues", read_prior)
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        pending = [executor.submit(check) for _ in range(2)]
+        assert sorted(result.result(timeout=10) for result in pending) == [1, 2]
+    assert [check["check_round"] for check in store.load_check_history(article_id, 1)] == [1, 2]
+
+
+def test_check_job_cannot_publish_against_edited_draft(env, monkeypatch):
+    client, tokens, _ = env
+    writer = tokens["WRITER"]
+    created = client.post("/api/manuscripts/text", headers=writer, json={"paragraphs": ["旧正文。"]})
+    article_id = created.json()["article_id"]
+    url = f"/api/manuscripts/{article_id}"
+    started = threading.Event()
+    resume = threading.Event()
+
+    def review(*args, paragraphs, **kwargs):
+        assert paragraphs == {"P1": "旧正文。"}
+        started.set()
+        assert resume.wait(5)
+        return {"issues": []}
+
+    monkeypatch.setattr(server_main, "review_docx_files", review)
+    job = client.post(f"{url}/check-jobs", headers=writer).json()
+    try:
+        assert started.wait(5)
+        edited = client.put(f"{url}/content", headers=writer, json={
+            "base_version": 1, "paragraphs": ["已改正文。"],
+        })
+        assert edited.status_code == 200, edited.text
+    finally:
+        resume.set()
+    assert _wait_job(client, job["job_id"], writer)["status"] == "FAILED"
+    assert server_main.store.load_check(article_id, 1) is None

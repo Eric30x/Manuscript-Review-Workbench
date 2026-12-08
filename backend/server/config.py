@@ -84,6 +84,10 @@ def demo_password() -> str:
     return _env("WORKBENCH_DEMO_PASSWORD")
 
 
+def demo_final_password() -> str:
+    return _env("WORKBENCH_DEMO_FINAL_PASSWORD")
+
+
 def mysql_url() -> str:
     return _env("WORKBENCH_MYSQL_URL")
 
@@ -101,3 +105,12 @@ def require_check() -> bool:
 def auto_seed() -> bool:
     """稿件目录为空时是否自动灌入演示数据，默认开启。"""
     return _bool_env("WORKBENCH_AUTO_SEED", "1")
+
+
+def demo_reset_enabled() -> bool:
+    shared_password = demo_password()
+    final_password = demo_final_password()
+    return bool(
+        _env("WORKBENCH_ENABLE_DEMO_RESET").lower() in ("1", "true", "yes", "on")
+        and shared_password and final_password and final_password != shared_password
+    )

@@ -450,9 +450,11 @@ def review_docx_files(
     *,
     review_note: str | None = None,
     strict: bool = True,
+    paragraphs: dict[str, str] | None = None,
 ) -> dict:
     """读稿件与（可选的）材料文件，跑一次核验。material_paths 为空也照样能跑。"""
-    paragraphs = read_docx_paragraphs(manuscript_path)
+    if paragraphs is None:
+        paragraphs = read_docx_paragraphs(manuscript_path)
 
     materials = {}
     for path in material_paths or []:

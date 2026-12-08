@@ -40,6 +40,7 @@ def docx_bytes(paragraphs) -> bytes:
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("WORKBENCH_DEMO_PASSWORD", PASSWORD)
+    monkeypatch.delenv("WORKBENCH_DEMO_FINAL_PASSWORD", raising=False)
     monkeypatch.setenv("WORKBENCH_REQUIRE_CHECK", "0")
     monkeypatch.setenv("WORKBENCH_AUTO_SEED", "0")
     monkeypatch.setattr(server_main, "store", ArticleStore(tmp_path / "data"))

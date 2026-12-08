@@ -93,8 +93,15 @@ def _signature(message: str, password: str) -> str:
     return hmac.new(password.encode(), message.encode(), hashlib.sha256).hexdigest()
 
 
-def login(request: LoginRequest) -> dict[str, str]:
+def _session_password(role: str) -> str:
     password = config.demo_password()
+    if password and role == "FINAL":
+        return config.demo_final_password() or password
+    return password
+
+
+def login(request: LoginRequest) -> dict[str, str]:
+    password = _session_password(request.role)
     if not password:
         raise HTTPException(503, "后端尚未配置 WORKBENCH_DEMO_PASSWORD")
     accounts = _accounts_by_role()
@@ -110,7 +117,7 @@ def account(authorization: Annotated[str | None, Header()] = None) -> str | None
     scheme, _, token = authorization.partition(" ")
     role, _, signed = token.partition(".")
     expiration, _, signature = signed.partition(".")
-    password = config.demo_password()
+    password = _session_password(role)
     if (
         scheme.lower() != "bearer"
         or not password
@@ -157,7 +164,7 @@ def resolve_reviewer_role(raw: str | None) -> str | None:
         return upper
     if upper in REVIEWERS:
         return REVIEWERS[upper]
-    return None
+    return next((item["role"] for item in reviewer_pool() if item["role"].upper() == upper), None)
 
 
 def reviewer_pool() -> list[dict[str, str]]:
@@ -424,7 +431,17 @@ def can_read(record: dict[str, Any], role: str | None) -> bool:
     owner = record.get("owner")
     if not owner:
         return role is None and not config.demo_password()
-    return role == owner or (role in REVIEWERS.values() and record["status"] != "DRAFT")
+    if role == owner:
+        return True
+    if role is None or record.get("status") == "DRAFT":
+        return False
+    if role in REVIEWERS.values():
+        return True
+    if role not in _accounts_by_role():
+        return False
+    return (handler_of(record) or {}).get("role") == role or any(
+        member.get("role") == role for member in review_chain(record)
+    )
 
 
 def ensure_read(record: dict[str, Any], role: str | None) -> None:
@@ -518,7 +535,7 @@ def transition(
         activity_event = {
             "action": "WITHDRAW",
             "role": role,
-            "actor": ACCOUNTS[role],
+            "actor": _actor_name(role),
             "at": timestamp,
             "version": version,
             "note": note or "撤回送审",
@@ -530,7 +547,7 @@ def transition(
         return activity_event
 
     event = {
-        "action": action, "role": role, "actor": ACCOUNTS[role], "at": timestamp,
+        "action": action, "role": role, "actor": _actor_name(role), "at": timestamp,
         "version": version, "step": step, "note": note,
         "paragraph_id": request.paragraph_id, "quote": request.quote,
     }
