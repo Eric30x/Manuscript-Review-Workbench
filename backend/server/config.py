@@ -86,3 +86,18 @@ def demo_password() -> str:
 
 def mysql_url() -> str:
     return _env("WORKBENCH_MYSQL_URL")
+
+
+def _bool_env(name: str, default: str = "1") -> bool:
+    raw = _env(name, default).lower()
+    return raw not in ("0", "false", "no", "off")
+
+
+def require_check() -> bool:
+    """送审或重提前是否要求当前版本先完成一次检查，默认开启。"""
+    return _bool_env("WORKBENCH_REQUIRE_CHECK", "1")
+
+
+def auto_seed() -> bool:
+    """稿件目录为空时是否自动灌入演示数据，默认开启。"""
+    return _bool_env("WORKBENCH_AUTO_SEED", "1")

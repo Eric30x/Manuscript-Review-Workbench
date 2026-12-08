@@ -74,6 +74,20 @@ def _file_info(path: Path) -> dict[str, Any]:
     return {"name": path.name, "size": path.stat().st_size, "sha256": sha256_of(path)}
 
 
+def docx_metrics(path: Path) -> tuple[str, int]:
+    """提取 Word 正文摘要（前 80 字）与非空白字数；无法解析时兜底返回空与 0。"""
+    try:
+        from docx import Document
+
+        doc = Document(str(path))
+        non_empty = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
+    except Exception:  # noqa: BLE001
+        return "", 0
+    excerpt = " ".join(non_empty)[:80]
+    word_count = sum(len(re.sub(r"\s+", "", text)) for text in non_empty)
+    return excerpt, word_count
+
+
 class ArticleStore:
     def __init__(self, root: Path, mysql_url: str = "") -> None:
         self.root = Path(root)
@@ -126,25 +140,45 @@ class ArticleStore:
         materials: Sequence[tuple[str, bytes]],
         title: str | None = None,
         owner: str | None = None,
+        author_role: str | None = None,
+        author: str | None = None,
+        created_at: str | None = None,
+        sealed: bool = False,
     ) -> dict[str, Any]:
         """新建稿件并保存第一份草稿修订，返回稿件元数据。"""
         article_id = self._new_id()
         self.article_dir(article_id).mkdir(parents=True, exist_ok=False)
         self._write_version_files(article_id, 1, manuscript_name, manuscript_bytes, materials)
 
+        stamp = created_at or now_iso()
         resolved_title = (title or "").strip() or Path(manuscript_name).stem or "未命名稿件"
+        resolved_author_role = author_role if author_role is not None else owner
         record: dict[str, Any] = {
             "article_id": article_id,
             "title": resolved_title,
-            "created_at": now_iso(),
-            "updated_at": now_iso(),
-            "versions": [self._version_entry(article_id, 1, "初次上传", resolved_title)],
+            "created_at": stamp,
+            "updated_at": stamp,
+            "versions": [
+                self._version_entry(
+                    article_id,
+                    1,
+                    "初次上传",
+                    resolved_title,
+                    author_role=resolved_author_role,
+                    author=author,
+                    sealed=sealed,
+                    created_at=stamp,
+                )
+            ],
             "owner": owner,
             "status": "DRAFT",
             "current_step": None,
             "passed_steps": [],
             "timeline": [],
             "comments": [],
+            "activity": [],
+            "dispositions": {},
+            "withdrawn_submissions": [],
         }
         self._write_record(record)
         return record
@@ -158,6 +192,10 @@ class ArticleStore:
         note: str = "上传新版",
         validate: Callable[[str, int], None] | None = None,
         title: str | None = None,
+        author_role: str | None = None,
+        author: str | None = None,
+        sealed: bool = False,
+        created_at: str | None = None,
     ) -> dict[str, Any]:
         """保存新的草稿修订。materials 传 None 时沿用上一份修订的材料。"""
         with self.lock:
@@ -170,13 +208,85 @@ class ArticleStore:
                     validate(article_id, version)
                 if title and title.strip():
                     record["title"] = title.strip()
-                record["versions"].append(self._version_entry(article_id, version, note, record["title"]))
-                record["updated_at"] = now_iso()
+                stamp = created_at or now_iso()
+                resolved_author_role = author_role if author_role is not None else record.get("owner")
+                record["versions"].append(
+                    self._version_entry(
+                        article_id,
+                        version,
+                        note,
+                        record["title"],
+                        author_role=resolved_author_role,
+                        author=author,
+                        sealed=sealed,
+                        created_at=stamp,
+                    )
+                )
+                record["updated_at"] = stamp
                 self._write_record(record)
             except Exception:
                 shutil.rmtree(self.version_dir(article_id, version), ignore_errors=True)
                 raise
             return record
+
+    def overwrite_version_manuscript(
+        self,
+        article_id: str,
+        version: int,
+        manuscript_bytes: bytes,
+        *,
+        title: str | None = None,
+        author_role: str | None = None,
+        author: str | None = None,
+        edited_at: str | None = None,
+    ) -> dict[str, Any]:
+        """就地覆写未封存版本的稿件文件（保持原文件名），并刷新摘要、字数与校验和。"""
+        with self.lock:
+            record = self.load(article_id)
+            entry = self.version_record(record, version)
+            path = self.manuscript_path(article_id, version)
+            path.write_bytes(manuscript_bytes)
+            stamp = edited_at or now_iso()
+            excerpt, word_count = docx_metrics(path)
+            if title and title.strip():
+                record["title"] = title.strip()
+                entry["title"] = record["title"]
+            entry["manuscript"] = _file_info(path)
+            entry["excerpt"] = excerpt
+            entry["word_count"] = word_count
+            entry["edited_at"] = stamp
+            if author_role is not None:
+                entry["author_role"] = author_role
+            if author is not None:
+                entry["author"] = author
+            record["updated_at"] = stamp
+            self._write_record(record)
+            return record
+
+    def carry_check(self, article_id: str, from_version: int, to_version: int) -> None:
+        """新建版本时结转上一版本的 AI 核验记录与历史轮次，确保批注不因改稿丢失。"""
+        with self.lock:
+            src_check = self.check_path(article_id, from_version)
+            if not src_check.is_file():
+                return
+            src_hist = self.check_history_dir(article_id, from_version)
+            dst_hist = self.check_history_dir(article_id, to_version)
+            if src_hist.is_dir():
+                dst_hist.mkdir(parents=True, exist_ok=True)
+                for item in sorted(src_hist.glob("round-*.json")):
+                    shutil.copy2(item, dst_hist / item.name)
+            payload = json.loads(src_check.read_text(encoding="utf-8"))
+            payload["version"] = to_version
+            payload["carried_from"] = from_version
+            self._atomic_json(self.check_path(article_id, to_version), payload)
+            record = self.load(article_id)
+            entry = self.version_record(record, to_version)
+            entry["checked"] = True
+            entry["last_checked_at"] = payload.get("checked_at")
+            entry["issue_count"] = payload.get("issue_count", len(payload.get("issues", [])))
+            if payload.get("check_round"):
+                entry["check_rounds"] = payload["check_round"]
+            self._write_record(record)
 
     def _inherit_materials(self, record: dict[str, Any]) -> list[tuple[str, bytes]]:
         version = self.latest_version(record)
@@ -209,15 +319,34 @@ class ArticleStore:
             taken.add(unique)
             (materials_dir / unique).write_bytes(blob)
 
-    def _version_entry(self, article_id: str, version: int, note: str, title: str) -> dict[str, Any]:
+    def _version_entry(
+        self,
+        article_id: str,
+        version: int,
+        note: str,
+        title: str,
+        *,
+        author_role: str | None = None,
+        author: str | None = None,
+        sealed: bool = False,
+        created_at: str | None = None,
+    ) -> dict[str, Any]:
         # 文件已落盘，这里回读真实文件名与大小，保证元数据和磁盘一致。
         manuscript = self.manuscript_path(article_id, version)
         materials = self.material_paths(article_id, version)
+        excerpt, word_count = docx_metrics(manuscript)
+        stamp = created_at or now_iso()
         return {
             "version": version,
             "title": title,
             "note": note,
-            "created_at": now_iso(),
+            "created_at": stamp,
+            "edited_at": stamp,
+            "author_role": author_role,
+            "author": author,
+            "sealed": bool(sealed),
+            "excerpt": excerpt,
+            "word_count": word_count,
             "manuscript": _file_info(manuscript),
             "materials": [_file_info(path) for path in materials],
             "checked": False,
@@ -353,3 +482,21 @@ class ArticleStore:
         if self.records:
             self.records.delete(article_id)
         shutil.rmtree(target, ignore_errors=True)
+
+    def archive_all_articles(self) -> Path | None:
+        """把当前所有稿件目录归档到 data/_trash/<timestamp>/（演示重置用）。"""
+        with self.lock:
+            if self.records:
+                for rec in self.records.list_all():
+                    self.records.delete(rec["article_id"])
+            if not self.articles_dir.exists():
+                return None
+            items = list(self.articles_dir.iterdir())
+            if not items:
+                return None
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
+            trash_dir = self.root / "_trash" / stamp
+            trash_dir.mkdir(parents=True, exist_ok=True)
+            for item in items:
+                shutil.move(str(item), str(trash_dir / item.name))
+            return trash_dir

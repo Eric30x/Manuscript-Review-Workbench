@@ -44,6 +44,13 @@ ISSUE_CATEGORIES: dict[str, str] = {
     "QUOTE": "引语待核实",
     "SUPPORT": "缺少依据的结论",
     "OTHER": "待核实",
+    # 规则引擎与 AI 通读扩展类别（v2）
+    "TYPO": "错别字与语病",
+    "SENSITIVE": "错敏与禁用表述",
+    "WORDING": "规范表述",
+    "ANONYMIZE": "匿名化提示",
+    "PUNCT": "标点与格式",
+    "STRUCTURE": "结构与导向",
     # 兼容 main 的四类口径（Eric30x · 5f95220），标题沿用那边的提法
     "TIME_PLACE": "时间地点待核实",
     "ENTITY": "姓名职务或单位待核实",
@@ -51,8 +58,17 @@ ISSUE_CATEGORIES: dict[str, str] = {
 }
 # 模型没给类别时按人数口径回填（main 上的向后兼容行为）。
 DEFAULT_ISSUE_CATEGORY = "COUNT"
-# 这些类别本来就可能是「找不到出处」，允许 evidence 为空数组。
-ALLOW_EMPTY_EVIDENCE: tuple[str, ...] = ("SUPPORT", "UNSUPPORTED")
+# 这些类别本来就可能是「找不到出处」或纯文本/导向类判断，允许 evidence 为空数组。
+ALLOW_EMPTY_EVIDENCE: tuple[str, ...] = (
+    "SUPPORT",
+    "UNSUPPORTED",
+    "TYPO",
+    "SENSITIVE",
+    "WORDING",
+    "STRUCTURE",
+    "ANONYMIZE",
+    "PUNCT",
+)
 
 # 中文标点 -> 半角：定位引用时忽略空白与全半角差异，但仍然逐字回溯到原文。
 _PUNCT_MAP = str.maketrans(
@@ -122,6 +138,10 @@ SYSTEM_PROMPT = """
 - PERSON：人物姓名与职务
 - QUOTE：引语是否忠实于采访转写，有没有删掉原话里的限定条件
 - SUPPORT：结论性表述有没有材料支撑
+- TYPO：错别字、漏字、重字与明显语病
+- SENSITIVE：错敏表述、禁用词、绝对化宣传或潜在导向风险
+- WORDING：不符合正式校园/政务新闻体例的口语化或失当用语
+- STRUCTURE：段落逻辑衔接、要素缺失或整体导向问题
 以上都不属于时用 OTHER。
 
 规则：
@@ -145,18 +165,19 @@ SYSTEM_PROMPT = """
     {
       "paragraph_id": "段落编号",
       "quote": "稿件原句或其中的连续片段",
-      "category": "COUNT/TIME/LOCATION/PERSON/QUOTE/SUPPORT/OTHER 之一",
+      "category": "COUNT/TIME/LOCATION/PERSON/QUOTE/SUPPORT/TYPO/SENSITIVE/WORDING/STRUCTURE/OTHER 之一",
       "title": "一句话说明问题（不超过 20 字）",
       "reason": "需要核实的原因",
       "evidence": [
         {"source": "输入中已有的材料名", "quote": "材料原文的连续片段",
          "relation": "supports/conflicts/unknown"}
       ],
-      "suggestion": "建议如何处理"
+      "suggestion": "建议如何处理",
+      "replacement": "若可直接替换 quote 的确切文本则填字符串，否则填 null"
     }
   ]
 }
-evidence 可以有多条；只有 category=SUPPORT、或没有上传任何参考材料时，才允许为空数组。
+evidence 可以有多条；只有 category 为 TYPO/SENSITIVE/WORDING/STRUCTURE/SUPPORT、或没有上传任何参考材料时，才允许为空数组。
 """.strip()
 
 
@@ -230,6 +251,7 @@ def check_manuscript(
     *,
     review_note: str | None = None,
     model: str | None = None,
+    strict: bool = True,
 ) -> dict:
     """根据稿件段落与（可选的）参考材料生成批注，并逐条校验引用的真实性。
 
@@ -284,15 +306,23 @@ def check_manuscript(
     if not isinstance(result, dict) or not isinstance(result.get("issues"), list):
         raise ValueError("AI 返回的批注格式不正确。")
 
+    valid_issues: list[dict] = []
+    dropped = 0
     for issue in result["issues"]:
         if not isinstance(issue, dict):
-            raise ValueError("AI 返回的批注格式不正确。")
+            if strict:
+                raise ValueError("AI 返回的批注格式不正确。")
+            dropped += 1
+            continue
 
         paragraph_id = issue.get("paragraph_id")
         paragraph_text = paragraphs.get(paragraph_id, "") if isinstance(paragraph_id, str) else ""
         matched_quote = locate_quote(issue.get("quote"), paragraph_text)
         if matched_quote is None:
-            raise ValueError("批注原句无法在稿件对应段落中定位。")
+            if strict:
+                raise ValueError("批注原句无法在稿件对应段落中定位。")
+            dropped += 1
+            continue
         # 回写为原文逐字片段，确保安卓端 indexOf 高亮定位 100% 命中。
         issue["quote"] = matched_quote
 
@@ -302,7 +332,10 @@ def check_manuscript(
         elif raw_category is None or raw_category == "":
             category = DEFAULT_ISSUE_CATEGORY
         else:
-            raise ValueError(f"不支持的批注类别：{raw_category}")
+            if strict:
+                raise ValueError(f"不支持的批注类别：{raw_category}")
+            dropped += 1
+            continue
         issue["category"] = category
 
         raw_title = issue.get("title")
@@ -320,37 +353,68 @@ def check_manuscript(
             or not isinstance(suggestion, str)
             or not suggestion.strip()
         ):
-            raise ValueError("批注缺少核验意见或修改建议。")
+            if strict:
+                raise ValueError("批注缺少核验意见或修改建议。")
+            dropped += 1
+            continue
         issue["reason"] = reason.strip()
         issue["suggestion"] = suggestion.strip()
+
+        raw_replacement = issue.get("replacement")
+        issue["replacement"] = (
+            raw_replacement if isinstance(raw_replacement, str) and raw_replacement != "" else None
+        )
 
         evidence = issue.get("evidence")
         # 模型偶尔给 null；统一成 []，安卓端 getJSONArray("evidence") 才不会崩。
         if evidence is None:
             evidence = []
         if not isinstance(evidence, list):
-            raise ValueError("批注的 evidence 字段必须是列表。")
+            if strict:
+                raise ValueError("批注的 evidence 字段必须是列表。")
+            dropped += 1
+            continue
         issue["evidence"] = evidence
 
         if not has_materials:
             # 没有上传任何参考材料：不存在可核对的出处，模型若仍给出 evidence
             # 只能是编造的，一律清空，交给 verification 判为「缺乏依据 / 待人工核实」。
             issue["evidence"] = []
+            valid_issues.append(issue)
             continue
 
-        # 有材料时，除「事实支撑 / 缺少材料依据」这类本就允许无出处的类别外，
-        # 必须有至少一条可定位的证据，否则视为编造。
+        # 有材料时，除允许无出处的类别外，必须有至少一条可定位的证据，否则视为编造。
         if not evidence and category not in ALLOW_EMPTY_EVIDENCE:
-            raise ValueError("批注缺少可核对的参考材料。")
+            if strict:
+                raise ValueError("批注缺少可核对的参考材料。")
+            dropped += 1
+            continue
 
+        verified_evidence: list[dict] = []
+        evidence_bad = False
         for item in evidence:
             source = item.get("source") if isinstance(item, dict) else None
             material_text = materials.get(source, "") if isinstance(source, str) else ""
             matched_evidence = locate_quote(item.get("quote"), material_text) if isinstance(item, dict) else None
             if matched_evidence is None:
-                raise ValueError("证据摘录无法在对应参考材料中定位。")
+                if strict:
+                    raise ValueError("证据摘录无法在对应参考材料中定位。")
+                evidence_bad = True
+                continue
             item["quote"] = matched_evidence
+            verified_evidence.append(item)
 
+        if not strict:
+            issue["evidence"] = verified_evidence
+            if evidence_bad and not verified_evidence and category not in ALLOW_EMPTY_EVIDENCE:
+                dropped += 1
+                continue
+
+        valid_issues.append(issue)
+
+    result["issues"] = valid_issues
+    if not strict:
+        result["dropped"] = dropped
     return result
 
 
@@ -385,6 +449,7 @@ def review_docx_files(
     material_paths: list[Path] | None = None,
     *,
     review_note: str | None = None,
+    strict: bool = True,
 ) -> dict:
     """读稿件与（可选的）材料文件，跑一次核验。material_paths 为空也照样能跑。"""
     paragraphs = read_docx_paragraphs(manuscript_path)
@@ -393,7 +458,7 @@ def review_docx_files(
     for path in material_paths or []:
         materials[path.name] = read_material_text(path)
 
-    return check_manuscript(client, paragraphs, materials, review_note=review_note)
+    return check_manuscript(client, paragraphs, materials, review_note=review_note, strict=strict)
 
 
 def _load_backend_env() -> None:

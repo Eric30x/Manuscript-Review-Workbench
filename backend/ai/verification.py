@@ -43,6 +43,13 @@ CATEGORY_LABELS: dict[str, str] = {
     "QUOTE": "引语核验",
     "SUPPORT": "事实支撑",
     "OTHER": "其它",
+    # 规则引擎与 AI 通读扩展类别（v2）
+    "TYPO": "错别字与语病",
+    "SENSITIVE": "错敏与禁用表述",
+    "WORDING": "规范表述",
+    "ANONYMIZE": "匿名化提示",
+    "PUNCT": "标点与格式",
+    "STRUCTURE": "结构与导向",
     # main（Eric30x · 5f95220）那套「四类事实核验」的旧口径，作为别名一并收下：
     # 老客户端 / 历史核验结果走同一条链路，照样落到下面的 L2 / L3 与配色，
     # 不会因为分类叫法不同就报错或者掉进「其它」。标签沿用旧口径的提法。
@@ -66,6 +73,13 @@ CATEGORY_KIND: dict[str, tuple[str, str]] = {
     "QUOTE": ("CONSISTENCY", "L2"),
     "SUPPORT": ("FACT_SUPPORT", "L3"),
     "OTHER": ("CONSISTENCY", "L2"),
+    # 规则引擎与 AI 通读扩展类别（v2）
+    "TYPO": ("TEXT_RULE", "L1"),
+    "SENSITIVE": ("SENSITIVE", "L3"),
+    "WORDING": ("WORDING", "L1"),
+    "ANONYMIZE": ("ANONYMIZE", "L3"),
+    "PUNCT": ("PUNCT", "L1"),
+    "STRUCTURE": ("STRUCTURE", "L3"),
     # 四类旧口径的别名：时间地点 / 姓名单位属于一致性核对，缺少材料依据属于事实支撑。
     "TIME_PLACE": ("CONSISTENCY", "L2"),
     "ENTITY": ("CONSISTENCY", "L2"),
@@ -123,6 +137,15 @@ def derive_status(evidence: list[dict]) -> str:
     return "NEEDS_HUMAN"
 
 
+def derive_risk(status: str) -> str:
+    """按核验状态映射为统一的三档风险等级：HIGH / MEDIUM / LOW。"""
+    if status == "CONFLICT":
+        return "HIGH"
+    if status == "SUPPORTED":
+        return "LOW"
+    return "MEDIUM"
+
+
 def default_title(category: str) -> str:
     """模型没给问题标题时的兜底文案，例如 COUNT -> 「人数统计口径待核实」。
 
@@ -157,6 +180,18 @@ def normalize_issue(issue: dict, *, index: int, paragraph_text: str) -> dict:
     char_start = paragraph_text.find(quote) if quote else -1
     char_end = char_start + len(quote) if char_start >= 0 else -1
     title = (issue.get("title") or "").strip() or default_title(category)
+    source = (issue.get("source") or "AI").strip().upper()
+    raw_replacement = issue.get("replacement")
+    if isinstance(raw_replacement, str) and (raw_replacement != "" or source == "RULE"):
+        replacement: str | None = raw_replacement
+    else:
+        replacement = None
+    raw_risk = issue.get("risk")
+    risk = (
+        raw_risk.strip().upper()
+        if isinstance(raw_risk, str) and raw_risk.strip().upper() in ("HIGH", "MEDIUM", "LOW")
+        else derive_risk(status)
+    )
     return {
         "issue_id": f"I{index:02d}",
         "paragraph_id": issue.get("paragraph_id"),
@@ -173,6 +208,9 @@ def normalize_issue(issue: dict, *, index: int, paragraph_text: str) -> dict:
         "status": status,
         "status_label": STATUS_LABELS[status],
         "severity": SEVERITY_BY_STATUS[status],
+        "risk": risk,
+        "source": source,
+        "replacement": replacement,
         "suggestion": issue.get("suggestion"),
         "needs_human": status != "SUPPORTED",
     }

@@ -19,12 +19,38 @@ from pydantic import BaseModel, Field
 
 from . import config
 
-ACCOUNTS = {
-    "WRITER": "林小舟",
-    "REVIEW_L1": "沈佳",
-    "REVIEW_L2": "顾言",
-    "FINAL": "郑毅",
-}
+ACCOUNT_PROFILES: list[dict[str, str]] = [
+    {
+        "role": "WRITER",
+        "name": "林小舟",
+        "title": "写稿人",
+        "duty": "起草稿件、AI 自检、送审与退回修改",
+        "initial": "林",
+    },
+    {
+        "role": "REVIEW_L1",
+        "name": "沈佳",
+        "title": "编辑",
+        "duty": "文字把关、动态转交下一审或直接签发",
+        "initial": "沈",
+    },
+    {
+        "role": "REVIEW_L2",
+        "name": "顾言",
+        "title": "指导老师",
+        "duty": "核验导向与事实口径、退回修改或签发",
+        "initial": "顾",
+    },
+    {
+        "role": "FINAL",
+        "name": "郑毅",
+        "title": "负责人",
+        "duty": "统筹复核风险稿件、终审签发定稿",
+        "initial": "郑",
+    },
+]
+
+ACCOUNTS = {item["role"]: item["name"] for item in ACCOUNT_PROFILES}
 STEPS = ("FIRST", "SECOND", "FINAL")
 REVIEWERS = dict(zip(STEPS, ("REVIEW_L1", "REVIEW_L2", "FINAL")))
 SUBMISSION_ACTIONS = ("SUBMIT", "RESUBMIT")
@@ -48,6 +74,8 @@ class AdoptionRequest(BaseModel):
     paragraph_id: str | None = None
     quote: str | None = Field(default=None, max_length=4000)
     suggestion: str = Field(default="", max_length=4000)
+    apply: bool = False
+    replacement: str | None = Field(default=None, max_length=4000)
 
 
 class ActionRequest(BaseModel):
@@ -108,6 +136,27 @@ def level_label(level: int) -> str:
 
 def _actor_name(role: str | None) -> str:
     return ACCOUNTS.get(role or "", "未知")
+
+
+def account_name(role: str | None) -> str:
+    """按角色取中文实名；空角色返回空串。"""
+    return ACCOUNTS.get(role, "") if role else ""
+
+
+def resolve_reviewer_role(raw: str | None) -> str | None:
+    """支持按审稿人实名、角色码（REVIEW_L1 等）或旧环节名（FIRST 等）解析审稿人角色。"""
+    cleaned = (raw or "").strip()
+    if not cleaned:
+        return None
+    by_name = reviewer_role(cleaned)
+    if by_name:
+        return by_name
+    upper = cleaned.upper()
+    if upper in REVIEWERS.values():
+        return upper
+    if upper in REVIEWERS:
+        return REVIEWERS[upper]
+    return None
 
 
 def reviewer_pool() -> list[dict[str, str]]:
@@ -250,7 +299,7 @@ def _advance(record: dict[str, Any], next_reviewer: str | None, version: int, ti
     step = record.get("current_step")
     role: str | None = None
     if next_reviewer:
-        role = reviewer_role(next_reviewer) or REVIEWERS.get(next_reviewer.strip().upper())
+        role = resolve_reviewer_role(next_reviewer)
         if not role:
             raise HTTPException(422, "选定的审稿人不在审稿人名单里")
     if role is None:
@@ -263,6 +312,91 @@ def _advance(record: dict[str, Any], next_reviewer: str | None, version: int, ti
     node, level = _node_for(record, role, timestamp)
     step_name = next((name for name, candidate in REVIEWERS.items() if candidate == role), None) or f"CHAIN-{level}"
     record.update(current_step=step_name, handler={"level": level, "role": role, "name": node["name"]})
+
+
+def _seal_version(record: dict[str, Any], version: int) -> None:
+    for item in record.get("versions", []):
+        if int(item.get("version") or 0) == int(version):
+            item["sealed"] = True
+            return
+    if record.get("versions"):
+        record["versions"][-1]["sealed"] = True
+
+
+def is_sealed(record: dict[str, Any], entry: dict[str, Any]) -> bool:
+    """判定某版本是否已封存（不可再就地覆写，再改须生成新版本）。"""
+    if entry.get("sealed"):
+        return True
+    version = int(entry.get("version") or 0)
+    if version in submitted_version_numbers(record):
+        return True
+    for event in record.get("timeline", []):
+        if int(event.get("version") or 0) == version and event.get("action") in ("RETURN", "PASS", "SIGN"):
+            return True
+    return False
+
+
+def is_version_visible(record: dict[str, Any], entry: dict[str, Any], role: str | None) -> bool:
+    """版本可见性：作者可见全部；非作者仅见已送审版本及审稿人修订版本。"""
+    owner = record.get("owner")
+    if role == owner:
+        return True
+    version = int(entry.get("version") or 0)
+    if version in submitted_version_numbers(record):
+        return True
+    author_role = entry.get("author_role") or owner
+    return author_role != owner
+
+
+def edit_mode(record: dict[str, Any], role: str | None) -> str | None:
+    """返回当前角色的编辑身份：OWNER / REVIEWER / None。"""
+    status = record.get("status", "DRAFT")
+    owner = record.get("owner")
+    if role == owner and status in ("DRAFT", "RETURNED"):
+        if owner is not None or not config.demo_password():
+            return "OWNER"
+    if status == "IN_REVIEW" and role is not None:
+        handler = handler_of(record)
+        if handler and handler["role"] == role:
+            return "REVIEWER"
+    return None
+
+
+def can_edit(record: dict[str, Any], role: str | None) -> bool:
+    return edit_mode(record, role) is not None
+
+
+def last_active_submission(record: dict[str, Any]) -> tuple[int, dict[str, Any]] | None:
+    """取最近一次未被撤回的 SUBMIT / RESUBMIT 事件及其在 timeline 中的下标。"""
+    withdrawn = set(record.get("withdrawn_submissions", []))
+    timeline = record.get("timeline", [])
+    for idx in range(len(timeline) - 1, -1, -1):
+        if idx in withdrawn:
+            continue
+        if timeline[idx].get("action") in SUBMISSION_ACTIONS:
+            return idx, timeline[idx]
+    return None
+
+
+def can_withdraw(record: dict[str, Any], role: str | None) -> bool:
+    """送审后在任何审稿人尚未处理（PASS/COMMENT/RETURN/REVIEW_EDIT）前，允许作者撤回。"""
+    if role is None or role != record.get("owner") or record.get("status") != "IN_REVIEW":
+        return False
+    sub = last_active_submission(record)
+    if sub is None:
+        return False
+    sub_idx, sub_event = sub
+    timeline = record.get("timeline", [])
+    for event in timeline[sub_idx + 1:]:
+        if event.get("action") in ("PASS", "COMMENT", "RETURN"):
+            return False
+    sub_version = int(sub_event.get("version") or 0)
+    sub_at = sub_event.get("at") or ""
+    for act in record.get("activity", []):
+        if act.get("action") == "REVIEW_EDIT":
+            if int(act.get("version") or 0) > sub_version or (act.get("at") or "") > sub_at:
+                return False
+    return True
 
 
 def can_read(record: dict[str, Any], role: str | None) -> bool:
@@ -294,6 +428,8 @@ def allowed_actions(record: dict[str, Any], role: str | None) -> list[str]:
     if role == record.get("owner") and status == "RETURNED":
         return ["RESUBMIT"]
     if status == "IN_REVIEW":
+        if can_withdraw(record, role):
+            return ["WITHDRAW"]
         handler = handler_of(record)
         if handler and handler["role"] == role:
             # 签发权下放：链上每一位审稿人都能签发，不再只属于终审。
@@ -306,9 +442,12 @@ def latest_return(record: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def submitted_version_numbers(record: dict[str, Any]) -> dict[int, int]:
-    """按成功送审的顺序分配版号；旧稿件也可以直接沿用其流转记录。"""
+    """按成功送审的顺序分配版号（已撤回的送审不计入）；旧稿件也可以直接沿用其流转记录。"""
+    withdrawn = set(record.get("withdrawn_submissions", []))
     numbers: dict[int, int] = {}
-    for event in record.get("timeline", []):
+    for idx, event in enumerate(record.get("timeline", [])):
+        if idx in withdrawn:
+            continue
         if event["action"] in SUBMISSION_ACTIONS:
             numbers.setdefault(event["version"], len(numbers) + 1)
     return numbers
@@ -327,6 +466,48 @@ def transition(
     if action in ("RETURN", "COMMENT") and not note:
         raise HTTPException(422, "请填写审核意见")
 
+    if action == "WITHDRAW":
+        sub = last_active_submission(record)
+        if sub is None:
+            raise HTTPException(409, "当前稿件无法撤回")
+        sub_idx, sub_event = sub
+        new_status = "DRAFT" if sub_event["action"] == "SUBMIT" else "RETURNED"
+        returned = latest_return(record)
+        record["status"] = new_status
+        record["handler"] = None
+        record["current_step"] = None if new_status == "DRAFT" else (returned.get("step") if returned else None)
+        chain = record.get("chain") or []
+        if chain and chain[-1].get("status") == "PENDING":
+            last_role = chain[-1].get("role")
+            had_prior_action = any(
+                ev.get("role") == last_role and ev.get("action") in ("PASS", "RETURN", "SIGN")
+                for ev in record.get("timeline", [])[:sub_idx]
+            )
+            if not had_prior_action and (chain[-1].get("joined_at") or "") >= (sub_event.get("at") or ""):
+                chain.pop()
+            elif new_status == "RETURNED" and returned and last_role == returned.get("role"):
+                chain[-1]["status"] = "RETURNED"
+        if new_status == "RETURNED" and returned:
+            for item in chain:
+                if item.get("role") == (record.get("returned_by") or returned.get("role")):
+                    item["status"] = "RETURNED"
+        record.setdefault("withdrawn_submissions", []).append(sub_idx)
+        if record.get("versions"):
+            record["versions"][-1]["sealed"] = False
+        activity_event = {
+            "action": "WITHDRAW",
+            "role": role,
+            "actor": ACCOUNTS[role],
+            "at": timestamp,
+            "version": version,
+            "note": note or "撤回送审",
+            "paragraph_id": None,
+            "quote": None,
+        }
+        record.setdefault("activity", []).append(activity_event)
+        record["updated_at"] = timestamp
+        return activity_event
+
     event = {
         "action": action, "role": role, "actor": ACCOUNTS[role], "at": timestamp,
         "version": version, "step": step, "note": note,
@@ -338,21 +519,50 @@ def transition(
         returned = latest_return(record)
         if action == "RESUBMIT" and (returned is None or version <= returned["version"]):
             raise HTTPException(409, "请先上传退回后的新版稿件")
-        step = "FIRST" if action == "SUBMIT" else returned["step"]
-        record.update(status="IN_REVIEW", current_step=step, channel=request.channel, return_note=None)
-        event["step"] = step
-        _set_handler(record, step, timestamp)
+        if request.next_reviewer:
+            target_role = resolve_reviewer_role(request.next_reviewer)
+            if not target_role:
+                raise HTTPException(422, "选定的审稿人不在审稿人名单里")
+        elif action == "SUBMIT":
+            target_role = REVIEWERS["FIRST"]
+        else:
+            target_role = (
+                record.get("returned_by")
+                or REVIEWERS.get((returned or {}).get("step") or "")
+                or (returned or {}).get("role")
+                or REVIEWERS["FIRST"]
+            )
+        node, level = _node_for(record, target_role, timestamp)
+        step_name = next((name for name, candidate in REVIEWERS.items() if candidate == target_role), None) or f"CHAIN-{level}"
+        record.update(
+            status="IN_REVIEW",
+            current_step=step_name,
+            channel=request.channel,
+            return_note=None,
+            handler={"level": level, "role": target_role, "name": node["name"]},
+        )
+        event["step"] = step_name
+        event["to_role"] = target_role
+        event["to_name"] = node["name"]
+        _seal_version(record, version)
     elif action == "RETURN":
+        record["returned_by"] = role
         _mark_node(record, "RETURNED")
         record.update(status="RETURNED", return_note=note, handler=None)
+        _seal_version(record, version)
     elif action == "PASS":
         record["passed_steps"].append(step)
         _mark_node(record, "DONE")
         _advance(record, request.next_reviewer, version, timestamp)
+        if record.get("handler"):
+            event["to_role"] = record["handler"]["role"]
+            event["to_name"] = record["handler"]["name"]
+        _seal_version(record, version)
     elif action == "SIGN":
         record["passed_steps"].append(step)
         _mark_node(record, "SIGNED")
         record.update(status="SIGNED", current_step=None, signed_version=version, handler=None)
+        _seal_version(record, version)
     if action in ("RETURN", "COMMENT"):
         record["comments"].append({**event, "id": str(len(record["timeline"]) + 1)})
     record["timeline"].append(event)

@@ -5,22 +5,16 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.newsreview.workbench.data.DemoData
-import com.newsreview.workbench.data.WorkbenchRepository
-import com.newsreview.workbench.data.WorkbenchApi
-import com.newsreview.workbench.data.WordUpload
-import com.newsreview.workbench.data.WorkbenchState
-import com.newsreview.workbench.data.ReviewerOption
+import com.newsreview.workbench.data.*
+import com.newsreview.workbench.domain.docx.DocxContent
 import com.newsreview.workbench.domain.docx.DocxReader
 import com.newsreview.workbench.domain.docx.DocxWriter
-import com.newsreview.workbench.domain.flow.ReviewFlow
-import com.newsreview.workbench.domain.model.Article
-import com.newsreview.workbench.domain.model.ArticleStatus
-import com.newsreview.workbench.domain.model.CommentStatus
-import com.newsreview.workbench.domain.model.Role
+import com.newsreview.workbench.domain.model.*
 import com.newsreview.workbench.ui.theme.AppType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,21 +23,29 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 private const val KEY_DOCUMENT_FONT = "document_font_index"
+private const val KEY_SERVER_ADDRESS = "server_address"
+private const val KEY_SERVER_PASSWORD = "server_password"
 
 /**
- * 界面与业务之间的唯一接口。状态放在仓库里（StateFlow），这里只做转发与"需要 Context 的动作"。
- * 整个界面树共用一个实例（在 MainActivity 里创建），避免各页面各自 new 一份导致状态不同步。
+ * 工作台全局 ViewModel：统一承接在线后端（FastAPI + DeepSeek）与离线演示模式，
+ * 包含角色无缝切换、草稿防丢暂存、异步 AI 核验轮询、版本 Diff、词库管理、消息收件箱与签发导出。
  */
 class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private val repo: WorkbenchRepository = WorkbenchRepository.shared
+    private val draftCache = DraftCache(app)
 
     val state: StateFlow<WorkbenchState> = repo.state
     private val settings = app.getSharedPreferences("workbench", 0)
     private var server: WorkbenchApi? = null
-    val serverAddress: String get() = settings.getString("server_address", "").orEmpty()
+    private var savedPassword: String = settings.getString(KEY_SERVER_PASSWORD, "").orEmpty()
+    private var checkPollJob: Job? = null
 
-    /** 正文字号档位（D-07）：15/17/19/21sp 四档，默认 17，只作用正文，本地持久化。 */
+    val serverAddress: String
+        get() = settings.getString(KEY_SERVER_ADDRESS, "http://10.0.2.2:8000").orEmpty()
+    val serverPasswordSaved: String
+        get() = savedPassword
+
     private val _documentFontIndex = MutableStateFlow(
         settings.getInt(KEY_DOCUMENT_FONT, AppType.documentDefaultIndex)
     )
@@ -55,42 +57,111 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         _documentFontIndex.value = clamped
     }
 
-    /** 演示用"角色 → 姓名"映射。接入账号系统后由后端给出。 */
-    val roleNames: Map<Role, String> = DemoData.roleNames
+    val roleNames: Map<Role, String> = Role.entries.associateWith { it.displayName }
 
-    // ---------------------------------------------------------------- 会话
+    // ---------------------------------------------------------------- 草稿防丢暂存
+
+    fun saveDraftCache(key: String, title: String, body: String, note: String = "") =
+        draftCache.save(key, title, body, note)
+
+    fun loadDraftCache(key: String): SavedDraft? = draftCache.load(key)
+
+    fun clearDraftCache(key: String) = draftCache.clear(key)
+
+    // ---------------------------------------------------------------- 登录与角色无缝切换
 
     fun login(role: Role) = repo.login(role)
 
-    fun loginServer(role: Role, address: String, password: String, onReady: () -> Unit) {
+    fun loginServer(role: Role, address: String, password: String, onReady: () -> Unit = {}) {
         val url = address.trim().trimEnd('/')
         if (!url.startsWith("http://") && !url.startsWith("https://")) {
-            notify("请输入完整的后端地址，例如 http://192.168.1.10:8000")
+            notify("请输入完整的后端地址，例如 http://10.0.2.2:8000")
             return
         }
         val api = WorkbenchApi(url)
         runNetwork(
             call = {
                 api.login(role, password)
-                api.articles()
+                val accounts = runCatching { api.accounts() }.getOrDefault(defaultAccounts())
+                val articles = api.articles()
+                val inbox = runCatching { api.inbox() }.getOrDefault(emptyList())
+                Triple(accounts, articles, inbox)
             },
-            onSuccess = { articles ->
-                settings.edit().putString("server_address", url).apply()
+            onSuccess = { (accounts, articles, inbox) ->
+                settings.edit()
+                    .putString(KEY_SERVER_ADDRESS, url)
+                    .putString(KEY_SERVER_PASSWORD, password)
+                    .apply()
+                savedPassword = password
                 server = api
-                repo.useServer(role, articles)
+                repo.useServer(role, url, articles, accounts, inbox)
+                loadLexiconSilent()
                 onReady()
             }
         )
     }
 
+    /**
+     * 一键切换角色（写稿人 / 编辑 / 指导老师 / 负责人）：
+     * - 离线模式瞬间切换；
+     * - 联机模式自动使用当前会话口令重新鉴权，刷新稿件列表、收件箱和词库权限。
+     */
+    fun switchRole(role: Role, onSwitched: () -> Unit = {}) {
+        if (state.value.role == role) {
+            onSwitched()
+            return
+        }
+        val api = server
+        if (api == null) {
+            repo.login(role)
+            notify("已切换身份：${role.displayName}（${role.label}）")
+            onSwitched()
+            return
+        }
+        val url = state.value.serverUrl.ifBlank { serverAddress }
+        runNetwork(
+            call = {
+                api.login(role, savedPassword)
+                val articles = api.articles()
+                val inbox = runCatching { api.inbox() }.getOrDefault(emptyList())
+                Pair(articles, inbox)
+            },
+            onSuccess = { (articles, inbox) ->
+                repo.useServer(role, url, articles, state.value.accounts, inbox)
+                loadLexiconSilent()
+                notify("已切换为 ${role.displayName}（${role.label}）")
+                onSwitched()
+            }
+        )
+    }
+
     fun logout() {
+        checkPollJob?.cancel()
         if (server == null) repo.logout() else repo.leaveServer()
         server = null
     }
 
     fun refresh() {
         val api = server ?: return
-        runNetwork(api::articles, repo::refreshRemote)
+        runNetwork(
+            call = {
+                val articles = api.articles()
+                val inbox = runCatching { api.inbox() }.getOrDefault(emptyList())
+                Pair(articles, inbox)
+            },
+            onSuccess = { (articles, inbox) ->
+                repo.refreshRemote(articles)
+                repo.setInbox(inbox)
+            }
+        )
+    }
+
+    fun refreshInbox() {
+        val api = server ?: return
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { api.inbox() } }
+                .onSuccess { repo.setInbox(it) }
+        }
     }
 
     fun openArticle(id: String, onReady: () -> Unit) {
@@ -110,47 +181,81 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         runNetwork({ api.originalParagraph(id, version, index) }, onReady)
     }
 
-    private fun <T> runNetwork(call: () -> T, onSuccess: (T) -> Unit) = runNetwork(call, onSuccess, null)
+    // ---------------------------------------------------------------- 新建稿件（文本 / 模板 / Word）
 
-    /** 带失败回调的重载：上传弹窗要把失败原因留在弹窗上，所以多一条 onError 通道。 */
-    private fun <T> runNetwork(call: () -> T, onSuccess: (T) -> Unit, onError: ((String) -> Unit)?) {
-        if (state.value.busy) return
-        repo.setBusy(true)
-        viewModelScope.launch {
-            try {
-                onSuccess(withContext(Dispatchers.IO) { call() })
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                val message = error.message ?: "请求失败，请重试"
-                notify(message)
-                onError?.invoke(message)
-            } finally {
-                repo.setBusy(false)
-            }
+    fun createFromText(title: String, paragraphs: List<String>, onCreated: (String) -> Unit) {
+        val cleanTitle = title.trim().ifBlank { "未命名稿件" }
+        val cleanParagraphs = paragraphs.map { it.trim() }.filter { it.isNotEmpty() }
+        if (cleanParagraphs.isEmpty()) {
+            notify("正文不能为空，先写几句吧")
+            return
         }
+        val api = server
+        if (api == null) {
+            val id = repo.importFromDocx(cleanTitle, cleanParagraphs, note = "在线起草")
+            notify("已创建草稿，可随时呼唤小审检查")
+            onCreated(id)
+            return
+        }
+        runNetwork(
+            call = {
+                val id = api.createFromText(cleanTitle, cleanParagraphs)
+                api.article(id)
+            },
+            onSuccess = { article ->
+                repo.updateRemote(article)
+                notify("已创建草稿《${article.title}》")
+                onCreated(article.id)
+            }
+        )
     }
-    fun consumeNotice() = repo.consumeNotice()
 
-    /** 上传弹窗打开时清掉上一次的失败原因。 */
-    fun clearUploadError() = repo.setUploadError(null)
+    fun createFromTemplate(template: ArticleTemplate, onCreated: (String) -> Unit) =
+        createFromText(template.title, template.paragraphs, onCreated)
 
-    // ---------------------------------------------------------------- 写稿人
+    fun createBlankArticle(): String = repo.importFromDocx("未命名稿件", listOf(""))
 
-    /** 从内置样例 .docx 导入：走一遍真实的解析流程（zip + OOXML）。 */
-    fun importSampleDocx(): String? = runCatching {
-        val stream = app.assets.open(com.newsreview.workbench.data.DemoData.SAMPLE_DOCX_ASSET)
-        val content = DocxReader.read(stream)
-        val title = content.title ?: "未命名稿件"
-        repo.notify(importSummary("已解析 Word", content))
-        repo.importFromDocx(title, content.paragraphs, content.tables, content.images)
-    }.getOrElse {
-        repo.notify("解析失败：${it.message}")
-        null
+    fun importSampleDocx(onDone: (String?) -> Unit = {}): String? {
+        val api = server
+        if (api != null) {
+            runNetwork(
+                call = {
+                    val bytes = app.assets.open(DemoData.SAMPLE_DOCX_ASSET).use { it.readBytes() }
+                    val id = api.upload(
+                        WordUpload("校园开放日样例稿.docx") { bytes.inputStream() },
+                        emptyList()
+                    )
+                    api.article(id)
+                },
+                onSuccess = { article ->
+                    repo.updateRemote(article)
+                    notify("已上传演示样例《${article.title}》")
+                    onDone(article.id)
+                },
+                onError = { onDone(null) }
+            )
+            return null
+        }
+        val id = runCatching {
+            val stream = app.assets.open(DemoData.SAMPLE_DOCX_ASSET)
+            val content = DocxReader.read(stream)
+            val title = content.title ?: "未命名稿件"
+            repo.notify(importSummary("已解析 Word", content))
+            repo.importFromDocx(title, content.paragraphs, content.tables, content.images, note = "导入演示样例")
+        }.getOrElse {
+            repo.notify("解析失败：${it.message}")
+            null
+        }
+        onDone(id)
+        return id
     }
 
-    /** 从手机里选中的真实 .docx 导入（离线模式）。解析链路与内置样例一致：zip + OOXML。 */
     fun importDocx(uri: Uri, onDone: (String?) -> Unit) {
+        val api = server
+        if (api != null) {
+            uploadWord(uri, emptyList(), id = null) { id -> onDone(id) }
+            return
+        }
         viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
@@ -170,7 +275,8 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                         docTitle ?: displayName.removeSuffix(".docx"),
                         content.paragraphs,
                         content.tables,
-                        content.images
+                        content.images,
+                        note = "导入 $displayName"
                     )
                 )
             }.onFailure {
@@ -180,14 +286,13 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** 导入结果的一行回执：段 / 表 / 图 / 修订，有哪样报哪样。 */
-    private fun importSummary(prefix: String, content: com.newsreview.workbench.domain.docx.DocxContent): String {
+    private fun importSummary(prefix: String, content: DocxContent): String {
         val parts = mutableListOf("${content.paragraphs.size} 段")
         if (content.tables.isNotEmpty()) parts.add("${content.tables.size} 张表")
         if (content.images.isNotEmpty()) parts.add("${content.images.size} 张图")
         val head = "$prefix：" + parts.joinToString("、")
         return if (content.revisions.isEmpty()) head
-        else "$head，识别到 ${content.revisions.size} 处修订（默认接受并留痕）"
+        else "$head，识别到 ${content.revisions.size} 处修订"
     }
 
     fun uploadWord(manuscript: Uri, materials: List<Uri>, id: String?, onReady: (String) -> Unit) {
@@ -211,161 +316,449 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: "稿件.docx"
-        require(name.endsWith(".docx", ignoreCase = true)) { "请选择 .docx 文件：$name" }
+        require(name.endsWith(".docx", ignoreCase = true) || name.endsWith(".xlsx", ignoreCase = true)) {
+            "请选择 .docx 或 .xlsx 文件：$name"
+        }
         return WordUpload(name) { resolver.openInputStream(uri) ?: error("无法读取：$name") }
     }
 
-    fun saveRevision(id: String, title: String, pushText: String, paragraphs: List<String>,
-                     note: String, onSaved: () -> Unit) {
+    fun saveRevision(
+        id: String,
+        title: String,
+        pushText: String,
+        paragraphs: List<String>,
+        note: String,
+        onSaved: () -> Unit
+    ) {
         val api = server
         if (api == null) {
             repo.saveRevision(id, title, pushText, paragraphs, note)
+            draftCache.clear("edit-$id")
+            notify("已保存新版本")
             onSaved()
             return
         }
-        runNetwork({
-            val file = File.createTempFile("revision-", ".docx", app.cacheDir)
-            try {
-                DocxWriter.write(file, "", paragraphs, null, null)
-                api.upload(WordUpload("修改稿.docx") { file.inputStream() }, emptyList(), id, title, note)
-                api.article(id)
-            } finally {
-                file.delete()
+        val article = state.value.article(id) ?: return
+        val baseVersion = article.latestVersionNo ?: 1
+        runNetwork(
+            call = { api.updateContent(id, title, paragraphs, baseVersion, note) },
+            onSuccess = { updated ->
+                repo.updateRemote(updated)
+                draftCache.clear("edit-$id")
+                notify("已保存并同步到云端")
+                onSaved()
             }
-        }) { article ->
-            repo.updateRemote(article)
-            onSaved()
+        )
+    }
+
+    // ---------------------------------------------------------------- AI 异步检查（驱动小审动画）
+
+    fun runAiCheck(id: String) {
+        val article = state.value.article(id) ?: return
+        checkPollJob?.cancel()
+        repo.setCheckError(null)
+        val api = server
+
+        if (api == null) {
+            // 离线演示态：跑真实本地规则引擎 + 清晰阶段提示，让小审动起来
+            checkPollJob = viewModelScope.launch {
+                val ver = article.latestVersionNo ?: 1
+                val stages = listOf(
+                    Triple("PARSE", "读取稿件正文与段落结构…", 0.18f),
+                    Triple("RULES", "扫描错别字、错敏词与规范用语…", 0.52f),
+                    Triple("EVIDENCE", "核对人名、时间与人数统计口径…", 0.84f),
+                    Triple("MERGE", "整理核验建议与原文定位…", 0.96f)
+                )
+                for ((stage, label, prog) in stages) {
+                    repo.setActiveCheckJob(
+                        CheckJobStatus("local-$id", id, ver, "RUNNING", stage, label, prog)
+                    )
+                    delay(320)
+                }
+                repo.recheckLocal(id)
+                val doneArticle = state.value.article(id)
+                val found = doneArticle?.openFindingCount ?: 0
+                repo.setActiveCheckJob(
+                    CheckJobStatus(
+                        "local-$id", id, ver, "DONE", "MERGE",
+                        if (found == 0) "全文未发现明显疑点" else "核验完成，发现 $found 处待关注",
+                        1f, found = found, ruleCount = found
+                    )
+                )
+                delay(1200)
+                repo.setActiveCheckJob(null)
+            }
+            return
+        }
+
+        // 联机模式：启动后台 check-jobs 并轮询实时进度
+        checkPollJob = viewModelScope.launch {
+            try {
+                val initial = withContext(Dispatchers.IO) { api.startCheckJob(id) }
+                repo.setActiveCheckJob(initial)
+                var current = initial
+                while (current.status == "RUNNING") {
+                    delay(650)
+                    current = withContext(Dispatchers.IO) { api.pollCheckJob(current.jobId) }
+                    repo.setActiveCheckJob(current)
+                }
+                if (current.status == "FAILED") {
+                    val err = current.error ?: "AI 核验失败，请稍后重试"
+                    repo.setCheckError(err)
+                    notify(err)
+                } else {
+                    val updated = withContext(Dispatchers.IO) { api.article(id) }
+                    repo.updateRemote(updated)
+                    if (current.degraded && !current.aiError.isNullOrBlank()) {
+                        notify(current.aiError)
+                    } else {
+                        val open = updated.openFindingCount
+                        notify(if (open == 0) "小审核验完成：全文表现稳健" else "小审核验完成：共 $open 处建议关注")
+                    }
+                }
+                delay(1400)
+                repo.setActiveCheckJob(null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val msg = e.message ?: "启动 AI 核验失败"
+                repo.setCheckError(msg)
+                repo.setActiveCheckJob(null)
+                notify(msg)
+            }
         }
     }
 
-    /** 新建空白稿件，建完直接进编辑页。 */
-    fun createBlankArticle(): String = repo.importFromDocx("未命名稿件", listOf(""))
+    fun check(id: String) = runAiCheck(id)
+    fun retryCheck(id: String) = runAiCheck(id)
 
-    /** 送审 / 重新送审。下一位审稿人由 PG-08 选人页选定（离线演示态可留空）。 */
+    fun setIssueDisposition(articleId: String, issueId: String, state: String, note: String = "") {
+        val api = server
+        if (api == null) {
+            repo.setIssueDispositionLocal(articleId, issueId, state, note)
+            return
+        }
+        runNetwork(
+            call = { api.setDisposition(articleId, issueId, state, note) },
+            onSuccess = { repo.updateRemote(it) }
+        )
+    }
+
+    fun applySuggestion(id: String, findingId: String) = recordAdoption(id, findingId, "ADOPT", apply = true)
+
+    fun recordAdoption(
+        id: String,
+        findingId: String,
+        mode: String,
+        paragraph: Int? = null,
+        quote: String? = null,
+        suggestion: String? = null,
+        apply: Boolean = (mode == "ADOPT" || mode == "UNDO"),
+        replacement: String? = null
+    ) {
+        val api = server
+        if (api == null) {
+            repo.recordAdoption(id, findingId, mode, replacement)
+            if (mode == "ADOPT") notify("已改入正文并留痕")
+            if (mode == "UNDO") notify("已撤销修改并还原原句")
+            return
+        }
+        val article = state.value.article(id) ?: return
+        val finding = article.findings.firstOrNull { it.id == findingId }
+        val resolvedReplacement = replacement ?: finding?.directReplacement
+        val shouldApply = apply && (mode == "UNDO" || resolvedReplacement != null)
+        runNetwork(
+            call = {
+                api.recordAdoption(
+                    article = article,
+                    issueId = findingId,
+                    mode = mode,
+                    paragraph = paragraph ?: finding?.paragraphIndex,
+                    quote = quote ?: finding?.quote,
+                    suggestion = suggestion ?: finding?.suggestions?.firstOrNull(),
+                    apply = shouldApply,
+                    replacement = resolvedReplacement
+                )
+            },
+            onSuccess = { updated ->
+                repo.updateRemote(updated)
+                when (mode) {
+                    "ADOPT" -> notify(if (shouldApply) "已一键改入正文并留痕" else "已登记采纳")
+                    "UNDO" -> notify("已撤销修改并还原原句")
+                    "COPY" -> notify("已复制修改建议")
+                }
+            }
+        )
+    }
+
+    fun setFindingIgnored(id: String, findingId: String, ignored: Boolean) =
+        setIssueDisposition(id, findingId, if (ignored) "IGNORED" else "OPEN")
+
+    // ---------------------------------------------------------------- 动态审稿链动作
+
     fun submit(id: String, nextReviewer: String? = null, onSent: () -> Unit = {}) {
         val api = server
         if (api == null) {
             repo.submit(id, nextReviewer)
+            notify("已提交送审")
             onSent()
-        } else {
-            val article = state.value.article(id) ?: return
-            val action = if (article.status == ArticleStatus.RETURNED) "RESUBMIT" else "SUBMIT"
-            runNetwork({ api.action(article, action, nextReviewer = nextReviewer) }) { updated ->
+            return
+        }
+        val article = state.value.article(id) ?: return
+        val action = if (article.status == ArticleStatus.RETURNED) "RESUBMIT" else "SUBMIT"
+        runNetwork(
+            call = { api.action(article, action, nextReviewer = nextReviewer) },
+            onSuccess = { updated ->
                 repo.updateRemote(updated)
+                refreshInbox()
+                notify("已提交送审")
                 onSent()
             }
-        }
+        )
     }
 
-    /** PG-08 送审选人名单。离线 / 演示态回落到内置审稿人，联机时读后端 /api/reviewers。 */
+    fun withdraw(id: String) {
+        val api = server
+        if (api == null) {
+            repo.withdraw(id)
+            notify("已撤回送审，可继续修改")
+            return
+        }
+        val article = state.value.article(id) ?: return
+        runNetwork(
+            call = { api.action(article, "WITHDRAW") },
+            onSuccess = { updated ->
+                repo.updateRemote(updated)
+                notify("已撤回送审")
+            }
+        )
+    }
+
     fun reviewers(onReady: (List<ReviewerOption>) -> Unit) {
         val api = server
         if (api == null) {
-            onReady(DemoData.reviewerPool())
+            onReady(
+                Role.entries.filter { it.isReviewer }.map { ReviewerOption(it.name, it.displayName) }
+            )
             return
         }
         runNetwork(api::reviewers, onReady)
     }
 
-    /** 删除本人草稿（§5.1）。后端会再判一次"是否本人 + 是否草稿"。 */
     fun deleteDraft(id: String, onDone: () -> Unit = {}) {
         val api = server
         if (api == null) {
             repo.deleteDraft(id)
+            notify("已删除草稿")
             onDone()
             return
         }
-        runNetwork({ api.deleteDraft(id) }) { onDone() }
+        runNetwork({ api.deleteDraft(id) }) {
+            repo.removeArticle(id)
+            notify("已删除草稿")
+            onDone()
+        }
     }
 
-    fun check(id: String) {
-        val api = server ?: return
-        val article = state.value.article(id) ?: return
-        repo.setCheckError(null)
-        runNetwork({
-            api.check(article)
-            api.article(id)
-        }, { updated ->
-            repo.setCheckError(null)
-            repo.updateRemote(updated)
-        }, { message -> repo.setCheckError(message) })
-    }
-
-    /** AI 报告失败后点「重试」：沿用同一条检查入口。 */
-    fun retryCheck(id: String) = check(id)
-
-    /** AI 报告页「跳到原句」：记一个待处理跳转，回详情页消费，不重建页面。 */
-    fun requestParagraphJump(id: String, paragraph: Int) = repo.requestParagraphJump(id, paragraph)
-    fun consumeParagraphJump() = repo.consumeParagraphJump()
-
-    // ---------------------------------------------------------------- 审核人
-
-    /** 送下一审。AC-02／PG-08：下一位审稿人由选人页选定后传进来。 */
-    fun passToNext(id: String, nextReviewer: String? = null) {
-        if (server == null) repo.passToNext(id, nextReviewer)
-        else reviewAction(id, "PASS", nextReviewer = nextReviewer)
+    fun passToNext(id: String, nextReviewer: String? = null, note: String = "", onDone: () -> Unit = {}) {
+        if (server == null) {
+            repo.passToNext(id, nextReviewer)
+            notify("已通过并转交下一审")
+            onDone()
+        } else {
+            reviewAction(id, "PASS", note = note, nextReviewer = nextReviewer) {
+                notify("已通过并转交下一审")
+                onDone()
+            }
+        }
     }
 
     fun returnToWriter(id: String, note: String, paragraph: Int? = null, quote: String? = null) {
-        if (server == null) repo.returnToWriter(id, note)
-        else reviewAction(id, "RETURN", note, paragraph, quote)
+        if (server == null) {
+            repo.returnToWriter(id, note, paragraph, quote)
+            notify("已退回给写稿人修改")
+        } else {
+            reviewAction(id, "RETURN", note, paragraph, quote) {
+                notify("已退回给写稿人修改")
+            }
+        }
     }
 
-    fun sign(id: String) {
-        if (server == null) repo.sign(id) else reviewAction(id, "SIGN")
+    fun sign(id: String, onSigned: () -> Unit = {}) {
+        if (server == null) {
+            repo.sign(id)
+            notify("已终审签发并生成动态署名行")
+            onSigned()
+        } else {
+            reviewAction(id, "SIGN") {
+                notify("已终审签发并锁定终稿")
+                onSigned()
+            }
+        }
     }
 
-    private fun reviewAction(id: String, action: String, note: String = "",
-                             paragraph: Int? = null, quote: String? = null,
-                             nextReviewer: String? = null) {
-        val api = server ?: return
-        val article = state.value.article(id) ?: return
-        runNetwork(
-            { api.action(article, action, note, paragraph, quote, nextReviewer) },
-            repo::updateRemote
-        )
-    }
     fun addComment(id: String, paragraphIndex: Int?, anchor: String?, text: String) {
-        if (server == null) repo.addComment(id, paragraphIndex, anchor, text)
-        else reviewAction(id, "COMMENT", text, paragraphIndex, anchor)
+        if (server == null) {
+            repo.addComment(id, paragraphIndex, anchor, text)
+            notify("已添加批注")
+        } else {
+            reviewAction(id, "COMMENT", text, paragraphIndex, anchor) {
+                notify("已添加批注")
+            }
+        }
     }
 
     fun setCommentStatus(id: String, commentId: String, status: CommentStatus) =
         repo.setCommentStatus(id, commentId, status)
 
-    fun applySuggestion(id: String, findingId: String) = repo.applySuggestion(id, findingId)
+    private fun reviewAction(
+        id: String,
+        action: String,
+        note: String = "",
+        paragraph: Int? = null,
+        quote: String? = null,
+        nextReviewer: String? = null,
+        onDone: () -> Unit = {}
+    ) {
+        val api = server ?: return
+        val article = state.value.article(id) ?: return
+        runNetwork(
+            call = { api.action(article, action, note, paragraph, quote, nextReviewer) },
+            onSuccess = { updated ->
+                repo.updateRemote(updated)
+                refreshInbox()
+                onDone()
+            }
+        )
+    }
 
-    /**
-     * 登记 AI 建议的处置：COPY 复制留痕、ADOPT 一键采用写回正文、UNDO 撤回到采纳前。
-     * 联机时后端只记账，正文替换由前端写进本地状态（与后端 §3.3.5 的口径一致）。
-     */
-    fun recordAdoption(
-        id: String, findingId: String, mode: String,
-        paragraph: Int? = null, quote: String? = null, suggestion: String? = null
+    // ---------------------------------------------------------------- 版本对比、词库与演示重置
+
+    fun loadDiff(articleId: String, fromVersion: Int, toVersion: Int, onResult: (VersionDiff?) -> Unit) {
+        val api = server
+        if (api == null) {
+            onResult(repo.computeLocalDiff(articleId, fromVersion, toVersion))
+            return
+        }
+        runNetwork(
+            call = { api.diff(articleId, fromVersion, toVersion) },
+            onSuccess = onResult,
+            onError = { onResult(null) }
+        )
+    }
+
+    fun loadLexicon() {
+        val api = server ?: return
+        runNetwork(
+            call = {
+                val payload = api.lexicon()
+                val log = runCatching { api.lexiconLog() }.getOrDefault(emptyList())
+                Pair(payload, log)
+            },
+            onSuccess = { (payload, log) ->
+                repo.setLexicon(payload.entries, payload.canEdit)
+                repo.setLexiconLog(log)
+            }
+        )
+    }
+
+    private fun loadLexiconSilent() {
+        val api = server ?: return
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val payload = api.lexicon()
+                    val log = runCatching { api.lexiconLog() }.getOrDefault(emptyList())
+                    Pair(payload, log)
+                }
+            }.onSuccess { (payload, log) ->
+                repo.setLexicon(payload.entries, payload.canEdit)
+                repo.setLexiconLog(log)
+            }
+        }
+    }
+
+    fun addLexiconEntry(
+        word: String,
+        suggestion: String,
+        replacement: String?,
+        note: String,
+        category: String,
+        level: String,
+        onDone: () -> Unit = {}
     ) {
         val api = server
         if (api == null) {
-            repo.recordAdoption(id, findingId, mode)
+            repo.addLexiconLocal(word, suggestion, replacement, note, category, level)
+            notify("已添加词条「$word」")
+            onDone()
             return
         }
-        val article = state.value.article(id) ?: return
-        runNetwork({
-            val recorded = api.recordAdoption(article, findingId, mode, paragraph, quote, suggestion)
-            // 后端只记账；正文替换由客户端写进本地状态，下一次保存 / 上传才真正落到后端版本。
-            repo.recordAdoption(id, findingId, mode)
-            repo.state.value.article(id)?.copy(adoptions = recorded.adoptions) ?: recorded
-        }, repo::updateRemote)
+        runNetwork(
+            call = {
+                api.addLexicon(word, suggestion, replacement, note, category, level)
+                val payload = api.lexicon()
+                val log = runCatching { api.lexiconLog() }.getOrDefault(emptyList())
+                Pair(payload, log)
+            },
+            onSuccess = { (payload, log) ->
+                repo.setLexicon(payload.entries, payload.canEdit)
+                repo.setLexiconLog(log)
+                notify("已添加词条「$word」并记录留痕")
+                onDone()
+            }
+        )
     }
 
-    fun setFindingIgnored(id: String, findingId: String, ignored: Boolean) =
-        repo.setFindingIgnored(id, findingId, ignored)
+    fun deleteLexiconEntry(entryId: String) {
+        val api = server
+        if (api == null) {
+            repo.deleteLexiconLocal(entryId)
+            notify("已删除词条")
+            return
+        }
+        runNetwork(
+            call = {
+                api.deleteLexicon(entryId)
+                val payload = api.lexicon()
+                val log = runCatching { api.lexiconLog() }.getOrDefault(emptyList())
+                Pair(payload, log)
+            },
+            onSuccess = { (payload, log) ->
+                repo.setLexicon(payload.entries, payload.canEdit)
+                repo.setLexiconLog(log)
+                notify("已删除词条并留痕")
+            }
+        )
+    }
 
-    // ---------------------------------------------------------------- 导出
+    fun resetDemoData(onDone: () -> Unit = {}) {
+        val api = server
+        if (api == null) {
+            repo.resetLocalDemo(keepRole = state.value.role)
+            notify("已重置内置演示稿件")
+            onDone()
+            return
+        }
+        runNetwork(
+            call = {
+                val seeded = api.resetDemo()
+                val articles = api.articles()
+                val inbox = runCatching { api.inbox() }.getOrDefault(emptyList())
+                Triple(seeded, articles, inbox)
+            },
+            onSuccess = { (seeded, articles, inbox) ->
+                repo.refreshRemote(articles)
+                repo.setInbox(inbox)
+                loadLexiconSilent()
+                notify("已重置演示环境（共 $seeded 篇测试稿件）")
+                onDone()
+            }
+        )
+    }
 
-    /**
-     * 导出签发版 .docx：正文 + 文末三审署名行 + 版本信息。
-     * 写到应用专属外部目录 export/，通过 FileProvider 分享出去。
-     */
+    // ---------------------------------------------------------------- 导出与辅助
+
     fun exportSigned(article: Article, onReady: (File) -> Unit) {
         val api = server
         if (api == null) {
@@ -383,28 +776,47 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         val dir = File(app.getExternalFilesDir(null), "export").apply { mkdirs() }
         val safeName = article.title.replace(Regex("[\\\\/:*?\"<>|]"), "_")
         val target = File(dir, "$safeName-签发版.docx")
-        // 署名行以接口返回的 sign_line 为准（链长度动态）；离线时退回按 signers 拼。
         val signerLine = article.signedLine
         val meta = buildString {
-            append("版本：第 ")
-            append(article.versions.size)
-            append(" 版")
-            article.timeline.lastOrNull { it.action.name == "SIGN" }?.let {
+            append("版本：")
+            append(article.versionLabel)
+            article.timeline.lastOrNull { it.action == ActorAction.SIGN }?.let {
                 append("　签发时间：")
                 append(com.newsreview.workbench.ui.formatTime(it.at))
             }
         }
         DocxWriter.write(target, article.title, article.paragraphs, signerLine, meta)
-        repo.notify("已导出：${target.name}（已含三审署名行）")
+        repo.notify("已导出签发版：${target.name}")
         target
     }.getOrElse {
         repo.notify("导出失败：${it.message}")
         null
     }
 
+    fun requestParagraphJump(id: String, paragraph: Int) = repo.requestParagraphJump(id, paragraph)
+    fun consumeParagraphJump() = repo.consumeParagraphJump()
+    fun consumeNotice() = repo.consumeNotice()
+    fun clearUploadError() = repo.setUploadError(null)
     fun notify(message: String) = repo.notify(message)
-
-    // ---------------------------------------------------------------- 只读
-
     fun reportOf(id: String) = repo.reportOf(id)
+
+    private fun <T> runNetwork(call: () -> T, onSuccess: (T) -> Unit) = runNetwork(call, onSuccess, null)
+
+    private fun <T> runNetwork(call: () -> T, onSuccess: (T) -> Unit, onError: ((String) -> Unit)?) {
+        if (state.value.busy) return
+        repo.setBusy(true)
+        viewModelScope.launch {
+            try {
+                onSuccess(withContext(Dispatchers.IO) { call() })
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = error.message ?: "请求失败，请检查网络或重试"
+                notify(message)
+                onError?.invoke(message)
+            } finally {
+                repo.setBusy(false)
+            }
+        }
+    }
 }
