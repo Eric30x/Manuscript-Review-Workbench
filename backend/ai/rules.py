@@ -156,7 +156,9 @@ def _make_rule_issue(
 ) -> dict[str, Any]:
     cat = verification.normalize_category(category)
     kind, level = verification.CATEGORY_KIND[cat]
-    status = "CONFLICT" if risk == "HIGH" else "NEEDS_HUMAN"
+    # 规则发现没有"证据关系"可言，统一待人工核实；严重程度直接由风险等级决定，
+    # 不再把 HIGH 硬编码成 CONFLICT（否则错别字也会显示成"存在证据冲突"）。
+    status = "NEEDS_HUMAN"
     return {
         "issue_id": f"R0-{index:02d}",
         "paragraph_id": paragraph_id,
@@ -172,7 +174,7 @@ def _make_rule_issue(
         "evidence": [],
         "status": status,
         "status_label": verification.STATUS_LABELS[status],
-        "severity": verification.SEVERITY_BY_STATUS[status],
+        "severity": verification.SEVERITY_BY_RISK.get(risk, "MEDIUM"),
         "risk": risk,
         "source": "RULE",
         "replacement": replacement,

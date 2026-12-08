@@ -476,6 +476,48 @@ def _load_prior_issues(target_store: ArticleStore, article_id: str, version: int
     return [], 1
 
 
+def _merge_issues(
+    prior_issues: list[dict[str, Any]],
+    rule_issues: list[dict[str, Any]],
+    ai_issues: list[dict[str, Any]],
+    round_no: int,
+) -> list[dict[str, Any]]:
+    """按「只增不减不改」合并旧问题与两路新发现，规则 R / AI A 分别编号。
+
+    同步与异步检查共用这一份逻辑，保证两边的 issue_id 规则与去重口径完全一致。
+    """
+    seen = {_issue_key(item) for item in prior_issues}
+    used_ids = {item.get("issue_id") for item in prior_issues}
+    merged = list(prior_issues)
+
+    def _next_id(prefix: str, seq: int) -> tuple[str, int]:
+        while f"{prefix}{round_no}-{seq:02d}" in used_ids:
+            seq += 1
+        iid = f"{prefix}{round_no}-{seq:02d}"
+        used_ids.add(iid)
+        return iid, seq + 1
+
+    r_seq = 1
+    for item in rule_issues:
+        key = _issue_key(item)
+        if key in seen:
+            continue
+        seen.add(key)
+        iid, r_seq = _next_id("R", r_seq)
+        merged.append({**item, "issue_id": iid, "round": round_no})
+
+    a_seq = 1
+    for item in ai_issues:
+        key = _issue_key(item)
+        if key in seen:
+            continue
+        seen.add(key)
+        iid, a_seq = _next_id("A", a_seq)
+        merged.append({**item, "issue_id": iid, "round": round_no})
+
+    return merged
+
+
 def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any]:
     record = _load_or_404(article_id, role)
     entry = _version_or_404(record, version, role)
@@ -515,18 +557,24 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
 
     paragraphs = read_docx_paragraphs(manuscript_path)
     raw_issues = result.get("issues", []) if isinstance(result, dict) else []
-    issues = verification.normalize_issues(raw_issues, paragraphs)
+    ai_issues = verification.normalize_issues(raw_issues, paragraphs)
+
+    # 确定性规则扫描：同步检查与异步检查一致，同样带上词库/标点/日期/人数发现。
+    raw_rule_issues = rules.scan_manuscript(paragraphs, _lexicon_store().enabled_entries())
+    rule_issues: list[dict[str, Any]] = []
+    rule_seen: set[tuple[Any, ...]] = set()
+    for item in raw_rule_issues:
+        key = _issue_key(item)
+        if key in rule_seen:
+            continue
+        rule_seen.add(key)
+        rule_issues.append(item)
+    rule_count = len(rule_issues)
+    ai_count = len(ai_issues)
 
     # 重新核验"只增不减不改"：旧问题一条不减、一字不改，只追加本轮新发现的。
     prior_issues, round_no = _load_prior_issues(store, article_id, version)
-    seen = {_issue_key(item) for item in prior_issues}
-    merged = list(prior_issues)
-    for item in issues:
-        if _issue_key(item) in seen:
-            continue
-        seen.add(_issue_key(item))
-        merged.append({**item, "round": round_no})
-    issues = merged
+    issues = _merge_issues(prior_issues, rule_issues, ai_issues, round_no)
     payload: dict[str, Any] = {
         "article_id": article_id,
         "version": version,
@@ -548,6 +596,8 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
         "content_sha": seed.content_sha(paragraphs),
         "degraded": False,
         "ai_error": None,
+        "rule_count": rule_count,
+        "ai_count": ai_count,
     }
     with store.lock:
         current = _load_or_404(article_id, role)
@@ -684,34 +734,7 @@ def _execute_check_job(
             if current.get("status") == "SIGNED":
                 raise RuntimeError("已签发版本已锁定")
             prior_issues, round_no = _load_prior_issues(target_store, article_id, version)
-            seen = {_issue_key(item) for item in prior_issues}
-            used_ids = {item.get("issue_id") for item in prior_issues}
-            merged = list(prior_issues)
-
-            def _next_id(prefix: str, seq: int) -> tuple[str, int]:
-                while f"{prefix}{round_no}-{seq:02d}" in used_ids:
-                    seq += 1
-                iid = f"{prefix}{round_no}-{seq:02d}"
-                used_ids.add(iid)
-                return iid, seq + 1
-
-            r_seq = 1
-            for item in rule_issues:
-                key = _issue_key(item)
-                if key in seen:
-                    continue
-                seen.add(key)
-                iid, r_seq = _next_id("R", r_seq)
-                merged.append({**item, "issue_id": iid, "round": round_no})
-
-            a_seq = 1
-            for item in ai_issues:
-                key = _issue_key(item)
-                if key in seen:
-                    continue
-                seen.add(key)
-                iid, a_seq = _next_id("A", a_seq)
-                merged.append({**item, "issue_id": iid, "round": round_no})
+            merged = _merge_issues(prior_issues, rule_issues, ai_issues, round_no)
 
             payload: dict[str, Any] = {
                 "article_id": article_id,
