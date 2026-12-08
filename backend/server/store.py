@@ -114,6 +114,9 @@ class ArticleStore:
     def check_path(self, article_id: str, version: int) -> Path:
         return self.version_dir(article_id, version) / "check.json"
 
+    def check_history_dir(self, article_id: str, version: int) -> Path:
+        return self.version_dir(article_id, version) / "check_history"
+
     # ---------------------------------------------------------------- 建稿
 
     def create(
@@ -293,6 +296,43 @@ class ArticleStore:
             entry["issue_count"] = payload.get("issue_count", 0)
             record["updated_at"] = now_iso()
             self._write_record(record)
+
+    def append_check(
+        self, article_id: str, version: int, payload: dict[str, Any], round_no: int | None = None,
+    ) -> int:
+        """把本轮核验另存一份，并刷新 check.json；历史轮次一份都不丢。
+
+        这里是"重新核验只增不减不改"的落点：每轮单独一个文件，
+        check.json 只作为"当前合并结果"的快捷读取口。
+        """
+        with self.lock:
+            folder = self.check_history_dir(article_id, version)
+            folder.mkdir(parents=True, exist_ok=True)
+            resolved = round_no or (len(list(folder.glob("round-*.json"))) + 1)
+            self._atomic_json(folder / f"round-{resolved:02d}.json", payload)
+            record = self.load(article_id)
+            entry = self.version_record(record, version)
+            self._atomic_json(self.check_path(article_id, version), payload)
+            entry["checked"] = True
+            entry["last_checked_at"] = payload.get("checked_at")
+            entry["issue_count"] = payload.get("issue_count", 0)
+            entry["check_rounds"] = resolved
+            record["updated_at"] = now_iso()
+            self._write_record(record)
+            return resolved
+
+    def load_check_history(self, article_id: str, version: int) -> list[dict[str, Any]]:
+        """按轮次顺序返回该版本的全部核验结果；没有历史时返回空列表。"""
+        folder = self.check_history_dir(article_id, version)
+        if not folder.exists():
+            return []
+        payloads: list[dict[str, Any]] = []
+        for path in sorted(folder.glob("round-*.json")):
+            try:
+                payloads.append(json.loads(path.read_text(encoding="utf-8")))
+            except json.JSONDecodeError:
+                continue
+        return payloads
 
     def signed_path(self, article_id: str, version: int) -> Path:
         return self.version_dir(article_id, version) / "签发版.docx"

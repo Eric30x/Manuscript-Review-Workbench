@@ -32,6 +32,7 @@ import com.newsreview.workbench.domain.model.TranscriptCue
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.theme.AppColors
 
@@ -50,7 +51,10 @@ fun MaterialsScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
     ) {
         ScreenTopBar(
             title = "参考资料",
-            subtitle = "${state.materials.size} 份材料 · ${state.transcript.size} 条录音转写",
+            subtitle = metas(
+                "${state.materials.size} 份材料",
+                "${state.transcript.size} 条录音转写"
+            ),
             onBack = onBack
         )
         LazyColumn(
@@ -59,7 +63,13 @@ fun MaterialsScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                InfoBanner("AI 的每条依据都能指回下面的具体行；引语还会跟录音逐句比对。材料只在本机，不出设备。")
+                InfoBanner("上传参考材料后，AI 的每条依据都能指回下面的具体行；引语还会跟录音逐句比对。材料只在本机，不出设备。")
+            }
+
+            if (state.materials.isEmpty()) {
+                item {
+                    InfoBanner("还没有上传参考材料。参考材料是选填的：不传也能核验，只是结论里不会有材料对照。")
+                }
             }
 
             items(state.materials, key = { it.id }) { material ->

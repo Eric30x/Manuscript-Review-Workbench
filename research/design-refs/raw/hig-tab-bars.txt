@@ -1,0 +1,407 @@
+Skip Navigation
+
+- Apple Developer
+
+-
+
+- Get Started
+
+-
+
+## Explore Get Started
+
+- Overview
+
+- Learn
+
+- Apple Developer Programs
+
+## Stay Updated
+
+- Latest News
+
+- Hello Developer
+
+- Platforms
+
+-
+
+## Explore Platforms
+
+- Apple Platforms
+
+- iOS
+
+- iPadOS
+
+- macOS
+
+- tvOS
+
+- visionOS
+
+- watchOS
+
+- App Store
+
+## Featured
+
+- Design
+
+- Distribution
+
+- Games
+
+- Accessories
+
+- Web
+
+- Home
+
+- CarPlay
+
+- Technologies
+
+-
+
+## Explore Technologies
+
+- Overview
+
+- Xcode
+
+- Swift
+
+- SwiftUI
+
+## Featured
+
+- Accessibility
+
+- App Intents
+
+- Apple Intelligence
+
+- Games
+
+- Machine Learning & AI
+
+- Security
+
+- Xcode Cloud
+
+- Community
+
+-
+
+## Explore Community
+
+- Overview
+
+- Meet with Apple Events
+
+- Community-driven events
+
+- Developer Forums
+
+- Open Source
+
+## Featured
+
+- WWDC
+
+- Swift Student Challenge
+
+- Developer Stories
+
+- App Store Awards
+
+- Apple Design Awards
+
+- Apple Developer Centers
+
+- Documentation
+
+-
+
+## Explore Documentation
+
+- Documentation Library
+
+- Technology Overviews
+
+- Sample Code
+
+- Human Interface Guidelines
+
+- Videos
+
+## Release Notes
+
+- Featured Updates
+
+- iOS
+
+- iPadOS
+
+- macOS
+
+- watchOS
+
+- visionOS
+
+- tvOS
+
+- Xcode
+
+- Downloads
+
+-
+
+## Explore Downloads
+
+- All Downloads
+
+- Operating Systems
+
+- Applications
+
+- Design Resources
+
+## Featured
+
+- Xcode
+
+- TestFlight
+
+- Fonts
+
+- SF Symbols
+
+- Icon Composer
+
+- Support
+
+-
+
+## Explore Support
+
+- Overview
+
+- Help Guides
+
+- Developer Forums
+
+- Feedback Assistant
+
+- Contact Us
+
+## Featured
+
+- Account Help
+
+- App Review Guidelines
+
+- App Store Connect Help
+
+- Upcoming Requirements
+
+- Agreements and Guidelines
+
+- System Status
+
+-
+
+## Quick Links
+
+- Events
+
+- News
+
+- Forums
+
+- Videos
+
+-
+
+Sign in
+
+Select a color scheme preference
+
+Light
+
+Dark
+
+Auto
+
+Apple
+
+- Developer
+
+- Documentation
+
+### Platforms
+
+Toggle Menu
+
+- iOS
+
+- iPadOS
+
+- macOS
+
+- tvOS
+
+- visionOS
+
+- watchOS
+
+### Tools
+
+Toggle Menu
+
+- Swift
+
+- SwiftUI
+
+- Swift Playground
+
+- TestFlight
+
+- Xcode
+
+- Xcode Cloud
+
+- SF Symbols
+
+### Topics & Technologies
+
+Toggle Menu
+
+- Accessibility
+
+- Accessories
+
+- App Extension
+
+- App Store
+
+- Audio & Video
+
+- Augmented Reality
+
+- Design
+
+- Distribution
+
+- Education
+
+- Fonts
+
+- Games
+
+- Health & Fitness
+
+- In-App Purchase
+
+- Localization
+
+- Maps & Location
+
+- Machine Learning & AI
+
+- Open Source
+
+- Security
+
+- Safari & Web
+
+### Resources
+
+Toggle Menu
+
+-
+
+- Documentation
+
+- Tutorials
+
+- Downloads
+
+- Forums
+
+- Videos
+
+### Support
+
+Toggle Menu
+
+- Support Articles
+
+- Contact Us
+
+- Bug Reporting
+
+- System Status
+
+### Account
+
+Toggle Menu
+
+- Apple Developer
+
+- App Store Connect
+
+- Certificates, IDs, & Profiles
+
+- Feedback Assistant
+
+### Programs
+
+Toggle Menu
+
+- Apple Developer Program
+
+- Apple Developer Enterprise Program
+
+- App Store Small Business Program
+
+- MFi Program
+
+- News Partner Program
+
+- Video Partner Program
+
+- Security Bounty Program
+
+- Security Research Device Program
+
+### Events
+
+Toggle Menu
+
+- Meet with Apple
+
+- Apple Developer Centers
+
+- App Store Awards
+
+- Apple Design Awards
+
+- Apple Developer Academies
+
+- WWDC
+
+To submit feedback on documentation, visit Feedback Assistant.
+
+Select a color scheme preference
+
+Light
+
+Dark
+
+Auto
+
+Copyright © 2026 Apple Inc. All rights reserved.
+
+Terms of Use Privacy Policy Agreements and Guidelines

@@ -13,6 +13,9 @@ import org.json.JSONObject
 /** An uploaded file is streamed from its Android document URI. */
 data class WordUpload(val name: String, val open: () -> InputStream)
 
+/** 送审时可选的"下一位审稿人"（PG-08 实名名单）。 */
+data class ReviewerOption(val role: String, val name: String)
+
 class WorkbenchApi(private val baseUrl: String) {
     private var token: String? = null
 
@@ -29,13 +32,19 @@ class WorkbenchApi(private val baseUrl: String) {
             paragraphs = emptyList(),
             status = ArticleStatus.valueOf(it.getString("status")),
             currentStep = it.text("current_step")?.let(ReviewStep::valueOf),
-            channel = it.text("channel")?.let(Channel::valueOf),
+            handler = it.optJSONObject("handler")?.let(::chainMember),
             updatedAt = it.timestamp("updated_at"),
             summaryVersionNo = it.optIntOrNull("latest_version"),
             draftOverride = it.optBooleanOrNull("is_current_draft"),
             latestSubmittedNoOverride = it.optIntOrNull("latest_submitted_version_no")
         )
     }
+
+    /** 送审选人用的审稿人实名名单（不含写稿人自己）。 */
+    fun reviewers(): List<ReviewerOption> =
+        json("/api/reviewers").getJSONArray("reviewers").objects().map {
+            ReviewerOption(role = it.optString("role"), name = it.optString("name"))
+        }
 
     fun article(id: String): Article = readArticle(json("/api/manuscripts/$id"))
 
@@ -77,15 +86,39 @@ class WorkbenchApi(private val baseUrl: String) {
     }
 
     fun action(article: Article, action: String, note: String = "", paragraph: Int? = null,
-               quote: String? = null, channel: Channel? = null): Article {
+               quote: String? = null, nextReviewer: String? = null): Article {
         val body = JSONObject()
             .put("action", action)
             .put("version", article.currentVersion!!.no)
             .put("note", note)
         paragraph?.let { body.put("paragraph_id", "P${it + 1}") }
         quote?.let { body.put("quote", it) }
-        channel?.let { body.put("channel", it.name) }
+        nextReviewer?.let { body.put("next_reviewer", it) }
         return readArticle(json("/api/manuscripts/${article.id}/actions", body))
+    }
+
+    /**
+     * 登记 AI 建议的处置（COPY / ADOPT / UNDO）。后端只记账，"采用"对正文的替换由客户端
+     * 写进新版正文；这里回读一次详情，把最新的留痕与正文一起带回来。
+     */
+    fun recordAdoption(
+        article: Article, issueId: String, mode: String,
+        paragraph: Int? = null, quote: String? = null, suggestion: String? = null
+    ): Article {
+        val body = JSONObject()
+            .put("version", article.currentVersion!!.no)
+            .put("action", mode)
+            .put("issue_id", issueId)
+            .put("suggestion", suggestion.orEmpty())
+        paragraph?.let { body.put("paragraph_id", "P${it + 1}") }
+        quote?.let { body.put("quote", it) }
+        json("/api/manuscripts/${article.id}/adoptions", body)
+        return article(article.id)
+    }
+
+    /** 删除本人名下的草稿（§5.1）。非草稿 / 非本人由后端 403 / 409 拒绝。 */
+    fun deleteDraft(articleId: String) {
+        request("/api/manuscripts/$articleId", "DELETE") { it.checkStatus() }
     }
 
     fun downloadSigned(article: Article, file: File) {
@@ -155,7 +188,24 @@ class WorkbenchApi(private val baseUrl: String) {
             pushText = "",
             paragraphs = paragraphs,
             status = ArticleStatus.valueOf(data.getString("status")),
-            channel = data.text("channel")?.let(Channel::valueOf),
+            owner = data.text("owner")?.let { runCatching { Role.valueOf(it) }.getOrNull() },
+            chain = data.optJSONArray("chain")?.objects().orEmpty().map(::chainMember),
+            handler = data.optJSONObject("handler")?.let(::chainMember),
+            signLineText = data.text("sign_line"),
+            checkRound = data.optIntOrNull("check_round"),
+            adoptions = data.optJSONArray("adoptions")?.objects().orEmpty().map { item ->
+                Adoption(
+                    issueId = item.optString("issue_id"),
+                    mode = item.optString("mode", "ADOPT"),
+                    actor = item.optString("actor"),
+                    at = item.timestamp("at"),
+                    suggestion = item.optString("suggestion"),
+                    undoneAt = item.text("undone_at")?.let { item.timestamp("undone_at") }
+                )
+            },
+            resumedLevel = data.text("resumed_level")?.let {
+                runCatching { ReviewStep.valueOf(it) }.getOrNull()
+            },
             currentStep = data.text("current_step")?.let(ReviewStep::valueOf),
             returnedAt = lastReturn?.text("step")?.let(ReviewStep::valueOf),
             returnedBy = lastReturn?.text("actor"),
@@ -171,17 +221,42 @@ class WorkbenchApi(private val baseUrl: String) {
             },
             findings = data.getJSONArray("issues").objects().mapIndexedNotNull { index, item ->
                 val paragraph = item.paragraphIndex() ?: return@mapIndexedNotNull null
-                val quote = item.getString("quote")
-                val start = paragraphs.getOrNull(paragraph)?.indexOf(quote) ?: -1
-                if (start < 0) return@mapIndexedNotNull null
+                val quote = item.text("quote").orEmpty()
+                if (quote.isEmpty()) return@mapIndexedNotNull null
+                // 服务端已经把 quote 在正文里的字符区间算好了（quote 一定找得到）。
+                // 老服务端 / 缺字段时才回退到本段 indexOf；实在定位不到就留 -1，宁可不高亮也不画错。
+                val located = paragraphs.getOrNull(paragraph)?.indexOf(quote) ?: -1
+                val start = item.optInt("char_start", -1).takeIf { it >= 0 } ?: located
+                val end = item.optInt("char_end", -1).takeIf { it > start } ?: (start + quote.length)
                 Finding(
-                    id = "$latest-$index", level = FindingLevel.L2, kind = FindingKind.CONSISTENCY,
-                    paragraphIndex = paragraph, start = start, end = start + quote.length,
-                    quote = quote, title = "人数口径待核实", detail = item.getString("reason"),
-                    evidence = item.getJSONArray("evidence").objects().map {
-                        Evidence("材料摘录", 0.0, it.getString("source"), it.getString("quote"))
+                    id = item.text("issue_id") ?: "$latest-$index",
+                    level = item.text("level")?.let { runCatching { FindingLevel.valueOf(it) }.getOrNull() }
+                        ?: FindingLevel.L2,
+                    kind = item.text("kind")?.let { runCatching { FindingKind.valueOf(it) }.getOrNull() }
+                        ?: FindingKind.CONSISTENCY,
+                    paragraphIndex = paragraph, start = start, end = end,
+                    quote = quote,
+                    title = item.text("title")?.takeIf { it.isNotBlank() } ?: "待核实",
+                    detail = item.text("reason").orEmpty(),
+                    evidence = item.optJSONArray("evidence")?.objects().orEmpty().map { evidence ->
+                        val relation = EvidenceRelation.from(evidence.text("relation"))
+                        Evidence(
+                            label = when (relation) {
+                                EvidenceRelation.CONFLICTS -> "冲突证据"
+                                EvidenceRelation.SUPPORTS -> "支持证据"
+                                EvidenceRelation.UNKNOWN -> "材料摘录"
+                            },
+                            delta = 0.0,
+                            source = evidence.text("source"),
+                            quote = evidence.text("quote"),
+                            relation = relation
+                        )
                     },
-                    confidence = 0.0, suggestions = listOf(item.getString("suggestion")), needsConfirm = true
+                    confidence = 0.0,
+                    suggestions = listOfNotNull(item.text("suggestion")?.takeIf { it.isNotBlank() }),
+                    needsConfirm = item.optBoolean("needs_human", true),
+                    category = FindingCategory.from(item.text("category")),
+                    status = VerifyStatus.from(item.text("status"))
                 )
             },
             comments = data.getJSONArray("comments").objects().map {
@@ -194,7 +269,15 @@ class WorkbenchApi(private val baseUrl: String) {
                     ActorAction.valueOf(it.getString("action")), it.text("step")?.let(ReviewStep::valueOf),
                     it.text("note")?.takeIf(String::isNotBlank))
             },
-            signers = signers?.let { Signers(it.getString("FIRST"), it.getString("SECOND"), it.getString("FINAL")) },
+            // 新后端把 signers 存成「级次文案 → 姓名」的字典（不再固定三审）；老客户端仍读它。
+            // 取不到就留 null，署名行统一以 sign_line 为准。
+            signers = signers?.let { obj ->
+                Signers(
+                    first = obj.optString("FIRST"),
+                    second = obj.optString("SECOND"),
+                    final = obj.optString("FINAL")
+                ).takeIf { it.first.isNotBlank() || it.second.isNotBlank() || it.final.isNotBlank() }
+            },
             attachments = version.getJSONArray("materials").objects().map {
                 Attachment(it.getString("name"), "参考材料", "${it.getLong("size") / 1024} KB")
             },
@@ -210,6 +293,15 @@ class WorkbenchApi(private val baseUrl: String) {
     }
 
     private fun JSONArray.objects() = (0 until length()).map(::getJSONObject)
+    /** 把后端给的链节点 / 处理人映射成前端模型；role 认不出时留 null，不抛异常。 */
+    private fun chainMember(node: JSONObject): ChainMember = ChainMember(
+        level = node.optInt("level", 0),
+        levelLabel = node.optString("level_label"),
+        role = node.text("role")?.let { runCatching { Role.valueOf(it) }.getOrNull() },
+        name = node.optString("name"),
+        status = node.optString("status", "PENDING")
+    )
+
     private fun JSONObject.text(name: String): String? = if (isNull(name)) null else optString(name)
     private fun JSONObject.timestamp(name: String): Long =
         text(name)?.let { OffsetDateTime.parse(it).toInstant().toEpochMilli() } ?: 0L

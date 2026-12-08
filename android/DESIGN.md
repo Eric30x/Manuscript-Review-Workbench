@@ -1,7 +1,26 @@
-# 安卓端设计规范
+# 安卓端设计规范 v2（唯一口径）
+
+> **v2，2026-12-06 生效。** 上一轮在这行写过的「（已弃用）」作废：那份 v2 草案没有落地成 token，
+> 实现期两套口径并存反而让人不知道该听谁的。现在以**本文档 + `ui/theme/Theme.kt` 的 token** 为准，
+> 详情页 v2（`ui/screens/ArticleDetailScreen.kt`，方案 A「报头 · 台账」）是它的参照实现。
 
 这份文档是 `app/src/main/java/com/newsreview/workbench/ui/` 下所有界面的唯一口径。
 改样式先改这里的 token，不要在页面里写裸的 `dp` 和色值。
+
+## v2 相对 v1 的四处改动
+
+1. **分层只剩一条 hairline。** v1 的「白卡 + 1dp 边框」不再用作页面级容器：纸面（正文）没有边框，
+   面板（右栏 / 弹层）没有卡片底，栏与栏之间只有一条 `1dp Line` 竖线。`SectionCard` 已改成"一条 hairline + 标题"。
+2. **语义色只做文字色。** `Success / Warn / Danger` 不再铺成填充色块，只用于文字、1px 下划线、1px 方点。
+   一屏仍然只有一个强调色（`Primary`）。
+3. **正文标注用下划线，不用底色块。** 词表命中 / 待核实 / 证据冲突都在正文里以彩色下划线表达，
+   文字本身保持正文色；被"定位"到的段落左侧出一条 2dp 主色竖线。（Compose 没有波浪线，
+   `待核实` 在样张里用波浪线、在 App 内用琥珀色下划线，这是唯一一处有意的样张/实现差异。）
+4. **交互四态写死成 token**（见下「交互四态」），页面里不再各写一套。
+
+同时作废的旧约定：`StatusChip` 的 pill 形态（改为 `StatusWord` 纯文字+语义色）、
+`Tag` 的填充色块（改为"文字 + 同色细框"）、`ChannelPickerDialog` 与"发布渠道"（`Channel` 已从前端模型删除，
+后端字段保留）。
 
 ## 参照来源（2026-12-01 定稿，第二轮：改为 Apple 口径）
 
@@ -19,17 +38,42 @@
 ## 四条硬规则
 
 1. 一张屏只有一个强调色 `AppColors.Primary`。其余层次靠 hairline 边框 + 留白，不靠颜色。
-2. `PageBg` 打底，内容装进 `CardBg` 白卡 + `1dp Line` 边框。层次靠边框和底色差，不靠阴影。
+2. `PageBg` 打底，`CardBg` 是纸面 / 面板的底。**页面级分层只用一条 hairline，不叠卡片、不叠边框。**
 3. **渐变默认禁止，阴影默认禁止**，两条例外都必须是"这一层真的浮起来了"或"这一处真的在传递信息"：
    - 阴影：只允许给底部操作条 / 弹层 / Snackbar。apple.md 的原话是阴影"never to cards, never to buttons, never to text"。
    - 渐变：全站只有登录页品牌区那一条淡蓝洗色（`HeroWash` → `PageBg`），作用是让入口页和后面的表单分开。要再加一处，先改这份文档。
-4. 间距与圆角只能取 `AppSpacing` / `AppRadius`（图标尺寸除外）。要新增一档，先加到 token 里。
+4. 间距、圆角、字号只能取 `AppSpacing` / `AppRadius` / `AppType`（图标尺寸除外）。要新增一档，先加到 token 里。
 
-## 唯一的例外：正文词表标色
+## 字号 AppType
 
-正文里被词表命中的词允许直接标色：错别字 `MarkRed` / 敏感词 `Warn` / 规范用语 `Accent` / 匿名化 `Primary`。
-这是全站唯一允许一屏出现多色的地方，因为颜色在这里是"这条要怎么处理"的图例，不是装饰。
-除此之外，任何页面都不许再引入第二种强调色。
+页面里不许再写裸的 `fontSize`（同一个「章节标题」在不同页面会不一样大）。报头三行是这套阶梯的骨架：
+
+| token | 值 | 用在哪 |
+| --- | --- | --- |
+| `AppType.eyebrow` | 11sp / +0.12em / InkFaint | 栏目 · 类别（报头最上面那行） |
+| `AppType.title` | 30sp / 1.28 / 700 / -0.01em | 报头标题（一屏只出现一次） |
+| `AppType.section` | 17sp / 600 | 章节标题 |
+| `AppType.ledger` | 12sp / tabular-nums | 台账行左侧时间列 |
+| `AppType.numeral` | tabular-nums | 任何"要上下对齐的数字"：字数、段号、计数 |
+| `AppType.documentSizes` | 15 / 17 / 19 / 21sp，默认第 2 档 | **只作用连续正文**；字号调节只改正文，不动界面其它文字 |
+
+## 交互四态
+
+所有可点组件照抄这一套，值全在 `AppMotion` 里：
+
+| 状态 | 表现 | token |
+| --- | --- | --- |
+| default | 常态 | — |
+| focus | 2dp 外框，向外偏移 2dp | `focusWidth 2` / `focusOffset 2` |
+| pressed | 缩到 0.97 或颜色加深 | `pressScale 0.97f` |
+| disabled | `alpha 0.55` **且必须配一句"为什么点不动"** | `disabledAlpha 0.55f` |
+
+## 唯一的例外：正文标注
+
+正文里被批注锚定的字句允许带颜色，但**只以 1px 下划线 + 文字色出现，不铺底**：
+冲突 / 已确认 `Danger` · 待核实 `Warn` · 有证据支持 `Success`。
+颜色在这里是"这条属于哪一类"的图例，不是装饰，所以是全站唯一允许一屏出现多色的地方。
+除此之外，任何页面都不许再引入第二种强调色；状态、级别、链路一律用**文字色**表达。
 
 判断标准就一句：**颜色要么在说"这里有个状态"，要么在说"这个词属于哪一类"。说不出信息含义的颜色，一律删掉。**
 
@@ -55,6 +99,7 @@
 | `fast` | 200ms | 颜色变化、淡入淡出、标签切换 |
 | `medium` | 320ms | 页面进出、卡片进场、整块内容位移 |
 | `slow` | 420ms | 进度条连线这种"走完一段"的过程动画 |
+| `flash` | 600ms | 动作提交后的中央轻反馈（送审成功 / 开始核验）停留时长 |
 
 跟时长配套的四个 token：
 
@@ -76,7 +121,7 @@
 | Line / PageBg / CardBg | `#E0E0E0` / `#F5F5F7` / `#FFFFFF` | hairline / 页面底（parchment）/ 卡片底 |
 | SurfaceSunken / NoteBg | `#EFEFF2` / `#F7F7F9` | 下沉块底 / 批注与意见的底 |
 | HeroWash | `#EAF2FC` | 登录页品牌区渐变起点，**全站唯一授权渐变** |
-| Success / Warn / Danger (+ \*Bg) | 绿 / 琥珀 / 砖红 | 已通过 / 需人工确认 / 退回与错误 |
+| Success / Warn / Danger | 绿 / 琥珀 / 砖红 | 已通过 / 需人工确认 / 退回与错误。**只做文字色 + 下划线/方点，不做填充** |
 | Accent / AccentSoft | `#2F6E8F` / `#E7F0F5` | 第五类信息（匿名化提示） |
 | MarkRed | `#D9534F` | 正文里命中的词高亮 |
 | PrimaryDeep | `#00448A` | 需要比 Primary 更沉的一小块深色（如主按钮按下态） |
@@ -84,11 +129,17 @@
 ## 组件
 
 - `ScreenTopBar(title, subtitle, onBack, actions)`：每屏顶部唯一标题，`subtitle` 放当前身份或计数。
-- `SectionCard(title, ...)` + `EyebrowTitle`：主色 `bar` 竖条 + `titleSmall` 标题，全站卡片标题统一走它。
-- `Tag(text, bg, fg)` / `StatusChip(status)`：pill 形态状态，不要改成长条按钮。
+- `Masthead(eyebrow, title, meta, trailing)`：报头。**页面级标题一律走它**，不要再用深色横幅或大卡片包标题。
+- `SectionCard(title, ...)`：一条 hairline + 章节标题，**没有卡片底**。`EyebrowTitle` 保留给正文页内的短标题。
+- `Hairline()` / 竖线：全站唯一的分层手法。
+- `StatusWord(status)` / `SemanticWord(text, color)`：状态是纯文字 + 语义色。`StatusChip` 只是 `StatusWord` 的兼容别名。
+- `Tag(text, bg, fg)`：文字 + 同色细框，不再填色块。
+- `ChainBand(members)` + `chainProgressText(status, members)`：审核链带（6dp 方点 + 级次 + 姓名 + 状态词）。链长动态，**不要写死三级**。
+- `LedgerRow(entry, isLast)`：台账行（左 52dp tabular 时间列 + 1px 竖轴 + 动作词）。流转记录一律用它，`TimelineRow` 是别名。
 - `SegmentedRow`：分段切换。**嵌进卡片时必须传 `contentPadding = PaddingValues(0.dp)`**，否则双重缩进。
 - `InfoBanner` / `EmptyHint`：解释性提示 / 空态。空态必须写清"下一步做什么"。
-- 弹窗：`SubmitDocumentDialog`（选草稿或导入 Word）、`WordUploadDialog`、`ChannelPickerDialog`、`NoteInputDialog`、`AnchoredNoteDialog`。
+- 弹窗：`SubmitDocumentDialog`（选草稿或导入 Word）、`WordUploadDialog`、`NoteInputDialog`、`AnchoredNoteDialog`。
+- `FindingCard(..., adopted, onCopy, onUndo)`：AI 建议的处置三件套 = 复制 / 一键采用 / 撤销采用，三种都要进流转留痕。
 - `FilterChips(options, selected, onSelect)`：横向滚动筛选 pill，选中态主色实心 + 白字，最小高度 44dp。页内筛选一律用它，不要另做 Tabs。
 - `DocumentPaper(title, onTitleChange, body, onBodyChange, charCount, paragraphCount, markCount)`：文稿纸（居中标题 + 连续正文 + 页脚计数）。**编辑稿件的正文一律走它，不要拆成"一段一个输入框"**。
 - `WordRow`（词表页内部）：一行一个词条「原词 → 建议」，说明只在不是通用句时出现（`WordLists.GENERIC_NOTE`）。

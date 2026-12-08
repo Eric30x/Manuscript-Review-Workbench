@@ -28,6 +28,7 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from server import main as server_main  # noqa: E402
 from server.store import ArticleStore  # noqa: E402
+from ai import verification  # noqa: E402
 
 ORIGINAL_BUILD_CLIENT = server_main.build_client
 
@@ -141,6 +142,9 @@ def test_check_hands_original_file_names_to_ai(client, monkeypatch):
     assert payload["issue_count"] == 1
     assert payload["issues"][0]["evidence"][0]["source"] == "报名统计.docx"
     assert payload["paragraphs"]["P2"].startswith("11月20日")
+    # 结构化审校条目：核验状态与字符位置都由后端补全
+    assert payload["issues"][0]["status"] in verification.AI_STATUSES
+    assert payload["issues"][0]["char_start"] >= 0
 
 
 def test_check_result_is_saved_and_replayable(client):
@@ -149,7 +153,12 @@ def test_check_result_is_saved_and_replayable(client):
     assert client.post(url).status_code == 200
     again = client.get(url)
     assert again.status_code == 200
-    assert again.json()["issues"] == fake_result()["issues"]
+    issues = again.json()["issues"]
+    assert len(issues) == 1
+    # 模型给的原话原样保留，核验状态由程序算出（两条证据都没标关系 -> 待人工核实）
+    assert issues[0]["quote"] == fake_result()["issues"][0]["quote"]
+    assert issues[0]["status"] == "NEEDS_HUMAN"
+    assert issues[0]["needs_human"] is True
 
     detail = client.get(f"/api/manuscripts/{body['article_id']}").json()
     assert detail["versions"][0]["checked"] is True
@@ -376,10 +385,13 @@ def _stub_openai_client(content: str, *, finish_reason: str = "stop", capture: d
     return _Client()
 
 
-def test_ai_review_long_manuscript_max_tokens_and_quote_canonicalization(tmp_path):
+def test_ai_review_long_manuscript_max_tokens_and_quote_canonicalization(tmp_path, monkeypatch):
     import json
 
     from ai import ai_review
+
+    # 输出额度必须来自配置（server.config.max_tokens），不能写死在业务代码里。
+    monkeypatch.setenv("DEEPSEEK_MAX_TOKENS", "2048")
 
     filler = "本次校园开放日围绕学科展示、社团互动与校园文化体验展开，现场秩序井然、氛围热烈。" * 4
     long_paragraphs = ["校园开放日活动侧记"] + [f"第{i}段背景介绍：{filler}" for i in range(1, 12)]
@@ -479,7 +491,73 @@ def test_ai_review_rejects_fabricated_or_punctuation_quotes():
             ai_review.check_manuscript(stub, paragraphs, materials)
 
 
+def test_check_without_materials_still_runs_and_marks_needs_human(client, monkeypatch):
+    """没上传参考材料也要照跑：模型只凭稿件提疑点，批注不带证据，交人工核实。"""
+    import json
+
+    from ai import ai_review
+
+    model_output = json.dumps(
+        {
+            "issues": [
+                {
+                    "paragraph_id": "P2",
+                    "quote": "共吸引约200人到场参与",
+                    "category": "COUNT",
+                    "title": "到场人数缺少出处",
+                    "reason": "稿件没有附签到或报名材料，200 人无从核对。",
+                    "evidence": [],
+                    "suggestion": "补充签到汇总，或改为注明口径的表述。",
+                }
+            ]
+        },
+        ensure_ascii=False,
+    )
+    monkeypatch.setattr(server_main, "build_client", lambda: _stub_openai_client(model_output))
+    monkeypatch.setattr(server_main, "review_docx_files", ai_review.review_docx_files)
+
+    body = upload(client, material_names=())
+    assert body["materials"] == []
+    response = client.post(f"/api/manuscripts/{body['article_id']}/versions/1/check")
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["issue_count"] == 1
+    issue = payload["issues"][0]
+    # 没有材料 -> 不允许有任何证据；由程序判为「缺乏证据」，必须人工确认。
+    assert issue["evidence"] == []
+    assert issue["status"] == "MISSING_EVIDENCE"
+    assert issue["status_label"] == "缺乏证据"
+    assert issue["needs_human"] is True
+
+
+def test_ai_review_without_materials_clears_any_fabricated_evidence():
+    """没有材料时，模型就算硬塞一条 evidence 也必须被清空，杜绝编造出处。"""
+    import json
+
+    from ai import ai_review
+
+    paragraphs = {"P1": "本次活动共吸引约200人到场参与。"}
+    payload = {
+        "issues": [
+            {
+                "paragraph_id": "P1",
+                "quote": "共吸引约200人到场参与",
+                "category": "COUNT",
+                "reason": "人数存疑",
+                "evidence": [
+                    {"source": "签到汇总.docx", "quote": "现场实际签到人数：126人。", "relation": "conflicts"}
+                ],
+                "suggestion": "核实人数",
+            }
+        ]
+    }
+    stub = _stub_openai_client(json.dumps(payload, ensure_ascii=False))
+    result = ai_review.check_manuscript(stub, paragraphs, {})
+    assert result["issues"][0]["evidence"] == []
+
+
 def test_check_with_empty_materials_supports_unsupported_category(client, monkeypatch):
+    """没有参考材料时，「缺少材料依据」照常返回，evidence 固定为空数组。"""
     import json
 
     from ai import ai_review
@@ -512,8 +590,12 @@ def test_check_with_empty_materials_supports_unsupported_category(client, monkey
     assert issue["title"] == "缺少材料依据"
     # 保证返回 JSON 数组 []，避免旧版安卓 getJSONArray("evidence") 崩溃。
     assert issue["evidence"] == []
+    # 没有材料 -> 程序判为「缺乏证据」，必须人工确认。
+    assert issue["status"] == "MISSING_EVIDENCE"
+    assert issue["needs_human"] is True
 
-    # 即便是 UNSUPPORTED，只要模型无中生有编造了材料名，依然严格拦截返回 502。
+    # 同一个场景下模型硬塞了编造的出处：参考材料是可选输入，清空即可，
+    # 不因为模型幻觉把整次核验打成失败。
     fabricated_evidence_output = json.dumps(
         {
             "issues": [
@@ -529,12 +611,47 @@ def test_check_with_empty_materials_supports_unsupported_category(client, monkey
         },
         ensure_ascii=False,
     )
-    monkeypatch.setattr(server_main, "build_client", lambda: _stub_openai_client(fabricated_evidence_output))
-    bad_resp = client.post(f"/api/manuscripts/{body['article_id']}/versions/1/check")
-    assert bad_resp.status_code == 502
+    monkeypatch.setattr(
+        server_main, "build_client", lambda: _stub_openai_client(fabricated_evidence_output)
+    )
+    stripped = client.post(f"/api/manuscripts/{body['article_id']}/versions/1/check")
+    assert stripped.status_code == 200, stripped.text
+    assert stripped.json()["issues"][0]["evidence"] == []
+
+
+def test_check_with_materials_rejects_fabricated_evidence(client, monkeypatch):
+    """有参考材料时，编造的材料名 / 摘录一律 502，不放进结果里。"""
+    import json
+
+    from ai import ai_review
+
+    fabricated_evidence_output = json.dumps(
+        {
+            "issues": [
+                {
+                    "category": "UNSUPPORTED",
+                    "paragraph_id": "P2",
+                    "quote": "共吸引约200人到场参与",
+                    "reason": "缺少材料依据",
+                    "evidence": [{"source": "不存在的签到表.docx", "quote": "200人"}],
+                    "suggestion": "请补充材料",
+                }
+            ]
+        },
+        ensure_ascii=False,
+    )
+    monkeypatch.setattr(
+        server_main, "build_client", lambda: _stub_openai_client(fabricated_evidence_output)
+    )
+    monkeypatch.setattr(server_main, "review_docx_files", ai_review.review_docx_files)
+
+    body = upload(client)
+    response = client.post(f"/api/manuscripts/{body['article_id']}/versions/1/check")
+    assert response.status_code == 502, response.text
 
 
 def test_ai_review_four_categories_and_validation_rules():
+    """main 的「四类事实核验」口径，在新六类链路上作为别名照常受理。"""
     import json
 
     from ai import ai_review
@@ -596,7 +713,12 @@ def test_ai_review_four_categories_and_validation_rules():
         paragraphs,
         materials,
     )
-    assert [item["category"] for item in res["issues"]] == ["COUNT", "TIME_PLACE", "ENTITY", "UNSUPPORTED"]
+    assert [item["category"] for item in res["issues"]] == [
+        "COUNT",
+        "TIME_PLACE",
+        "ENTITY",
+        "UNSUPPORTED",
+    ]
     assert res["issues"][0]["title"] == "人数口径待核实"
     assert res["issues"][1]["title"] == "活动时间地点待核实"
     assert res["issues"][2]["title"] == "姓名职务或单位待核实"

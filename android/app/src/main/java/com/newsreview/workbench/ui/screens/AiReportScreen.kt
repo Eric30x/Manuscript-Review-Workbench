@@ -24,17 +24,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
 import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleStatus
+import com.newsreview.workbench.domain.model.FindingCategory
 import com.newsreview.workbench.domain.model.FindingLevel
 import com.newsreview.workbench.domain.model.Role
+import com.newsreview.workbench.domain.model.VerifyStatus
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.metaLine
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.components.AgreementRow
 import com.newsreview.workbench.ui.components.EmptyHint
 import com.newsreview.workbench.ui.components.FindingCard
@@ -47,7 +53,7 @@ import com.newsreview.workbench.ui.theme.AppSpacing
 /**
  * AI 预检报告。这里要讲清楚三件事：
  * ① AI 不是一级审核，它不签字、不改变稿件状态；
- * ② 每条结论都给材料对照，能指到参考材料的具体行；
+ * ② 上传了参考材料时，每条结论都给可定位的材料对照；没有材料时只标注疑点；
  * ③ 拿不准就标"待核实"，绝不替审核人下结论。
  */
 @Composable
@@ -66,11 +72,12 @@ fun AiReportScreen(
         return
     }
     if (state.connected) {
-        ServerReport(article, state.busy, onBack, { vm.check(articleId) }, onJump)
+        ServerReport(article, state.busy, state.checkError, onBack, { vm.check(articleId) }, onJump)
         return
     }
     val report = remember(article) { vm.reportOf(article.id) }
     val role = state.role
+    val clipboard = LocalClipboardManager.current
     var filter by remember { mutableIntStateOf(0) }
 
     val all = report?.findings.orEmpty()
@@ -89,7 +96,7 @@ fun AiReportScreen(
     ) {
         ScreenTopBar(
             title = article.checkLabel,
-            subtitle = article.title,
+            subtitle = metaLine(article.title),
             onBack = onBack,
             actions = {
                 TextButton(onClick = onOpenMaterials) { Text("材料") }
@@ -111,7 +118,7 @@ fun AiReportScreen(
             item {
                 InfoBanner(
                     "AI 预检不是一级审核：它不签字、不改状态，只是每一级都能调用的辅助证据层。" +
-                        "下面每一条都带证据链，拿不准的会标成「待核实」。"
+                        "上传参考材料时会给出可定位的出处；没上传时只标疑点，拿不准的一律标成「待核实」。"
                 )
             }
 
@@ -154,9 +161,11 @@ fun AiReportScreen(
                             }
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "L1 文字层 ${all.count { it.level == FindingLevel.L1 }} 条 · " +
-                                    "L2 一致性 ${all.count { it.level == FindingLevel.L2 }} 条 · " +
-                                    "L3 判断层 ${all.count { it.level == FindingLevel.L3 }} 条",
+                                metas(
+                                    "L1 文字层 ${all.count { it.level == FindingLevel.L1 }} 条",
+                                    "L2 一致性 ${all.count { it.level == FindingLevel.L2 }} 条",
+                                    "L3 判断层 ${all.count { it.level == FindingLevel.L3 }} 条"
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = AppColors.InkSoft
                             )
@@ -170,11 +179,27 @@ fun AiReportScreen(
             }
 
             items(items = shown) { finding ->
+                val adopted = article.isAdopted(finding.id)
+                val suggestion = finding.suggestions.firstOrNull()
+                fun record(mode: String) = vm.recordAdoption(
+                    article.id, finding.id, mode,
+                    paragraph = finding.paragraphIndex,
+                    quote = finding.quote,
+                    suggestion = suggestion
+                )
                 FindingCard(
                     finding = finding,
                     onJump = { onJump(finding.paragraphIndex) },
-                    showActions = role != null && role != Role.ADMIN,
+                    showActions = role != null,
                     onApply = { vm.applySuggestion(article.id, finding.id) },
+                    adopted = adopted,
+                    onCopy = {
+                        // 复制也要留痕：写进剪贴板 + 后端 COPY 记录（§3.3.5）。
+                        clipboard.setText(AnnotatedString(suggestion.orEmpty()))
+                        record("COPY")
+                        vm.notify("已复制建议，并留下处置记录")
+                    },
+                    onUndo = { record("UNDO") },
                     onToggleIgnore = { vm.setFindingIgnored(article.id, finding.id, !finding.ignored) },
                     onComment = {
                         vm.addComment(
@@ -264,12 +289,17 @@ private fun LevelLine(title: String, detail: String) {
 private fun ServerReport(
     article: Article,
     busy: Boolean,
+    checkError: String?,
     onBack: () -> Unit,
     onCheck: () -> Unit,
     onJump: (Int) -> Unit
 ) {
+    // 待核实项置顶：老师一眼先看要人工判断的那几条，已核对支持的后放。
+    val ordered = article.findings.sortedWith(
+        compareBy({ if (it.needsConfirm) 0 else 1 }, { it.paragraphIndex })
+    )
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(title = article.checkLabel, subtitle = article.title, onBack = onBack)
+        ScreenTopBar(title = article.checkLabel, subtitle = metaLine(article.title), onBack = onBack)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
@@ -278,13 +308,15 @@ private fun ServerReport(
             item {
                 InfoBanner(
                     "AI 预检不是一级审核：它不签字、不改状态，只是每一级都能调用的辅助证据层。" +
-                        "下面每一条都带材料依据，拿不准的会标成「待人工核实」。"
+                        "上传参考材料时会给出可定位的出处；没上传时只按稿子本身标疑点，拿不准的会标成「待人工核实」。"
                 )
             }
             item {
                 SectionCard(title = "核验摘要") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         when {
+                            busy -> Tag("核验中…", AppColors.PrimaryContainer, AppColors.Primary)
+                            checkError != null -> Tag("请求失败", AppColors.DangerBg, AppColors.Danger)
                             !article.serverChecked -> Tag("尚未核验", AppColors.Line, AppColors.InkSoft)
                             article.findings.isEmpty() -> Tag("未发现疑点", AppColors.SuccessBg, AppColors.Success)
                             else -> Tag("${article.findings.size} 条疑点待核实", AppColors.WarnBg, AppColors.Warn)
@@ -304,20 +336,48 @@ private fun ServerReport(
                             color = AppColors.InkSoft
                         )
                     }
+                    // 失败态把原因留在页面上，并给一键重试；绝不把失败说成「未发现疑点」。
+                    if (checkError != null) {
+                        Spacer(Modifier.height(AppSpacing.sm))
+                        Text(
+                            "上次核验失败：$checkError",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AppColors.Danger
+                        )
+                    }
                     if (article.status != ArticleStatus.SIGNED) {
                         Spacer(Modifier.height(AppSpacing.md))
                         Button(onClick = onCheck, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (busy) "核验中…" else if (article.serverChecked) "重新核验" else "一键 AI 检查")
+                            Text(
+                                when {
+                                    busy -> "核验中…"
+                                    checkError != null -> "重试核验"
+                                    article.serverChecked -> "重新核验"
+                                    else -> "一键 AI 检查"
+                                }
+                            )
                         }
                     }
                 }
             }
-            items(article.findings, key = { it.id }) { finding ->
+            items(ordered, key = { it.id }) { finding ->
                 SectionCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Tag("第 ${finding.paragraphIndex + 1} 段", AppColors.Line, AppColors.InkSoft)
+                        if (finding.category != FindingCategory.OTHER) {
+                            Spacer(Modifier.width(AppSpacing.sm))
+                            Tag(finding.category.label, AppColors.Line, AppColors.InkSoft)
+                        }
                         Spacer(Modifier.width(AppSpacing.sm))
-                        Tag("待人工核实", AppColors.WarnBg, AppColors.Warn)
+                        // 状态由后端 verification 算好，这里只负责上色，不再写死「待人工核实」。
+                        val status = finding.status
+                        val (statusBg, statusFg) = when (status) {
+                            VerifyStatus.CONFLICT, VerifyStatus.HUMAN_CONFIRMED ->
+                                AppColors.DangerBg to AppColors.Danger
+                            VerifyStatus.SUPPORTED -> AppColors.SuccessBg to AppColors.Success
+                            else -> AppColors.WarnBg to AppColors.Warn
+                        }
+                        Tag(status?.label ?: "待人工核实", statusBg, statusFg)
                     }
                     Spacer(Modifier.height(AppSpacing.sm))
                     Text(
@@ -326,12 +386,28 @@ private fun ServerReport(
                         color = AppColors.Ink,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Spacer(Modifier.height(AppSpacing.sm))
-                    MaterialCompareBox(
-                        paragraphIndex = finding.paragraphIndex,
-                        quote = finding.quote,
-                        evidence = finding.evidence
-                    )
+                    // 有材料依据才显示对照框；默认折叠，点开才展开摘录，避免长报告被撑成一面墙。
+                    if (finding.evidence.isNotEmpty()) {
+                        Spacer(Modifier.height(AppSpacing.sm))
+                        var showEvidence by remember(finding.id) { mutableStateOf(false) }
+                        TextButton(
+                            onClick = { showEvidence = !showEvidence },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                if (showEvidence) "收起材料摘录" else "查看材料摘录（${finding.evidence.size}）›",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        if (showEvidence) {
+                            Spacer(Modifier.height(AppSpacing.xs))
+                            MaterialCompareBox(
+                                paragraphIndex = finding.paragraphIndex,
+                                quote = finding.quote,
+                                evidence = finding.evidence
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(AppSpacing.sm))
                     Text(finding.detail, style = MaterialTheme.typography.bodySmall, color = AppColors.Ink)
                     if (finding.suggestions.isNotEmpty()) {

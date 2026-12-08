@@ -41,6 +41,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.newsreview.workbench.domain.rule.WordLists
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.theme.AppRadius
@@ -127,7 +128,7 @@ fun DocumentPaper(
                     label = "markColor"
                 )
                 Text(
-                    "字数 $charCount · 段落 $paragraphCount",
+                    metas("字数 $charCount", "段落 $paragraphCount"),
                     style = MaterialTheme.typography.labelSmall,
                     color = AppColors.InkFaint
                 )

@@ -1,0 +1,469 @@
+Skip to main content
+
+search
+
+material_design
+
+Home
+
+apps
+
+Get started
+
+code
+
+Develop
+
+book
+
+Foundations
+
+palette
+
+Styles
+
+add_circle
+
+Components
+
+pages
+
+Blog
+
+play_arrow
+
+pause
+
+dark_mode
+
+light_mode
+
+# Easing and duration
+
+Easing and duration create responsive and expressive motion
+
+Applying easing and durationTokens & specs
+
+On this page
+
+- Tokens
+
+- Easing
+
+- Duration
+
+link
+
+Copy linkLink copied
+
+star
+
+Note:
+
+In the expressive update, components and motion now use the motion physics system, which uses springs. Products should migrate to the new system. The easing and duration system is still used for transitions and can be used by teams that haven't yet updated to M3 Expressive, but is no longer maintained.
+
+link
+
+Copy linkLink copied
+
+## Tokens
+
+link
+
+Copy linkLink copied
+
+Motion easing and duration can be implemented using easing and duration tokens. Learn more about design tokens
+
+link
+
+Copy linkLink copied
+
+Motion arrow_drop_down
+
+search
+
+view_listexpand_all
+
+Standard, Android arrow_drop_down
+
+grid_3x3
+
+Custom composite with 2 properties
+
+grid_3x3
+
+Custom composite with 2 properties
+
+grid_3x3
+
+Custom composite with 2 properties
+
+grid_3x3
+
+Custom composite with 2 properties
+
+grid_3x3
+
+Custom composite with 2 properties
+
+grid_3x3
+
+Custom composite with 2 properties
+
+folderSpring
+
+keyboard_arrow_down
+
+folderEasing
+
+keyboard_arrow_down
+
+folderDuration
+
+keyboard_arrow_down
+
+folderStyle
+
+keyboard_arrow_down
+
+Close
+
+link
+
+Copy linkLink copied
+
+## Easing
+
+link
+
+Copy linkLink copied
+
+### Emphasized easing set
+
+This set is the most common because it captures the expressive style of M3.
+
+link
+
+Copy linkLink copied
+
+pause
+
+Emphasized
+
+pause
+
+Emphasized decelerate
+
+pause
+
+Emphasized accelerate
+
+link
+
+Copy linkLink copied
+
+Info/Platform
+
+Emphasized
+
+Emphasized decelerate
+
+Emphasized accelerate
+
+Token
+
+md.sys.motion.easing.emphasized
+
+md.sys.motion.easing.emphasized.decelerate
+
+md.sys.motion.easing.emphasized.accelerate
+
+Android
+
+pathInterpolator(M 0,0 C 0.05, 0, 0.133333, 0.06, 0.166666, 0.4 C 0.208333, 0.82, 0.25, 1, 1, 1)
+
+PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+
+PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
+
+CSS
+
+N/A (Use standard as a fallback)
+
+cubic-bezier(0.05, 0.7, 0.1, 1.0)
+
+cubic-bezier(0.3, 0.0, 0.8, 0.15)
+
+Flutter
+
+easeInOutCubicEmphasized
+
+Cubic(0.05, 0.7, 0.1, 1.0);
+
+Cubic(0.3, 0.0, 0.8, 0.15);
+
+iOS
+
+N/A (Use standard as a fallback)
+
+ControlPoints:0.05f:0.7f:0.1f:1.0f];
+
+ControlPoints:0.3f:0.0f:0.8f:0.15f];
+
+After Effects
+
+Use After Effects easing panel (download)
+
+link
+
+Copy linkLink copied
+
+### Standard easing set
+
+This set is used for simple, small, or utility-focused transitions.
+
+link
+
+Copy linkLink copied
+
+pause
+
+Standard
+
+pause
+
+Standard decelerate
+
+pause
+
+Standard accelerate
+
+link
+
+Copy linkLink copied
+
+Standard
+
+Standard decelerate
+
+Standard accelerate
+
+Token
+
+md.sys.motion.easing.standard
+
+md.sys.motion.easing.standard.decelerate
+
+md.sys.motion.easing.standard.accelerate
+
+Android
+
+PathInterpolator(0.2f, 0f, 0f, 1f)
+
+PathInterpolator(0f, 0f, 0f, 1f)
+
+PathInterpolator(0.3f, 0f, 1f, 1f)
+
+CSS
+
+cubic-bezier(0.2, 0.0, 0, 1.0);
+
+cubic-bezier(0, 0, 0, 1);
+
+cubic-bezier(0.3, 0, 1, 1);
+
+Flutter
+
+Cubic(0.2, 0.0, 0, 1.0);
+
+Cubic(0, 0, 0, 1);
+
+Cubic(0.3, 0, 1, 1);
+
+iOS
+
+ControlPoints:0.2f:0.0f:0.0f:1.0f
+
+ControlPoints:0.0f:0.0f:0.0f:1.0f
+
+ControlPoints:0.3f:0.0f:1.0f:1.0f];
+
+After Effects
+
+Use After Effects easing panel (download)
+
+link
+
+Copy linkLink copied
+
+## Duration
+
+link
+
+Copy linkLink copied
+
+### Short durations
+
+These are used for small utility-focused transitions.
+
+link
+
+Copy linkLink copied
+
+TokenValue
+
+md.sys.motion.duration.short150ms
+
+md.sys.motion.duration.short2100ms
+
+md.sys.motion.duration.short3150ms
+
+md.sys.motion.duration.short4200ms
+
+pause
+
+Selection controls have a short duration of 200ms with standard easing
+
+link
+
+Copy linkLink copied
+
+### Medium durations
+
+These are used for transitions that traverse a medium area of the screen.
+
+link
+
+Copy linkLink copied
+
+TokenValue
+
+md.sys.motion.duration.medium1250ms
+
+md.sys.motion.duration.medium2300ms
+
+md.sys.motion.duration.medium3350ms
+
+md.sys.motion.duration.medium4400ms
+
+pause
+
+A FAB expanding into a sheet uses a 400ms duration with emphasized easing
+
+link
+
+Copy linkLink copied
+
+### Long durations
+
+These durations are often paired with emphasized easing. They're used for large expressive transitions.
+
+link
+
+Copy linkLink copied
+
+TokenValue
+
+md.sys.motion.duration.long1450ms
+
+md.sys.motion.duration.long2500ms
+
+md.sys.motion.duration.long3550ms
+
+md.sys.motion.duration.long4600ms
+
+pause
+
+A card expanding to full screen uses a long 500ms duration with emphasized easing
+
+link
+
+Copy linkLink copied
+
+### Extra-long durations
+
+Though rare, some transitions use durations above 600ms. These are usually used for ambient transitions that don't involve user input.
+
+link
+
+Copy linkLink copied
+
+TokenValue
+
+md.sys.motion.duration.extra-long1700ms
+
+md.sys.motion.duration.extra-long2800ms
+
+md.sys.motion.duration.extra-long3900ms
+
+md.sys.motion.duration.extra-long41000ms
+
+pause
+
+An ambient carousel auto-advance transition uses an extra-long 1000ms duration with emphasized easing
+
+arrow_left_alt PreviousEasing and duration: Applying easing and duration
+
+Up next arrow_right_altTransitions: Transition patterns
+
+vertical_align_top
+
+material_design
+
+Material Design is an adaptable system of guidelines, components, and tools that support the best practices of user interface design. Backed by open-source code, Material Design streamlines collaboration between designers and developers, and helps teams quickly build beautiful products.
+
+-
+
+Social
+
+- GitHub
+
+- X
+
+- YouTube
+
+- Blog RSS
+
+-
+
+Libraries
+
+- Android
+
+- Compose
+
+- Flutter
+
+- Web
+
+-
+
+More Google sites
+
+- Google Design
+
+-
+
+Archived versions
+
+- Material Design 1
+
+- Material Design 2
+
+- Privacy Policy
+
+- Terms of Service
+
+- Join research studies
+
+- Feedback
+
+Switch to list view
+
+Standard, Android
+
+Custom composite with 2 properties
+
+Motion
+
+Expand all

@@ -32,7 +32,8 @@ import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleStatus
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
-import com.newsreview.workbench.ui.components.ChannelPickerDialog
+import com.newsreview.workbench.ui.metaLine
+import com.newsreview.workbench.ui.metas
 import com.newsreview.workbench.ui.components.DocumentPaper
 import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.components.wordMarkCount
@@ -41,7 +42,7 @@ import com.newsreview.workbench.ui.theme.AppSpacing
 
 /**
  * 写稿人编辑页。保存 = 生成一个新版本（留痕），并立即重跑一遍 AI 预检。
- * 送审会带上发布渠道，渠道决定了后续要满足哪些硬性要求。
+ * 送审不再选发布渠道；改为去送审选人页（PG-08）挑下一位审稿人。
  *
  * 正文是一整篇连续文本（一张"文稿纸"，见 DocumentPaper），段落之间空一行，
  * 不再是"一段一个输入框"。
@@ -51,7 +52,7 @@ fun EditScreen(
     vm: WorkbenchViewModel,
     articleId: String,
     onBack: () -> Unit,
-    onSent: () -> Unit
+    onPickReviewer: () -> Unit
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val article = state.article(articleId)
@@ -64,8 +65,6 @@ fun EditScreen(
     var pushText by remember(articleId) { mutableStateOf(article.pushText) }
     var body by remember(articleId) { mutableStateOf(article.paragraphs.joinToString("\n\n")) }
     var note by remember(articleId) { mutableStateOf(defaultNote(article)) }
-    var showChannelPicker by remember { mutableStateOf(false) }
-
     fun save(onSaved: () -> Unit) {
         // 空行只用来分段，不写成空段落。
         val paragraphs = body.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
@@ -88,7 +87,11 @@ fun EditScreen(
     ) {
         ScreenTopBar(
             title = "编辑稿件",
-            subtitle = if (state.connected) "保存生成新版 · 保存后可重新运行 AI 核验" else "保存生成新版本",
+            subtitle = if (state.connected) {
+                metas("保存生成新版", "保存后可重新运行 AI 核验")
+            } else {
+                metaLine("保存生成新版本")
+            },
             onBack = onBack
         )
 
@@ -153,7 +156,7 @@ fun EditScreen(
                     Text("保存")
                 }
                 Button(
-                    onClick = { save { showChannelPicker = true } }, enabled = !state.busy,
+                    onClick = { save(onPickReviewer) }, enabled = !state.busy,
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(if (article.status == ArticleStatus.RETURNED) "保存并重新送审" else "保存并送审")
@@ -162,15 +165,6 @@ fun EditScreen(
         }
     }
 
-    if (showChannelPicker) {
-        ChannelPickerDialog(
-            onDismiss = { showChannelPicker = false },
-            onConfirm = { channel ->
-                showChannelPicker = false
-                vm.submit(article.id, channel, onSent)
-            }
-        )
-    }
 }
 
 private fun defaultNote(article: Article): String = when (article.status) {
