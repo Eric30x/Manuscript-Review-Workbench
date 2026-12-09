@@ -57,9 +57,24 @@ val BUILTIN_TEMPLATES: List<ArticleTemplate> = listOf(
     )
 )
 
+/** 可切换的体验身份（覆盖内置 4 角色 + 团队通讯录新增/创建的任意成员）。 */
+data class SwitchableIdentity(
+    val id: String,
+    val role: Role,
+    val name: String,
+    val account: String,
+    val department: String,
+    val title: String,
+    val duty: String,
+    val initial: String,
+    val teamMember: TeamMember? = null
+)
+
 data class WorkbenchState(
     val role: Role? = null,
+    val activeMember: TeamMember? = null,
     val accounts: List<AccountOption> = defaultAccounts(),
+    val teamMembers: List<TeamMember> = TeamContactService.defaultTeamMembers(),
     val articles: List<Article> = emptyList(),
     val materials: List<ReferenceMaterial> = DemoData.materials() + DemoData.realMaterials(),
     val transcript: List<TranscriptCue> = DemoData.transcript(),
@@ -80,24 +95,69 @@ data class WorkbenchState(
         get() = role?.let { r -> accounts.firstOrNull { it.role == r } }
 
     val userName: String
-        get() = currentAccount?.name ?: role?.displayName.orEmpty()
+        get() = activeMember?.name?.takeIf { it.isNotBlank() }
+            ?: currentAccount?.name
+            ?: role?.displayName.orEmpty()
 
     val userTitle: String
-        get() = currentAccount?.title ?: role?.label.orEmpty()
+        get() = activeMember?.title?.takeIf { it.isNotBlank() }
+            ?: currentAccount?.title
+            ?: role?.label.orEmpty()
+
+    val userAccount: String
+        get() = activeMember?.account?.takeIf { it.isNotBlank() }
+            ?: currentAccount?.account?.takeIf { it.isNotBlank() }
+            ?: defaultAccountHandle(role)
+
+    val userDepartment: String
+        get() = activeMember?.department?.takeIf { it.isNotBlank() }
+            ?: currentAccount?.department?.takeIf { it.isNotBlank() }
+            ?: defaultDepartment(role)
+
+    val userDuty: String
+        get() = activeMember?.deptAndTitle?.takeIf { it.isNotBlank() }
+            ?: currentAccount?.duty
+            ?: role?.duty.orEmpty()
+
+    fun isCurrentUser(name: String, account: String? = null): Boolean {
+        val myAcc = userAccount.trim()
+        if (!account.isNullOrBlank() && myAcc.isNotEmpty() && account.trim().equals(myAcc, ignoreCase = true)) {
+            return true
+        }
+        val myName = userName.trim()
+        return myName.isNotEmpty() && name.trim() == myName
+    }
+
+    /** 判断某篇审核中稿件当前是否正好指派给当前登录身份（优先按实名精准匹配，支持新增成员独立收待办）。 */
+    fun isHandledByMe(article: Article): Boolean {
+        val r = role ?: return false
+        if (article.status != ArticleStatus.IN_REVIEW) return false
+        val hName = article.handlerName?.trim()
+        val myName = userName.trim()
+        if (!hName.isNullOrBlank() && myName.isNotBlank()) {
+            return hName == myName
+        }
+        return article.handlerRole == r
+    }
 
     /**
-     * 精准按当前角色筛选“待我处理”：
-     * - 写稿人：被退回待修改的稿件 + 尚未送审的草稿
-     * - 审稿人：审核中且当前处理人正好轮到我的稿件
+     * 精准按当前身份筛选“待我处理”：
+     * - 写稿人：被退回待修改的稿件 + 尚未送审的草稿（以及若被指派审稿则一并展示）
+     * - 审稿人（含通讯录新增/新建成员）：审核中且当前处理人正好轮到本人的稿件
      */
     val pendingForMe: List<Article>
         get() {
             val r = role ?: return emptyList()
-            return if (r == Role.WRITER) {
-                articles.filter { it.status == ArticleStatus.RETURNED || it.status == ArticleStatus.DRAFT }
-                    .sortedWith(compareBy<Article> { it.status != ArticleStatus.RETURNED }.thenByDescending { it.updatedAt })
+            val myName = userName.trim()
+            val isWriterPerspective = r == Role.WRITER && (activeMember == null || activeMember.role == Role.WRITER)
+            return if (isWriterPerspective) {
+                articles.filter {
+                    val ownedByMe = activeMember == null || it.ownerName.isNullOrBlank() || it.ownerName == myName
+                    (ownedByMe && (it.status == ArticleStatus.RETURNED || it.status == ArticleStatus.DRAFT)) ||
+                        isHandledByMe(it)
+                }.sortedWith(compareBy<Article> { it.status != ArticleStatus.RETURNED }.thenByDescending { it.updatedAt })
             } else {
-                articles.filter { it.status == ArticleStatus.IN_REVIEW && it.handlerRole == r }
+                articles.filter { isHandledByMe(it) }
                     .sortedByDescending { it.updatedAt }
             }
         }
@@ -106,14 +166,76 @@ data class WorkbenchState(
     val mineOrParticipated: List<Article>
         get() {
             val r = role ?: return emptyList()
-            return if (r == Role.WRITER) {
+            val myName = userName.trim()
+            return if (r == Role.WRITER && activeMember == null) {
                 articles.sortedByDescending { it.updatedAt }
             } else {
                 articles.filter { a ->
-                    a.handlerRole == r || a.chain.any { it.role == r } || a.timeline.any { it.role == r }
+                    isHandledByMe(a) ||
+                        a.chain.any { it.name == myName || (activeMember == null && it.role == r) } ||
+                        a.timeline.any { it.actor == myName || (activeMember == null && it.role == r) }
                 }.sortedByDescending { it.updatedAt }
             }
         }
+
+    /** 全部可切换体验身份：4 个内置演示账号 + 团队通讯录中新增/新建成员（便于完整演示 A 送审给 B -> 切到 B 看待办）。 */
+    val switchableIdentities: List<SwitchableIdentity>
+        get() {
+            val base = accounts.map { acc ->
+                val accHandle = acc.account.ifBlank { defaultAccountHandle(acc.role) }
+                val dept = acc.department.ifBlank { defaultDepartment(acc.role) }
+                SwitchableIdentity(
+                    id = "builtin-${acc.role.name}",
+                    role = acc.role,
+                    name = acc.name,
+                    account = accHandle,
+                    department = dept,
+                    title = acc.title,
+                    duty = acc.duty,
+                    initial = acc.initial,
+                    teamMember = null
+                )
+            }
+            val seenNames = base.map { it.name.trim() }.toMutableSet()
+            val seenAccounts = base.map { it.account.trim().lowercase() }.toMutableSet()
+            val extras = teamMembers.mapNotNull { m ->
+                val nameKey = m.name.trim()
+                val accKey = m.account.trim().lowercase()
+                if (nameKey in seenNames || (accKey.isNotEmpty() && accKey in seenAccounts)) {
+                    return@mapNotNull null
+                }
+                seenNames += nameKey
+                if (accKey.isNotEmpty()) seenAccounts += accKey
+                SwitchableIdentity(
+                    id = m.id,
+                    role = m.role,
+                    name = m.name,
+                    account = m.account,
+                    department = m.department,
+                    title = m.title,
+                    duty = m.deptAndTitle.ifBlank { m.role.duty },
+                    initial = m.initial,
+                    teamMember = m
+                )
+            }
+            return base + extras
+        }
+
+    fun pendingCountFor(identity: SwitchableIdentity): Int {
+        val isWriter = identity.role == Role.WRITER && identity.teamMember == null
+        return if (isWriter) {
+            articles.count {
+                it.status == ArticleStatus.RETURNED ||
+                    it.status == ArticleStatus.DRAFT ||
+                    (it.status == ArticleStatus.IN_REVIEW && it.handlerName == identity.name)
+            }
+        } else {
+            articles.count { a ->
+                a.status == ArticleStatus.IN_REVIEW &&
+                    (if (!a.handlerName.isNullOrBlank()) a.handlerName == identity.name else a.handlerRole == identity.role)
+            }
+        }
+    }
 
     val myArticles: List<Article> get() = articles.sortedByDescending { it.updatedAt }
 
@@ -122,8 +244,32 @@ data class WorkbenchState(
 
 data class ParagraphJump(val articleId: String, val paragraph: Int)
 
+fun defaultAccountHandle(role: Role?): String = when (role) {
+    Role.WRITER -> "linxiaozhou"
+    Role.REVIEW_L1 -> "shenjia"
+    Role.REVIEW_L2 -> "guyan"
+    Role.FINAL -> "zhengyi"
+    null -> ""
+}
+
+fun defaultDepartment(role: Role?): String = when (role) {
+    Role.WRITER -> "融媒体中心"
+    Role.REVIEW_L1 -> "融媒体中心"
+    Role.REVIEW_L2 -> "本校宣传部"
+    Role.FINAL -> "本校宣传部"
+    null -> ""
+}
+
 fun defaultAccounts(): List<AccountOption> = Role.entries.map {
-    AccountOption(role = it, name = it.displayName, title = it.label, duty = it.duty, initial = it.initial)
+    AccountOption(
+        role = it,
+        name = it.displayName,
+        title = it.label,
+        duty = it.duty,
+        initial = it.initial,
+        account = defaultAccountHandle(it),
+        department = defaultDepartment(it)
+    )
 }
 
 fun defaultLexiconEntries(): List<LexiconEntry> {
@@ -169,33 +315,57 @@ class WorkbenchRepository {
     }
 
     fun resetLocalDemo(keepRole: Role? = _state.value.role) {
-        val seeded = DemoData.articles().map { enrichLocal(checked(it)) }
+        val currentTeam = _state.value.teamMembers
+        val currentMember = if (keepRole != null) _state.value.activeMember else null
+        val actorName = currentMember?.name ?: keepRole?.displayName
+        val seeded = DemoData.articles().map { enrichLocal(checked(it), keepRole, actorName) }
         _state.value = WorkbenchState(
             role = keepRole,
+            activeMember = currentMember,
             accounts = defaultAccounts(),
+            teamMembers = currentTeam,
             articles = seeded,
             materials = DemoData.materials() + DemoData.realMaterials(),
             transcript = DemoData.transcript(),
             lexicon = defaultLexiconEntries(),
             lexiconCanEdit = keepRole != null && keepRole != Role.WRITER,
             lexiconLog = emptyList(),
-            inbox = buildLocalInbox(seeded, keepRole)
+            inbox = buildLocalInbox(seeded, keepRole, actorName)
         )
+    }
+
+    // ------------------------------------------------------------ 团队通讯录单一事实源同步
+
+    fun setTeamMembers(members: List<TeamMember>) = mutate { s ->
+        s.copy(teamMembers = members)
     }
 
     // ------------------------------------------------------------ 会话与角色
 
     fun login(role: Role) = mutate { s ->
-        val updated = s.articles.map { enrichLocal(it, role) }
+        val actorName = s.accounts.firstOrNull { it.role == role }?.name ?: role.displayName
+        val updated = s.articles.map { enrichLocal(it, role, actorName) }
         s.copy(
             role = role,
+            activeMember = null,
             articles = updated,
             lexiconCanEdit = role != Role.WRITER,
-            inbox = buildLocalInbox(updated, role)
+            inbox = buildLocalInbox(updated, role, actorName)
         )
     }
 
-    fun logout() = mutate { it.copy(role = null, activeCheckJob = null) }
+    fun switchToMember(member: TeamMember) = mutate { s ->
+        val updated = s.articles.map { enrichLocal(it, member.role, member.name) }
+        s.copy(
+            role = member.role,
+            activeMember = member,
+            articles = updated,
+            lexiconCanEdit = member.role != Role.WRITER,
+            inbox = buildLocalInbox(updated, member.role, member.name)
+        )
+    }
+
+    fun logout() = mutate { it.copy(role = null, activeMember = null, activeCheckJob = null) }
 
     fun setBusy(busy: Boolean) = mutate { it.copy(busy = busy) }
 
@@ -209,11 +379,13 @@ class WorkbenchRepository {
         inbox: List<InboxItem> = emptyList()
     ) = mutate { current ->
         if (!current.connected) {
-            demoBeforeServer = current.copy(role = null, busy = false, notice = null, activeCheckJob = null)
+            demoBeforeServer = current.copy(role = null, activeMember = null, busy = false, notice = null, activeCheckJob = null)
         }
         WorkbenchState(
             role = role,
+            activeMember = null,
             accounts = accounts.ifEmpty { defaultAccounts() },
+            teamMembers = current.teamMembers,
             articles = articles,
             materials = DemoData.materials() + DemoData.realMaterials(),
             transcript = DemoData.transcript(),
@@ -228,7 +400,8 @@ class WorkbenchRepository {
     }
 
     fun leaveServer() {
-        demoBeforeServer?.let { _state.value = it } ?: resetLocalDemo(keepRole = null)
+        val currentTeam = _state.value.teamMembers
+        demoBeforeServer?.let { _state.value = it.copy(teamMembers = currentTeam) } ?: resetLocalDemo(keepRole = null)
         demoBeforeServer = null
     }
 
@@ -465,11 +638,11 @@ class WorkbenchRepository {
         val targetName = nextReviewer?.takeIf { it.isNotBlank() } ?: targetRole.displayName
         val submittedNo = (article.versions.mapNotNull { it.submittedNo }.maxOrNull() ?: 0) + 1
 
-        val ownerNode = ChainMember(0, "写稿人", Role.WRITER, Role.WRITER.displayName, "OWNER")
+        val ownerNode = ChainMember(0, "写稿人", Role.WRITER, article.ownerName?.ifBlank { null } ?: currentUserName(), "OWNER")
         val existingReviewers = article.chain.filterNot { it.isOwner }.toMutableList()
-        val idx = existingReviewers.indexOfFirst { it.role == targetRole }
+        val idx = existingReviewers.indexOfFirst { it.name == targetName }
         val targetNode = if (idx >= 0) {
-            existingReviewers[idx].copy(status = "PENDING", name = targetName).also { existingReviewers[idx] = it }
+            existingReviewers[idx].copy(status = "PENDING", name = targetName, role = targetRole).also { existingReviewers[idx] = it }
         } else {
             val lvl = existingReviewers.size + 1
             ChainMember(lvl, levelLabel(lvl), targetRole, targetName, "PENDING").also { existingReviewers += it }
@@ -478,7 +651,7 @@ class WorkbenchRepository {
 
         article.copy(
             owner = article.owner ?: Role.WRITER,
-            ownerName = Role.WRITER.displayName,
+            ownerName = ownerNode.name,
             status = ArticleStatus.IN_REVIEW,
             currentStep = stepOf(targetRole),
             chain = newChain,
@@ -494,7 +667,7 @@ class WorkbenchRepository {
             },
             timeline = article.timeline + TimelineEntry(
                 at = now,
-                actor = Role.WRITER.displayName,
+                actor = ownerNode.name,
                 role = Role.WRITER,
                 action = action,
                 step = stepOf(targetRole),
@@ -535,7 +708,7 @@ class WorkbenchRepository {
     fun passToNext(id: String, nextReviewer: String? = null) = updateArticle(id) { article ->
         val now = System.currentTimeMillis()
         val actorRole = _state.value.role ?: article.handlerRole ?: Role.REVIEW_L1
-        val actorName = actorRole.displayName
+        val actorName = currentUserName()
         val nextRole = resolveReviewerRole(nextReviewer) ?: when (actorRole) {
             Role.REVIEW_L1 -> Role.REVIEW_L2
             Role.REVIEW_L2 -> Role.FINAL
@@ -544,11 +717,13 @@ class WorkbenchRepository {
         val nextName = nextReviewer?.takeIf { it.isNotBlank() } ?: nextRole.displayName
 
         val updatedChain = article.chain.map { node ->
-            if (!node.isOwner && node.role == actorRole) node.copy(status = "DONE") else node
+            if (!node.isOwner && (node.name == actorName || (node.name.isBlank() && node.role == actorRole))) {
+                node.copy(status = "DONE")
+            } else node
         }.toMutableList()
-        val existingIdx = updatedChain.indexOfFirst { !it.isOwner && it.role == nextRole }
+        val existingIdx = updatedChain.indexOfFirst { !it.isOwner && it.name == nextName }
         val nextNode = if (existingIdx >= 0) {
-            updatedChain[existingIdx].copy(status = "PENDING", name = nextName).also { updatedChain[existingIdx] = it }
+            updatedChain[existingIdx].copy(status = "PENDING", name = nextName, role = nextRole).also { updatedChain[existingIdx] = it }
         } else {
             val lvl = updatedChain.count { !it.isOwner } + 1
             ChainMember(lvl, levelLabel(lvl), nextRole, nextName, "PENDING").also { updatedChain += it }
@@ -576,17 +751,18 @@ class WorkbenchRepository {
     fun sign(id: String) = updateArticle(id) { article ->
         val now = System.currentTimeMillis()
         val actorRole = _state.value.role?.takeIf { it.isReviewer } ?: article.handlerRole ?: Role.FINAL
-        val actorName = actorRole.displayName
+        val actorName = currentUserName()
 
         val reviewers = article.chain.filterNot { it.isOwner }.toMutableList()
-        val idx = reviewers.indexOfFirst { it.role == actorRole }
+        val idx = reviewers.indexOfFirst { it.name == actorName || (it.name.isBlank() && it.role == actorRole) }
         if (idx >= 0) {
             reviewers[idx] = reviewers[idx].copy(status = "SIGNED")
         } else {
             val lvl = reviewers.size + 1
             reviewers += ChainMember(lvl, levelLabel(lvl), actorRole, actorName, "SIGNED")
         }
-        val newChain = listOf(ChainMember(0, "写稿人", Role.WRITER, Role.WRITER.displayName, "OWNER")) + reviewers
+        val ownerName = article.ownerName?.ifBlank { null } ?: Role.WRITER.displayName
+        val newChain = listOf(ChainMember(0, "写稿人", Role.WRITER, ownerName, "OWNER")) + reviewers
         val dynamicSignLine = reviewers.joinToString("　") { "${it.levelLabel}：${it.name}" }
         val nextNo = (article.versions.maxOfOrNull { it.no } ?: 0) + 1
         article.copy(
@@ -624,7 +800,7 @@ class WorkbenchRepository {
         updateArticle(id) { article ->
             val now = System.currentTimeMillis()
             val actorRole = _state.value.role?.takeIf { it.isReviewer } ?: article.handlerRole ?: Role.REVIEW_L1
-            val actorName = actorRole.displayName
+            val actorName = currentUserName()
             val comment = ReviewComment(
                 id = "c-$now",
                 author = actorName,
@@ -643,7 +819,11 @@ class WorkbenchRepository {
                 returnedByRole = actorRole,
                 returnNote = note,
                 handler = null,
-                chain = article.chain.map { if (!it.isOwner && it.role == actorRole) it.copy(status = "RETURNED") else it },
+                chain = article.chain.map {
+                    if (!it.isOwner && (it.name == actorName || (it.name.isBlank() && it.role == actorRole))) {
+                        it.copy(status = "RETURNED")
+                    } else it
+                },
                 comments = article.comments + comment,
                 timeline = article.timeline + TimelineEntry(
                     at = now,
@@ -661,9 +841,10 @@ class WorkbenchRepository {
         updateArticle(id) { article ->
             val now = System.currentTimeMillis()
             val actorRole = _state.value.role ?: Role.REVIEW_L1
+            val actorName = currentUserName()
             val comment = ReviewComment(
                 id = "c-$now",
-                author = actorRole.displayName,
+                author = actorName,
                 authorRole = actorRole,
                 paragraphIndex = paragraphIndex,
                 anchorText = anchor,
@@ -675,7 +856,7 @@ class WorkbenchRepository {
                 comments = article.comments + comment,
                 timeline = article.timeline + TimelineEntry(
                     at = now,
-                    actor = actorRole.displayName,
+                    actor = actorName,
                     role = actorRole,
                     action = ActorAction.COMMENT,
                     step = stepOf(actorRole),
@@ -862,11 +1043,14 @@ class WorkbenchRepository {
     // ------------------------------------------------------------ 内部工具
 
     private fun currentUserName(): String =
-        _state.value.currentAccount?.name ?: _state.value.role?.displayName ?: "林小舟"
+        _state.value.userName.ifBlank { "林小舟" }
 
     private fun resolveReviewerRole(nameOrRole: String?): Role? {
         val raw = nameOrRole?.trim().orEmpty()
         if (raw.isEmpty()) return null
+        _state.value.teamMembers.firstOrNull {
+            it.name == raw || it.account.equals(raw, ignoreCase = true)
+        }?.let { return if (it.role == Role.WRITER) Role.REVIEW_L1 else it.role }
         return Role.entries.firstOrNull {
             it.isReviewer && (it.displayName == raw || it.label == raw || it.name.equals(raw, ignoreCase = true))
         }
@@ -914,25 +1098,35 @@ class WorkbenchRepository {
             }
         }
 
-    /** 计算离线模式下的权限标志（与后端 workflow.allowed_actions / can_edit 对齐）。 */
-    private fun enrichLocal(article: Article, roleOverride: Role? = _state.value.role): Article {
+    /** 计算离线模式下的权限标志（与后端 workflow.allowed_actions / can_edit 对齐，支持按实名精确匹配当前审稿人）。 */
+    private fun enrichLocal(
+        article: Article,
+        roleOverride: Role? = _state.value.role,
+        actorNameOverride: String? = _state.value.userName.takeIf { it.isNotBlank() }
+    ): Article {
         val role = roleOverride ?: Role.WRITER
+        val actorName = actorNameOverride?.takeIf { it.isNotBlank() } ?: role.displayName
         val owner = article.owner ?: Role.WRITER
+        val ownerName = article.ownerName?.takeIf { it.isNotBlank() } ?: owner.displayName
+        val isOwner = role == owner && (actorName == ownerName || _state.value.activeMember == null)
+        val isHandler = article.status == ArticleStatus.IN_REVIEW &&
+            (if (!article.handlerName.isNullOrBlank()) article.handlerName == actorName else article.handlerRole == role)
+
         val canEdit = when {
-            role == owner && (article.status == ArticleStatus.DRAFT || article.status == ArticleStatus.RETURNED) -> true
-            article.status == ArticleStatus.IN_REVIEW && article.handlerRole == role -> true
+            isOwner && (article.status == ArticleStatus.DRAFT || article.status == ArticleStatus.RETURNED) -> true
+            isHandler -> true
             else -> false
         }
-        val editMode = if (!canEdit) null else if (role == owner) "OWNER" else "REVIEWER"
+        val editMode = if (!canEdit) null else if (isOwner) "OWNER" else "REVIEWER"
         val allowed = buildSet {
-            if (role == owner && article.status == ArticleStatus.DRAFT) {
+            if (isOwner && article.status == ArticleStatus.DRAFT) {
                 add("SUBMIT")
                 add("DELETE")
             }
-            if (role == owner && article.status == ArticleStatus.RETURNED) {
+            if (isOwner && article.status == ArticleStatus.RETURNED) {
                 add("RESUBMIT")
             }
-            if (role == owner && article.status == ArticleStatus.IN_REVIEW) {
+            if (isOwner && article.status == ArticleStatus.IN_REVIEW) {
                 val lastSubIdx = article.timeline.indexOfLast {
                     it.action == ActorAction.SUBMIT || it.action == ActorAction.RESUBMIT
                 }
@@ -942,7 +1136,7 @@ class WorkbenchRepository {
                 } && article.activity.none { it.action == "REVIEW_EDIT" }
                 if (untouched) add("WITHDRAW")
             }
-            if (article.status == ArticleStatus.IN_REVIEW && article.handlerRole == role) {
+            if (isHandler) {
                 add("COMMENT")
                 add("RETURN")
                 add("PASS")
@@ -951,7 +1145,7 @@ class WorkbenchRepository {
         }
         return article.copy(
             owner = owner,
-            ownerName = owner.displayName,
+            ownerName = ownerName,
             canEdit = canEdit,
             editMode = editMode,
             canDelete = "DELETE" in allowed,
@@ -963,11 +1157,18 @@ class WorkbenchRepository {
         )
     }
 
-    private fun buildLocalInbox(articles: List<Article>, role: Role?): List<InboxItem> {
+    private fun buildLocalInbox(
+        articles: List<Article>,
+        role: Role?,
+        actorNameOverride: String? = _state.value.userName.takeIf { it.isNotBlank() }
+    ): List<InboxItem> {
         if (role == null) return emptyList()
+        val actorName = actorNameOverride?.takeIf { it.isNotBlank() } ?: role.displayName
         val items = mutableListOf<InboxItem>()
         articles.forEach { a ->
-            if (a.status == ArticleStatus.IN_REVIEW && a.handlerRole == role) {
+            val isHandler = a.status == ArticleStatus.IN_REVIEW &&
+                (if (!a.handlerName.isNullOrBlank()) a.handlerName == actorName else a.handlerRole == role)
+            if (isHandler) {
                 val last = a.timeline.lastOrNull()
                 items += InboxItem(
                     id = "${a.id}-assigned-${a.updatedAt}",
@@ -979,7 +1180,9 @@ class WorkbenchRepository {
                     note = last?.note ?: "等待你审核把关"
                 )
             }
-            if (role == Role.WRITER && a.status == ArticleStatus.RETURNED) {
+            if (role == Role.WRITER && a.status == ArticleStatus.RETURNED &&
+                (a.ownerName.isNullOrBlank() || a.ownerName == actorName)
+            ) {
                 items += InboxItem(
                     id = "${a.id}-returned-${a.updatedAt}",
                     kind = "RETURNED",
@@ -990,9 +1193,11 @@ class WorkbenchRepository {
                     note = a.returnNote ?: "请按意见修改后重新送审"
                 )
             }
-            if (a.status == ArticleStatus.SIGNED && (role == Role.WRITER || a.chain.any { it.role == role })) {
+            if (a.status == ArticleStatus.SIGNED &&
+                (a.ownerName == actorName || a.chain.any { it.name == actorName })
+            ) {
                 val signEv = a.timeline.lastOrNull { it.action == ActorAction.SIGN }
-                if (signEv != null && signEv.role != role) {
+                if (signEv != null && signEv.actor != actorName) {
                     items += InboxItem(
                         id = "${a.id}-signed-${signEv.at}",
                         kind = "SIGNED",
@@ -1009,8 +1214,9 @@ class WorkbenchRepository {
     }
 
     private fun updateArticle(id: String, transform: (Article) -> Article) = mutate { s ->
-        val next = s.articles.map { if (it.id == id) enrichLocal(transform(it), s.role) else it }
-        s.copy(articles = next, inbox = buildLocalInbox(next, s.role))
+        val actorName = s.userName.takeIf { it.isNotBlank() }
+        val next = s.articles.map { if (it.id == id) enrichLocal(transform(it), s.role, actorName) else it }
+        s.copy(articles = next, inbox = buildLocalInbox(next, s.role, actorName))
     }
 
     private fun mutate(transform: (WorkbenchState) -> WorkbenchState) {

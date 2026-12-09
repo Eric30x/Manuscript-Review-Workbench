@@ -22,7 +22,7 @@ import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.metaLine
 import com.newsreview.workbench.ui.components.MascotMood
-import com.newsreview.workbench.ui.components.XiaoShenMascot
+import com.newsreview.workbench.ui.components.XiaoMoMascot
 import com.newsreview.workbench.ui.formatTime
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppRadius
@@ -80,7 +80,7 @@ fun InboxScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
                         ) {
-                            XiaoShenMascot(mood = MascotMood.IDLE, size = 46.dp)
+                            XiaoMoMascot(mood = MascotMood.IDLE, size = 46.dp)
                             Column {
                                 Text("暂时没有新动态", style = AppType.rowTitle, color = AppColors.Ink)
                                 Spacer(Modifier.height(2.dp))

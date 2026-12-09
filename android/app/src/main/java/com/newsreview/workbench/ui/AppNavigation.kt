@@ -70,6 +70,7 @@ object Routes {
     const val ARG_PARAGRAPH = "paragraph"
     const val ARG_SCOPE = "scope"
     const val ARG_STATUS = "status"
+    const val ARG_SORT_RISK = "sortRisk"
     const val ARG_FROM = "fromVersion"
     const val ARG_TO = "toVersion"
 
@@ -78,7 +79,8 @@ object Routes {
     const val LIBRARY = "library"
     const val MATERIALS = "materials"
     const val INBOX = "inbox"
-    const val TODO = "todo?$ARG_SCOPE={$ARG_SCOPE}&$ARG_STATUS={$ARG_STATUS}"
+    const val TEAM_CONTACTS = "team_contacts"
+    const val TODO = "todo?$ARG_SCOPE={$ARG_SCOPE}&$ARG_STATUS={$ARG_STATUS}&$ARG_SORT_RISK={$ARG_SORT_RISK}"
     const val ARTICLE = "article/{$ARG_ARTICLE_ID}?paragraph={$ARG_PARAGRAPH}"
     const val AI = "ai/{$ARG_ARTICLE_ID}"
     const val EDIT = "edit/{$ARG_ARTICLE_ID}"
@@ -89,7 +91,8 @@ object Routes {
     const val SCOPE_MINE = 1
     const val SCOPE_ALL = 2
 
-    fun todo(scope: Int = SCOPE_TODO, status: Int = 0) = "todo?$ARG_SCOPE=$scope&$ARG_STATUS=$status"
+    fun todo(scope: Int = SCOPE_TODO, status: Int = 0, sortByRisk: Boolean = false) =
+        "todo?$ARG_SCOPE=$scope&$ARG_STATUS=$status&$ARG_SORT_RISK=$sortByRisk"
     fun article(id: String, paragraph: Int = -1) = "article/$id?paragraph=$paragraph"
     fun ai(id: String) = "ai/$id"
     fun edit(id: String) = "edit/$id"
@@ -124,13 +127,15 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
         return
     }
 
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
+
     Scaffold(
-        containerColor = AppColors.PageBg,
+        containerColor = if (currentRoute == Routes.HOME) AppColors.BentoPageBg else AppColors.PageBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            val entry by navController.currentBackStackEntryAsState()
-            val route = entry?.destination?.route
+            val route = currentRoute
             if (route in NAV_BAR_ROUTES) {
                 val currentKey = when (route) {
                     Routes.TODO -> "todo"
@@ -172,10 +177,10 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                         vm = vm,
                         onOpenArticle = { id -> vm.openArticle(id) { navController.navigate(Routes.article(id)) } },
                         onOpenEdit = { id -> navController.navigate(Routes.edit(id)) },
-                        onOpenTodo = { scope, status -> navController.switchTab(Routes.todo(scope, status)) },
-                        onOpenAi = { id -> vm.openArticle(id) { navController.navigate(Routes.article(id)) } },
-                        onOpenInbox = { navController.navigate(Routes.INBOX) },
-                        onOpenProfile = { navController.switchTab(Routes.MINE) }
+                        onOpenTodo = { scope, status, sortByRisk ->
+                            navController.switchTab(Routes.todo(scope, status, sortByRisk))
+                        },
+                        onOpenInbox = { navController.navigate(Routes.INBOX) }
                     )
                 }
 
@@ -198,7 +203,16 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                 ) {
                     ProfileScreen(
                         vm = vm,
+                        onOpenTeamContacts = { navController.navigate(Routes.TEAM_CONTACTS) },
                         onLogout = { vm.logout() }
+                    )
+                }
+
+                detailScreen(Routes.TEAM_CONTACTS) { entry ->
+                    TeamContactsScreen(
+                        vm = vm,
+                        onBack = { navController.popScreen(entry) },
+                        onSwitchedToMember = { navController.switchTab(Routes.HOME) }
                     )
                 }
 
@@ -224,6 +238,10 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                         navArgument(Routes.ARG_STATUS) {
                             type = NavType.IntType
                             defaultValue = 0
+                        },
+                        navArgument(Routes.ARG_SORT_RISK) {
+                            type = NavType.BoolType
+                            defaultValue = false
                         }
                     ),
                     enterTransition = { shellEnter },
@@ -235,6 +253,7 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                         vm = vm,
                         initialScope = entry.arguments?.getInt(Routes.ARG_SCOPE) ?: Routes.SCOPE_TODO,
                         initialStatus = entry.arguments?.getInt(Routes.ARG_STATUS) ?: 0,
+                        initialSortByRisk = entry.arguments?.getBoolean(Routes.ARG_SORT_RISK) ?: false,
                         onOpenArticle = { id -> vm.openArticle(id) { navController.navigate(Routes.article(id)) } },
                         onOpenEdit = { id -> navController.navigate(Routes.edit(id)) }
                     )

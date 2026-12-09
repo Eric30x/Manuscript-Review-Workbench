@@ -34,9 +34,12 @@ fun ArticleRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     dateLabel: String? = null,
-    currentRole: Role? = null
+    currentRole: Role? = null,
+    currentUserName: String? = null
 ) {
     val isMyTurn = when {
+        !currentUserName.isNullOrBlank() && article.status == ArticleStatus.IN_REVIEW && !article.handlerName.isNullOrBlank() ->
+            article.handlerName == currentUserName
         currentRole == Role.WRITER -> article.status == ArticleStatus.RETURNED
         currentRole != null && currentRole.isReviewer ->
             article.status == ArticleStatus.IN_REVIEW && article.handlerRole == currentRole

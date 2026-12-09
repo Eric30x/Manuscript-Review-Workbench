@@ -45,8 +45,10 @@ import com.newsreview.workbench.ui.components.AgreementRow
 import com.newsreview.workbench.ui.components.EmptyHint
 import com.newsreview.workbench.ui.components.FindingCard
 import com.newsreview.workbench.ui.components.InfoBanner
+import com.newsreview.workbench.ui.components.MascotMood
 import com.newsreview.workbench.ui.components.MaterialCompareBox
 import com.newsreview.workbench.ui.components.SegmentedRow
+import com.newsreview.workbench.ui.components.XiaoMoMascot
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppSpacing
 
@@ -94,11 +96,16 @@ fun AiReportScreen(
         modifier = Modifier
             .fillMaxSize()
     ) {
+        val reportMood = when {
+            all.none { it.isOpen } -> MascotMood.SUCCESS
+            else -> MascotMood.ALERT
+        }
         ScreenTopBar(
             title = article.checkLabel,
             subtitle = metaLine(article.title),
             onBack = onBack,
             actions = {
+                XiaoMoMascot(mood = reportMood, size = 28.dp)
                 TextButton(onClick = onOpenMaterials) { Text("材料") }
                 TextButton(onClick = onOpenArticle) { Text("看原文") }
             }
@@ -299,7 +306,25 @@ private fun ServerReport(
         compareBy({ if (it.needsConfirm) 0 else 1 }, { it.paragraphIndex })
     )
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(title = article.checkLabel, subtitle = metaLine(article.title), onBack = onBack)
+        val serverMood = when {
+            busy -> MascotMood.SCANNING
+            checkError != null -> MascotMood.ERROR
+            article.findings.none { it.isOpen } && article.serverChecked -> MascotMood.SUCCESS
+            article.findings.isNotEmpty() -> MascotMood.ALERT
+            else -> MascotMood.IDLE
+        }
+        ScreenTopBar(
+            title = article.checkLabel,
+            subtitle = metaLine(article.title),
+            onBack = onBack,
+            actions = {
+                XiaoMoMascot(
+                    mood = serverMood,
+                    size = 28.dp,
+                    modifier = Modifier.padding(end = AppSpacing.sm)
+                )
+            }
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.md),

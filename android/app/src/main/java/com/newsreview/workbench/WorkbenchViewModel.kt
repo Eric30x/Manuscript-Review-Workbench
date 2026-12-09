@@ -34,12 +34,20 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private val repo: WorkbenchRepository = WorkbenchRepository.shared
     private val draftCache = DraftCache(app)
+    private val teamContactService = TeamContactService(
+        storage = AndroidPrefsTeamContactStorage(app),
+        baseUrlProvider = { state.value.serverUrl.ifBlank { serverAddress } }
+    )
 
     val state: StateFlow<WorkbenchState> = repo.state
     private val settings = app.getSharedPreferences("workbench", 0)
     private var server: WorkbenchApi? = null
     private var savedPassword: String = settings.getString(KEY_SERVER_PASSWORD, "").orEmpty()
     private var checkPollJob: Job? = null
+
+    init {
+        repo.setTeamMembers(teamContactService.getTeamMembers())
+    }
 
     val serverAddress: String
         get() = settings.getString(KEY_SERVER_ADDRESS, "http://10.0.2.2:8000").orEmpty()
@@ -107,7 +115,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
      * - 联机模式自动使用当前会话口令重新鉴权，刷新稿件列表、收件箱和词库权限。
      */
     fun switchRole(role: Role, onSwitched: () -> Unit = {}) {
-        if (state.value.role == role) {
+        if (state.value.role == role && state.value.activeMember == null) {
             onSwitched()
             return
         }
@@ -131,6 +139,127 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                 loadLexiconSilent()
                 notify("已切换为 ${role.displayName}（${role.label}）")
                 onSwitched()
+            }
+        )
+    }
+
+    /**
+     * 切换体验身份（支持内置 4 角色与团队通讯录新增/新建成员），
+     * 便于前端完整演示「A 添加 B → A 送审给 B → 切到 B 视角看到待办」闭环。
+     */
+    fun switchToIdentity(identity: SwitchableIdentity, onSwitched: () -> Unit = {}) {
+        val member = identity.teamMember
+        if (member == null) {
+            switchRole(identity.role, onSwitched)
+            return
+        }
+        val current = state.value
+        if (current.activeMember?.id == member.id && current.userName == member.name) {
+            onSwitched()
+            return
+        }
+        if (server == null) {
+            repo.switchToMember(member)
+            notify("已切换身份：${member.name}（${member.title}）")
+            onSwitched()
+            return
+        }
+        switchRole(member.role) {
+            repo.switchToMember(member)
+            onSwitched()
+        }
+    }
+
+    /** 在稿件详情底部一键切到当前处理人视角（支持通讯录新加成员）。 */
+    fun switchToHandler(handlerName: String?, fallbackRole: Role, onSwitched: () -> Unit = {}) {
+        val cleanName = handlerName?.trim().orEmpty()
+        if (cleanName.isNotEmpty()) {
+            val matchedIdentity = state.value.switchableIdentities.firstOrNull { it.name == cleanName }
+            if (matchedIdentity != null) {
+                switchToIdentity(matchedIdentity, onSwitched)
+                return
+            }
+            val matchedMember = state.value.teamMembers.firstOrNull { it.name == cleanName }
+            if (matchedMember != null) {
+                repo.switchToMember(matchedMember)
+                notify("已切换身份：${matchedMember.name}（${matchedMember.title}）")
+                onSwitched()
+                return
+            }
+        }
+        switchRole(fallbackRole, onSwitched)
+    }
+
+    // ---------------------------------------------------------------- 团队通讯录（全局单一事实源）
+
+    fun refreshTeamMembers() {
+        if (TeamContactService.USE_MOCK) {
+            repo.setTeamMembers(teamContactService.getTeamMembers())
+            return
+        }
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { teamContactService.getTeamMembers() } }
+                .onSuccess { repo.setTeamMembers(it) }
+                .onFailure { notify(it.message ?: "读取团队通讯录失败") }
+        }
+    }
+
+    fun searchDirectoryUsers(keyword: String): List<DirectoryUser> =
+        runCatching { teamContactService.searchUsers(keyword) }.getOrDefault(emptyList())
+
+    fun addTeamMember(
+        payload: AddTeamMemberPayload,
+        onResult: (Result<TeamMember>) -> Unit = {}
+    ) {
+        if (TeamContactService.USE_MOCK) {
+            val res = runCatching {
+                val created = teamContactService.addTeamMember(payload)
+                repo.setTeamMembers(teamContactService.getTeamMembers())
+                created
+            }
+            res.onSuccess { member ->
+                notify("已加入团队通讯录：${member.name}")
+            }.onFailure { err ->
+                notify(err.message ?: "添加成员失败")
+            }
+            onResult(res)
+            return
+        }
+        runNetwork(
+            call = {
+                val created = teamContactService.addTeamMember(payload)
+                val latest = teamContactService.getTeamMembers()
+                Pair(created, latest)
+            },
+            onSuccess = { (created, latest) ->
+                repo.setTeamMembers(latest)
+                notify("已加入团队通讯录：${created.name}")
+                onResult(Result.success(created))
+            },
+            onError = { msg -> onResult(Result.failure(IllegalStateException(msg))) }
+        )
+    }
+
+    fun removeTeamMember(memberId: String, onDone: () -> Unit = {}) {
+        val targetName = state.value.teamMembers.firstOrNull { it.id == memberId }?.name
+        if (TeamContactService.USE_MOCK) {
+            val removed = runCatching { teamContactService.removeTeamMember(memberId) }.getOrDefault(false)
+            if (removed) {
+                repo.setTeamMembers(teamContactService.getTeamMembers())
+                notify(if (targetName != null) "已将「$targetName」从团队通讯录移除" else "已移除该团队成员")
+                onDone()
+            }
+            return
+        }
+        runNetwork(
+            call = {
+                teamContactService.removeTeamMember(memberId)
+                teamContactService.getTeamMembers()
+            },
+            onSuccess = { latest ->
+                repo.setTeamMembers(latest)
+                notify(if (targetName != null) "已将「$targetName」从团队通讯录移除" else "已移除该团队成员")
+                onDone()
             }
         )
     }
@@ -193,7 +322,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         val api = server
         if (api == null) {
             val id = repo.importFromDocx(cleanTitle, cleanParagraphs, note = "在线起草")
-            notify("已创建草稿，可随时呼唤小审检查")
+            notify("已创建草稿，可随时呼唤小墨检查")
             onCreated(id)
             return
         }
@@ -351,7 +480,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         )
     }
 
-    // ---------------------------------------------------------------- AI 异步检查（驱动小审动画）
+    // ---------------------------------------------------------------- AI 异步检查（驱动小墨动画）
 
     fun runAiCheck(id: String) {
         val article = state.value.article(id) ?: return
@@ -360,7 +489,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         val api = server
 
         if (api == null) {
-            // 离线演示态：跑真实本地规则引擎 + 清晰阶段提示，让小审动起来
+            // 离线演示态：跑真实本地规则引擎 + 清晰阶段提示，让小墨动起来
             checkPollJob = viewModelScope.launch {
                 val ver = article.latestVersionNo ?: 1
                 val stages = listOf(
@@ -413,7 +542,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                         notify(current.aiError)
                     } else {
                         val open = updated.openFindingCount
-                        notify(if (open == 0) "小审核验完成：全文表现稳健" else "小审核验完成：共 $open 处建议关注")
+                        notify(if (open == 0) "小墨核验完成：全文表现稳健" else "小墨核验完成：共 $open 处建议关注")
                     }
                 }
                 delay(1400)

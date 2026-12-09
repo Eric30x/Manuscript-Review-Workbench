@@ -15,6 +15,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.ClickableText
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -72,13 +79,30 @@ fun docBodyStyle(fontSize: TextUnit = 17.sp): TextStyle = TextStyle(
 )
 
 /**
- * 马克笔色块：用户点名的效果 —— 浅底 + 深字。底色按核验状态取（属于哪一类一眼可辨），
- * 文字仍是正文色，所以整段读起来不会花。图例色（`statusUnderlineColor`）只留给序号角标。
+ * 克制正文底纹：仅作轻盈提示（配合下方彩色细下划线），绝不大面积刺眼标红影响通读。
  */
 fun markerBg(status: VerifyStatus?): Color = when (status) {
-    VerifyStatus.CONFLICT, VerifyStatus.HUMAN_CONFIRMED -> AppColors.MarkDanger
-    VerifyStatus.SUPPORTED -> AppColors.MarkOk
-    else -> AppColors.MarkWarn
+    VerifyStatus.CONFLICT, VerifyStatus.HUMAN_CONFIRMED -> AppColors.Danger.copy(alpha = 0.08f)
+    VerifyStatus.SUPPORTED -> AppColors.Success.copy(alpha = 0.08f)
+    else -> AppColors.Warn.copy(alpha = 0.09f)
+}
+
+/** 按风险/核验状态取正文彩色细下划线颜色。 */
+fun findingUnderlineColor(finding: Finding): Color = when {
+    finding.isFixed -> AppColors.Success.copy(alpha = 0.55f)
+    finding.risk == "HIGH" || finding.status == VerifyStatus.CONFLICT -> AppColors.Danger.copy(alpha = 0.78f)
+    finding.risk == "LOW" -> AppColors.Primary.copy(alpha = 0.65f)
+    else -> AppColors.Warn.copy(alpha = 0.78f)
+}
+
+fun findingSoftTint(finding: Finding, active: Boolean): Color {
+    val alpha = if (active) 0.20f else 0.07f
+    return when {
+        finding.isFixed -> AppColors.Success.copy(alpha = if (active) 0.16f else 0.06f)
+        finding.risk == "HIGH" || finding.status == VerifyStatus.CONFLICT -> AppColors.Danger.copy(alpha = alpha)
+        finding.risk == "LOW" -> AppColors.Primary.copy(alpha = alpha)
+        else -> AppColors.Warn.copy(alpha = alpha)
+    }
 }
 
 /** 按核验状态给弹层里的状态词配色（弹层里的状态是"文字色"，不是填充色）。 */
@@ -126,10 +150,11 @@ fun DocumentBodyText(
     fontSize: TextUnit = 17.sp,
     /** 这一段是不是"刚被定位到的那一句"。是的话左侧出一条 2dp 强调竖线，不用底色。 */
     selected: Boolean = false,
+    /** 当前正在查看批注的那一条 ID，用于柔和加亮当前聚焦短语，其余保持极克制。 */
+    activeFindingId: String? = null,
     onFindingTap: (Finding) -> Unit
 ) {
     val style = docBodyStyle(fontSize)
-    // 首行缩进靠前面垫两个全角空格实现，所以正文里所有下标都要 +2 才是屏幕上的位置。
     val marks = remember(text, findings) {
         findings.mapNotNull { finding -> locateSpan(text, finding)?.let { finding to it } }
             .sortedBy { it.second.first }
@@ -154,44 +179,61 @@ fun DocumentBodyText(
             return@Row
         }
         val indent = PARA_INDENT.length
-        // 每条标记后挂一个上标序号，会把后面所有文字整体右移；点击命中区间要按累计位移补回来。
-        val badgeLengths = marks.indices.map { (it + 1).toString().length }
-        val shiftBefore = IntArray(marks.size) { i -> badgeLengths.take(i).sum() }
         val marked = buildAnnotatedString {
             append(PARA_INDENT)
             var cursor = 0
-            marks.forEachIndexed { index, (finding, span) ->
+            marks.forEach { (finding, span) ->
                 val start = span.first.coerceAtLeast(cursor)
                 if (start > cursor) append(text.substring(cursor, start))
                 if (span.last + 1 > start) {
-                    // v3 马克笔：浅底 + 深字（正文色），不是下划线。
-                    withStyle(SpanStyle(background = markerBg(finding.status))) {
+                    val isActive = finding.id == activeFindingId
+                    withStyle(SpanStyle(background = findingSoftTint(finding, isActive))) {
                         append(text.substring(start, span.last + 1))
-                    }
-                    // 序号角标：颜色是"这一类属于哪一条"的图例色，跟面板里的编号对得上。
-                    withStyle(
-                        SpanStyle(
-                            color = statusUnderlineColor(finding.status),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            baselineShift = BaselineShift.Superscript
-                        )
-                    ) {
-                        append((index + 1).toString())
                     }
                 }
                 cursor = maxOf(cursor, span.last + 1)
             }
             if (cursor < text.length) append(text.substring(cursor))
         }
-        val hitRanges = marks.mapIndexed { index, (finding, span) ->
-            val off = indent + shiftBefore[index]
-            (span.first + off until span.last + 1 + off) to finding
+        val hitRanges = marks.map { (finding, span) ->
+            (span.first + indent until span.last + 1 + indent) to finding
         }
+        var layoutResult by remember(text, findings, fontSize) { mutableStateOf<TextLayoutResult?>(null) }
+
         ClickableText(
             text = marked,
             style = style,
-            modifier = Modifier.weight(1f)
+            onTextLayout = { layoutResult = it },
+            modifier = Modifier
+                .weight(1f)
+                .drawBehind {
+                    val layout = layoutResult ?: return@drawBehind
+                    val strokePx = 1.8.dp.toPx()
+                    hitRanges.forEach { (range, finding) ->
+                        val startIdx = range.first.coerceIn(0, marked.length - 1)
+                        val endIdx = (range.last).coerceIn(startIdx, marked.length - 1)
+                        val startLine = layout.getLineForOffset(startIdx)
+                        val endLine = layout.getLineForOffset(endIdx)
+                        val underlineColor = findingUnderlineColor(finding)
+                        val widthPx = if (finding.id == activeFindingId) 2.4.dp.toPx() else strokePx
+                        for (line in startLine..endLine) {
+                            val segStart = if (line == startLine) startIdx else layout.getLineStart(line)
+                            val segEnd = if (line == endLine) endIdx else (layout.getLineEnd(line, visibleEnd = true) - 1).coerceAtLeast(segStart)
+                            val leftBox = layout.getBoundingBox(segStart)
+                            val rightBox = layout.getBoundingBox(segEnd)
+                            val y = layout.getLineBottom(line) - 2.dp.toPx()
+                            if (rightBox.right > leftBox.left) {
+                                drawLine(
+                                    color = underlineColor,
+                                    start = Offset(leftBox.left, y),
+                                    end = Offset(rightBox.right, y),
+                                    strokeWidth = widthPx,
+                                    cap = StrokeCap.Round
+                                )
+                            }
+                        }
+                    }
+                }
         ) { offset ->
             hitRanges.firstOrNull { offset in it.first }?.let { onFindingTap(it.second) }
         }

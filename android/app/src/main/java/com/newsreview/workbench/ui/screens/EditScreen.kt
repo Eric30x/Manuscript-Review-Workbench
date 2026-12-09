@@ -39,7 +39,7 @@ import kotlinx.coroutines.delay
  * 沉浸稿纸编辑器（支持写稿人新建/改稿 + 审稿人审中微调正文留痕）：
  * - 本地草稿自动防丢暂存（停止输入 500ms 自动落盘，异常退出可一键恢复）
  * - 一键排版整理（清理多余空格与误输英文标点）
- * - 支持「保存」「保存并让小审检查」「保存并送审」
+ * - 支持「保存」「保存并让小墨检查」「保存并送审」
  */
 @Composable
 fun EditScreen(
@@ -291,7 +291,7 @@ fun EditScreen(
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        if (isReviewerEdit) "保存修订并核验" else "保存并让小审检查",
+                        if (isReviewerEdit) "保存修订并核验" else "保存并让小墨检查",
                         fontWeight = FontWeight.SemiBold
                     )
                 }
