@@ -788,6 +788,9 @@ fun ArticleDetailScreen(
                     onExport = {
                         vm.exportSigned(article) { file -> shareDocument(context, file) }
                     },
+                    canSwitchToHandler = !state.connected || (
+                        state.activeMember == null && article.handler?.let { it.memberId == null || it.role != null } != false
+                    ),
                     onSwitchToHandler = { targetName, targetRole ->
                         vm.switchToHandler(targetName, targetRole) {
                             vm.openArticle(article.id) {}
@@ -1296,6 +1299,7 @@ private fun DetailBottomBar(
     onPass: () -> Unit,
     onSign: () -> Unit,
     onExport: () -> Unit,
+    canSwitchToHandler: Boolean,
     onSwitchToHandler: (String?, Role) -> Unit
 ) {
     Surface(color = AppColors.CardBg) {
@@ -1418,7 +1422,9 @@ private fun DetailBottomBar(
                             style = AppType.rowTitle,
                             color = AppColors.Ink
                         )
-                        Text("你可以随时切换角色继续推进", style = AppType.ledger, color = AppColors.InkFaint)
+                        if (canSwitchToHandler) {
+                            Text("你可以随时切换角色继续推进", style = AppType.ledger, color = AppColors.InkFaint)
+                        }
                     }
                     if (canWithdraw) {
                         OutlinedButton(
@@ -1431,7 +1437,7 @@ private fun DetailBottomBar(
                             Text("撤回", style = AppType.pill)
                         }
                     }
-                    if (targetRole != null && targetName != null) {
+                    if (canSwitchToHandler && targetRole != null && targetName != null) {
                         FilledTonalButton(
                             onClick = { onSwitchToHandler(targetName, targetRole) },
                             enabled = !busy,

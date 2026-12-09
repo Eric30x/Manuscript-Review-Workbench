@@ -42,22 +42,29 @@ import com.newsreview.workbench.ui.theme.AppType
 fun LoginScreen(
     vm: WorkbenchViewModel,
     onEnter: (Role) -> Unit,
-    onServerEnter: (Role, String, String) -> Unit
+    onServerEnter: (Role?, String, String, String?) -> Unit
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
-    var mode by remember { mutableIntStateOf(0) } // 0 = 连接后端, 1 = 本地演示
+    var mode by remember { mutableIntStateOf(0) }
     var selectedRole by remember { mutableStateOf(Role.WRITER) }
     var address by remember { mutableStateOf(vm.serverAddress.ifBlank { "http://10.0.2.2:8000" }) }
     var password by remember { mutableStateOf(vm.serverPasswordSaved) }
 
-    val connectedMode = mode == 0
-    val missingConfig = connectedMode && (address.isBlank() || password.isBlank())
+    var memberAccount by remember { mutableStateOf("") }
+    var memberPassword by remember { mutableStateOf("") }
+    val memberMode = mode == 1
+    val connectedMode = mode != 2
+    val missingConfig = connectedMode && (
+        address.isBlank() || if (memberMode) memberAccount.isBlank() || memberPassword.isBlank() else password.isBlank()
+    )
 
     fun enter() {
+        vm.consumeNotice()
         when {
             !connectedMode -> onEnter(selectedRole)
-            missingConfig -> vm.notify("请填写后端服务地址与演示口令（或切换到本地演示模式）")
-            else -> onServerEnter(selectedRole, address.trim(), password)
+            missingConfig -> vm.notify("请填写服务地址和登录信息")
+            memberMode -> onServerEnter(null, address.trim(), memberPassword, memberAccount.trim())
+            else -> onServerEnter(selectedRole, address.trim(), password, null)
         }
     }
 
@@ -103,67 +110,68 @@ fun LoginScreen(
 
         Spacer(Modifier.height(AppSpacing.xl))
 
-        // 角色选择网格（2x2，进入后顶部随时一键切换）
-        Text("选择体验视角（进入后可随时切换）", style = AppType.cardLabel, color = AppColors.InkFaint)
-        Spacer(Modifier.height(AppSpacing.sm))
-        val roles = Role.entries
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            roles.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    pair.forEach { role ->
-                        val active = role == selectedRole
-                        Surface(
-                            onClick = { selectedRole = role },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(AppRadius.inner),
-                            color = if (active) AppColors.CardBg else AppColors.Surface2,
-                            border = BorderStroke(
-                                width = if (active) 1.5.dp else 1.dp,
-                                color = if (active) AppColors.Primary else AppColors.Line
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+        if (!memberMode) {
+            // 角色选择网格
+            Text("选择体验视角（进入后可随时切换）", style = AppType.cardLabel, color = AppColors.InkFaint)
+            Spacer(Modifier.height(AppSpacing.sm))
+            val roles = Role.entries
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                roles.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                        pair.forEach { role ->
+                            val active = role == selectedRole
+                            Surface(
+                                onClick = { selectedRole = role },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(AppRadius.inner),
+                                color = if (active) AppColors.CardBg else AppColors.Surface2,
+                                border = BorderStroke(
+                                    width = if (active) 1.5.dp else 1.dp,
+                                    color = if (active) AppColors.Primary else AppColors.Line
+                                )
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(if (active) AppColors.Primary else AppColors.SurfaceSunken),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = role.initial,
-                                        style = AppType.rowTitle,
-                                        color = if (active) Color.White else AppColors.InkSoft
-                                    )
-                                }
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        text = role.displayName,
-                                        style = AppType.rowTitle,
-                                        color = AppColors.Ink
-                                    )
-                                    Text(
-                                        text = role.label,
-                                        style = AppType.ledger,
-                                        color = if (active) AppColors.Primary else AppColors.InkFaint
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(if (active) AppColors.Primary else AppColors.SurfaceSunken),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = role.initial,
+                                            style = AppType.rowTitle,
+                                            color = if (active) Color.White else AppColors.InkSoft
+                                        )
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = role.displayName,
+                                            style = AppType.rowTitle,
+                                            color = AppColors.Ink
+                                        )
+                                        Text(
+                                            text = role.label,
+                                            style = AppType.ledger,
+                                            color = if (active) AppColors.Primary else AppColors.InkFaint
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+
+            Spacer(Modifier.height(AppSpacing.lg))
+
         }
-
-        Spacer(Modifier.height(AppSpacing.lg))
-
-        // 运行模式切换
         SegmentedRow(
-            options = listOf("连接后端", "本地演示"),
+            options = listOf("联机演示", "成员登录", "本地演示"),
             selected = mode,
             onSelect = { mode = it },
             contentPadding = PaddingValues(0.dp)
@@ -191,10 +199,21 @@ fun LoginScreen(
                         shape = RoundedCornerShape(AppRadius.btn),
                         enabled = !state.busy
                     )
+                    if (memberMode) {
+                        OutlinedTextField(
+                            value = memberAccount,
+                            onValueChange = { memberAccount = it },
+                            label = { Text("成员账号") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(AppRadius.btn),
+                            enabled = !state.busy
+                        )
+                    }
                     OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("演示口令") },
+                        value = if (memberMode) memberPassword else password,
+                        onValueChange = { if (memberMode) memberPassword = it else password = it },
+                        label = { Text(if (memberMode) "成员口令" else "演示口令") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(AppRadius.btn),
@@ -245,15 +264,23 @@ fun LoginScreen(
             )
         ) {
             Text(
-                text = if (state.busy) "正在进入工作台…" else "以「${selectedRole.displayName} · ${selectedRole.label}」进入",
+                text = when {
+                    state.busy -> "正在进入工作台…"
+                    memberMode -> "登录工作台"
+                    else -> "以「${selectedRole.displayName} · ${selectedRole.label}」进入"
+                },
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
         }
+        state.notice?.let { message ->
+            Spacer(Modifier.height(AppSpacing.xs))
+            Text(message, style = AppType.meta, color = AppColors.Danger)
+        }
         if (missingConfig) {
             Spacer(Modifier.height(AppSpacing.xs))
             Text(
-                text = "提示：填好服务地址和口令即可联机；或切到「本地演示」一键进入。",
+                text = "请填写服务地址及当前登录方式所需的信息。",
                 style = AppType.meta,
                 color = AppColors.Warn
             )

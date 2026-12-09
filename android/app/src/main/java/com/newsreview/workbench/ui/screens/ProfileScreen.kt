@@ -143,7 +143,7 @@ fun ProfileScreen(
         }
 
         // 快速多角色 / 团队成员测试账号切换（支持直接验证 A 添加 B -> A 送审给 B -> 切到 B 看待办）
-        SectionCard(title = "切换体验账号") {
+        if (state.switchableIdentities.isNotEmpty()) SectionCard(title = "切换体验账号") {
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                 state.switchableIdentities.forEach { acc ->
                     val active = acc.name == state.userName

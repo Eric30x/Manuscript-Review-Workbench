@@ -5,89 +5,9 @@ import com.newsreview.workbench.domain.model.AddTeamMemberPayload
 import com.newsreview.workbench.domain.model.DirectoryUser
 import com.newsreview.workbench.domain.model.Role
 import com.newsreview.workbench.domain.model.TeamMember
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 import java.util.concurrent.atomic.AtomicLong
-import org.json.JSONArray
-import org.json.JSONObject
 
-/**
- * 团队通讯录独立服务层（为云后端预留极简对接契约）。
- *
- * =========================================================================
- * 云后端 REST API 预留契约（对接就绪后将 [USE_MOCK] 切换为 false 即可启用）
- * =========================================================================
- * 鉴权头：Authorization: Bearer <token>
- *
- * 1. 获取当前用户的团队通讯录列表
- *    GET  /api/team/members
- *    Response 200:
- *    {
- *      "members": [
- *        {
- *          "id": "tm-shenjia",
- *          "name": "沈佳",
- *          "account": "shenjia",
- *          "department": "融媒体中心",
- *          "title": "编辑",
- *          "role": "REVIEW_L1",
- *          "added_at": 1733700000000
- *        }
- *      ]
- *    }
- *
- * 2. 检索组织内候选用户（支持按姓名、账号/手机号、部门模糊匹配）
- *    GET  /api/users/search?keyword={keyword}
- *    Response 200:
- *    {
- *      "users": [
- *        {
- *          "id": "u-zhouning",
- *          "name": "周宁",
- *          "account": "zhouning",
- *          "department": "融媒体中心",
- *          "title": "校对编辑",
- *          "role": "REVIEW_L1"
- *        }
- *      ]
- *    }
- *
- * 3. 单向直加已有成员 / 创建新成员账号并直接加入团队通讯录（无需对方同意）
- *    POST /api/team/members
- *    Request Body:
- *    {
- *      "user_id": "u-zhouning",          // 可选：存在时表示直加已有用户；为空时表示创建新成员账号
- *      "name": "陈默",
- *      "account": "chenmo",              // 账号或手机号（唯一）
- *      "initial_password": "******",     // 仅新建账号时必填
- *      "department": "宣传部",
- *      "title": "特约审稿人",
- *      "role": "REVIEW_L1"               // WRITER | REVIEW_L1 | REVIEW_L2 | FINAL
- *    }
- *    Response 200 / 201:
- *    {
- *      "member": {
- *        "id": "tm-1733700001000-1",
- *        "name": "陈默",
- *        "account": "chenmo",
- *        "department": "宣传部",
- *        "title": "特约审稿人",
- *        "role": "REVIEW_L1",
- *        "added_at": 1733700001000
- *      }
- *    }
- *
- * 4. 从团队通讯录移除成员（仅影响后续选人列表，不影响历史审核记录）
- *    DELETE /api/team/members/{memberId}
- *    Response 200:
- *    {
- *      "ok": true,
- *      "removed_id": "tm-1733700001000-1"
- *    }
- * =========================================================================
- */
+/** 本地演示通讯录存储。 */
 interface TeamContactStorage {
     fun isInitialized(): Boolean
     fun markInitialized()
@@ -148,15 +68,8 @@ class InMemoryTeamContactStorage : TeamContactStorage {
     }
 }
 
-class TeamContactService(
-    private val storage: TeamContactStorage,
-    private val baseUrlProvider: () -> String = { "" },
-    private val tokenProvider: () -> String? = { null }
-) {
+class TeamContactService(private val storage: TeamContactStorage) {
     companion object {
-        /** 联调切换开关：true 走本地持久化模拟，false 走预留云后端 REST API。 */
-        const val USE_MOCK: Boolean = true
-
         private val idSeq = AtomicLong(1L)
 
         /** 预置的 4 位默认团队成员（与演示稿件审稿链完全对齐，开箱即用）。 */
@@ -277,18 +190,12 @@ class TeamContactService(
 
     /** 1. 获取当前团队通讯录全部成员（按最近添加倒序）。 */
     fun getTeamMembers(): List<TeamMember> {
-        if (!USE_MOCK) {
-            return remoteGetTeamMembers()
-        }
         ensureSeeded()
         return decodeMembers(storage.loadMembersJson().orEmpty())
     }
 
     /** 2. 按姓名、账号或部门职务实时检索组织候选用户。 */
     fun searchUsers(keyword: String): List<DirectoryUser> {
-        if (!USE_MOCK) {
-            return remoteSearchUsers(keyword)
-        }
         ensureSeeded()
         val q = keyword.trim()
         val all = mergedDirectoryUsers()
@@ -306,9 +213,6 @@ class TeamContactService(
      * 若重复添加同一账号，抛出带友好中文提示的异常。
      */
     fun addTeamMember(payload: AddTeamMemberPayload): TeamMember {
-        if (!USE_MOCK) {
-            return remoteAddTeamMember(payload)
-        }
         ensureSeeded()
         val cleanName = payload.name.trim()
         val cleanAccount = payload.account.trim()
@@ -369,9 +273,6 @@ class TeamContactService(
 
     /** 4. 从团队通讯录移除成员（仅从后续选人列表移除，不影响历史审核记录）。 */
     fun removeTeamMember(memberId: String): Boolean {
-        if (!USE_MOCK) {
-            return remoteRemoveTeamMember(memberId)
-        }
         ensureSeeded()
         val current = decodeMembers(storage.loadMembersJson().orEmpty())
         val next = current.filterNot { it.id == memberId }
@@ -398,97 +299,6 @@ class TeamContactService(
         }
         return seen.values.toList()
     }
-
-    // ------------------------------------------------------------ 预留云后端 REST 调用骨架（USE_MOCK = false 时启用）
-
-    private fun remoteGetTeamMembers(): List<TeamMember> {
-        val data = requestJson("GET", "/api/team/members")
-        val arr = data.optJSONArray("members") ?: JSONArray()
-        return (0 until arr.length()).mapNotNull { idx ->
-            arr.optJSONObject(idx)?.toTeamMember()
-        }
-    }
-
-    private fun remoteSearchUsers(keyword: String): List<DirectoryUser> {
-        val encoded = URLEncoder.encode(keyword.trim(), "UTF-8")
-        val data = requestJson("GET", "/api/users/search?keyword=$encoded")
-        val arr = data.optJSONArray("users") ?: JSONArray()
-        return (0 until arr.length()).mapNotNull { idx ->
-            arr.optJSONObject(idx)?.toDirectoryUser()
-        }
-    }
-
-    private fun remoteAddTeamMember(payload: AddTeamMemberPayload): TeamMember {
-        val body = JSONObject()
-            .put("name", payload.name.trim())
-            .put("account", payload.account.trim())
-            .put("department", payload.department.trim())
-            .put("title", payload.title.trim())
-            .put("role", payload.role.name)
-        payload.userId?.takeIf { it.isNotBlank() }?.let { body.put("user_id", it) }
-        payload.initialPassword?.takeIf { it.isNotBlank() }?.let { body.put("initial_password", it) }
-        val data = requestJson("POST", "/api/team/members", body)
-        val obj = data.optJSONObject("member") ?: data
-        return obj.toTeamMember()
-    }
-
-    private fun remoteRemoveTeamMember(memberId: String): Boolean {
-        val encoded = URLEncoder.encode(memberId, "UTF-8")
-        val data = requestJson("DELETE", "/api/team/members/$encoded")
-        return data.optBoolean("ok", true)
-    }
-
-    private fun requestJson(method: String, path: String, body: JSONObject? = null): JSONObject {
-        val base = baseUrlProvider().trim().trimEnd('/')
-        if (base.isEmpty()) throw IOException("未配置云后端服务地址")
-        val conn = (URL("$base$path").openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = 10_000
-            readTimeout = 15_000
-            setRequestProperty("Accept", "application/json")
-            tokenProvider()?.takeIf { it.isNotBlank() }?.let {
-                setRequestProperty("Authorization", "Bearer $it")
-            }
-            if (body != null) {
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            }
-        }
-        try {
-            if (body != null) {
-                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            }
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) {
-                val detail = runCatching { JSONObject(text).optString("detail") }.getOrNull()
-                throw IOException(detail?.takeIf { it.isNotBlank() } ?: "请求失败（HTTP $code）")
-            }
-            return if (text.isBlank()) JSONObject() else JSONObject(text)
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    private fun JSONObject.toTeamMember(): TeamMember = TeamMember(
-        id = optString("id"),
-        name = optString("name"),
-        account = optString("account"),
-        department = optString("department"),
-        title = optString("title"),
-        role = runCatching { Role.valueOf(optString("role")) }.getOrDefault(Role.REVIEW_L1),
-        addedAt = optLong("added_at", System.currentTimeMillis())
-    )
-
-    private fun JSONObject.toDirectoryUser(): DirectoryUser = DirectoryUser(
-        id = optString("id"),
-        name = optString("name"),
-        account = optString("account"),
-        department = optString("department"),
-        title = optString("title"),
-        role = runCatching { Role.valueOf(optString("role")) }.getOrDefault(Role.REVIEW_L1)
-    )
 
     // ------------------------------------------------------------ 纯 Kotlin JSON 编解码（Android 与 JVM 单测共用）
 

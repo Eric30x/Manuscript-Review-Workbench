@@ -41,6 +41,7 @@ import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
 import com.newsreview.workbench.ui.theme.AppType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 /**
@@ -91,8 +92,26 @@ fun AddTeamMemberSheet(
         }
     }
 
-    val candidates = remember(query, state.teamMembers) {
-        val raw = vm.searchDirectoryUsers(query)
+    val keyword = query.trim()
+    var searchedKeyword by remember(state.currentMemberId, state.connected) { mutableStateOf<String?>(null) }
+    var directoryUsers by remember(state.currentMemberId, state.connected) { mutableStateOf(emptyList<DirectoryUser>()) }
+    var searchError by remember(state.currentMemberId, state.connected) { mutableStateOf<String?>(null) }
+    LaunchedEffect(keyword, state.currentMemberId, state.connected) {
+        searchedKeyword = null
+        searchError = null
+        if (state.connected && keyword.isNotEmpty()) delay(250)
+        try {
+            directoryUsers = vm.searchDirectoryUsers(keyword)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            directoryUsers = emptyList()
+            searchError = error.message ?: "搜索团队成员失败"
+        }
+        searchedKeyword = keyword
+    }
+    val candidates = remember(searchedKeyword, keyword, directoryUsers, state.teamMembers) {
+        val raw = if (searchedKeyword == keyword) directoryUsers else emptyList()
         val memberIds = state.teamMembers.map { it.id }.toSet()
         val memberAccounts = state.teamMembers.map { it.account.lowercase() }.toSet()
         // 未添加的同事优先排在前面，便于一目了然直接添加
@@ -105,7 +124,7 @@ fun AddTeamMemberSheet(
         }
     }
 
-    val noSearchMatch = query.trim().isNotEmpty() && candidates.isEmpty()
+    val noSearchMatch = keyword.isNotEmpty() && searchedKeyword == keyword && searchError == null && candidates.isEmpty()
     val showCreateForm = manualCreateExpanded || noSearchMatch
 
     // 搜不到人自动展开表单时，智能预填姓名或账号
@@ -218,6 +237,9 @@ fun AddTeamMemberSheet(
             )
 
             // 候选用户实时检索列表
+            if (searchedKeyword == keyword && searchError != null) {
+                Text(searchError.orEmpty(), style = AppType.meta, color = AppColors.Danger)
+            }
             if (candidates.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                     Text(
@@ -245,6 +267,7 @@ fun AddTeamMemberSheet(
                                         role = user.role
                                     )
                                 ) { result ->
+                                    result.onFailure { inlineFeedback = it.message ?: "添加成员失败" }
                                     result.onSuccess { added ->
                                         inlineFeedback = "已加入团队通讯录"
                                         onMemberAdded(added)
@@ -425,8 +448,8 @@ fun AddTeamMemberSheet(
                             )
                         }
 
-                        // 角色定位选择（用于前端动态审稿链权限映射）
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // 本地演示角色可选。联机账号由后端赋予审稿权限。
+                        if (!state.connected) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("默认协作角色", style = AppType.cardLabel, color = AppColors.InkFaint)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -469,11 +492,12 @@ fun AddTeamMemberSheet(
                             onClick = {
                                 val cleanName = newName.trim()
                                 val cleanAcc = newAccount.trim()
-                                val cleanPwd = newPassword.trim()
+                                val cleanPwd = if (state.connected) newPassword else newPassword.trim()
+                                val minimum = if (state.connected) 8 else 4
                                 when {
                                     cleanName.isEmpty() -> formError = "请填写成员姓名"
                                     cleanAcc.isEmpty() -> formError = "请填写账号或手机号"
-                                    cleanPwd.length < 4 -> formError = "初始密码请至少输入 4 位"
+                                    cleanPwd.length < minimum -> formError = "初始密码请至少输入 $minimum 位"
                                     else -> {
                                         vm.addTeamMember(
                                             AddTeamMemberPayload(

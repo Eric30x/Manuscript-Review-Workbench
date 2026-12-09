@@ -34,10 +34,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private val repo: WorkbenchRepository = WorkbenchRepository.shared
     private val draftCache = DraftCache(app)
-    private val teamContactService = TeamContactService(
-        storage = AndroidPrefsTeamContactStorage(app),
-        baseUrlProvider = { state.value.serverUrl.ifBlank { serverAddress } }
-    )
+    private val localContacts = TeamContactService(AndroidPrefsTeamContactStorage(app))
 
     val state: StateFlow<WorkbenchState> = repo.state
     private val settings = app.getSharedPreferences("workbench", 0)
@@ -46,7 +43,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
     private var checkPollJob: Job? = null
 
     init {
-        repo.setTeamMembers(teamContactService.getTeamMembers())
+        repo.setTeamMembers(localContacts.getTeamMembers())
     }
 
     val serverAddress: String
@@ -80,7 +77,13 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun login(role: Role) = repo.login(role)
 
-    fun loginServer(role: Role, address: String, password: String, onReady: () -> Unit = {}) {
+    fun loginServer(
+        role: Role?,
+        address: String,
+        password: String,
+        account: String? = null,
+        onReady: () -> Unit = {}
+    ) {
         val url = address.trim().trimEnd('/')
         if (!url.startsWith("http://") && !url.startsWith("https://")) {
             notify("请输入完整的后端地址，例如 http://10.0.2.2:8000")
@@ -89,20 +92,29 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         val api = WorkbenchApi(url)
         runNetwork(
             call = {
-                api.login(role, password)
+                val member = if (account != null) api.loginMember(account, password) else {
+                    api.login(requireNotNull(role), password)
+                    null
+                }
                 val accounts = runCatching { api.accounts() }.getOrDefault(defaultAccounts())
                 val articles = api.articles()
                 val inbox = runCatching { api.inbox() }.getOrDefault(emptyList())
-                Triple(accounts, articles, inbox)
+                val contacts = api.teamMembers()
+                val applySession: () -> Unit = {
+                    repo.useServer(member?.role ?: requireNotNull(role), url, articles, accounts, inbox, contacts, member)
+                }
+                applySession
             },
-            onSuccess = { (accounts, articles, inbox) ->
-                settings.edit()
-                    .putString(KEY_SERVER_ADDRESS, url)
-                    .putString(KEY_SERVER_PASSWORD, password)
-                    .apply()
-                savedPassword = password
+            onSuccess = { applySession ->
+                val prefs = settings.edit().putString(KEY_SERVER_ADDRESS, url)
+                if (account == null) {
+                    prefs.putString(KEY_SERVER_PASSWORD, password)
+                    savedPassword = password
+                }
+                prefs.apply()
+                checkPollJob?.cancel()
                 server = api
-                repo.useServer(role, url, articles, accounts, inbox)
+                applySession()
                 loadLexiconSilent()
                 onReady()
             }
@@ -126,21 +138,11 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
             onSwitched()
             return
         }
-        val url = state.value.serverUrl.ifBlank { serverAddress }
-        runNetwork(
-            call = {
-                api.login(role, savedPassword)
-                val articles = api.articles()
-                val inbox = runCatching { api.inbox() }.getOrDefault(emptyList())
-                Pair(articles, inbox)
-            },
-            onSuccess = { (articles, inbox) ->
-                repo.useServer(role, url, articles, state.value.accounts, inbox)
-                loadLexiconSilent()
-                notify("已切换为 ${role.displayName}（${role.label}）")
-                onSwitched()
-            }
-        )
+        if (state.value.activeMember != null) {
+            notify("请退出当前账号后重新登录")
+            return
+        }
+        loginServer(role, state.value.serverUrl, savedPassword, onReady = onSwitched)
     }
 
     /**
@@ -164,10 +166,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
             onSwitched()
             return
         }
-        switchRole(member.role) {
-            repo.switchToMember(member)
-            onSwitched()
-        }
+        notify("请使用该成员的账号和口令登录")
     }
 
     /** 在稿件详情底部一键切到当前处理人视角（支持通讯录新加成员）。 */
@@ -180,6 +179,10 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                 return
             }
             val matchedMember = state.value.teamMembers.firstOrNull { it.name == cleanName }
+            if (matchedMember != null && server != null) {
+                notify("请使用该成员的账号和口令登录")
+                return
+            }
             if (matchedMember != null) {
                 repo.switchToMember(matchedMember)
                 notify("已切换身份：${matchedMember.name}（${matchedMember.title}）")
@@ -193,75 +196,60 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------- 团队通讯录（全局单一事实源）
 
     fun refreshTeamMembers() {
-        if (TeamContactService.USE_MOCK) {
-            repo.setTeamMembers(teamContactService.getTeamMembers())
+        val api = server
+        if (api == null) {
+            repo.setTeamMembers(localContacts.getTeamMembers())
             return
         }
-        viewModelScope.launch {
-            runCatching { withContext(Dispatchers.IO) { teamContactService.getTeamMembers() } }
-                .onSuccess { repo.setTeamMembers(it) }
-                .onFailure { notify(it.message ?: "读取团队通讯录失败") }
-        }
+        runNetwork(api::teamMembers) { if (server === api) repo.setTeamMembers(it) }
     }
 
-    fun searchDirectoryUsers(keyword: String): List<DirectoryUser> =
-        runCatching { teamContactService.searchUsers(keyword) }.getOrDefault(emptyList())
+    suspend fun searchDirectoryUsers(keyword: String): List<DirectoryUser> {
+        val api = server ?: return localContacts.searchUsers(keyword)
+        if (keyword.isBlank()) return emptyList()
+        return withContext(Dispatchers.IO) { api.searchTeamDirectory(keyword) }
+    }
 
     fun addTeamMember(
         payload: AddTeamMemberPayload,
         onResult: (Result<TeamMember>) -> Unit = {}
     ) {
-        if (TeamContactService.USE_MOCK) {
-            val res = runCatching {
-                val created = teamContactService.addTeamMember(payload)
-                repo.setTeamMembers(teamContactService.getTeamMembers())
-                created
-            }
-            res.onSuccess { member ->
-                notify("已加入团队通讯录：${member.name}")
-            }.onFailure { err ->
-                notify(err.message ?: "添加成员失败")
-            }
-            onResult(res)
+        val api = server
+        if (api == null) {
+            val result = runCatching { localContacts.addTeamMember(payload) }
+            if (result.isSuccess) repo.setTeamMembers(localContacts.getTeamMembers())
+            onResult(result)
             return
         }
         runNetwork(
-            call = {
-                val created = teamContactService.addTeamMember(payload)
-                val latest = teamContactService.getTeamMembers()
-                Pair(created, latest)
+            call = { api.addTeamMember(payload) },
+            onSuccess = { member ->
+                if (server === api) {
+                    repo.setTeamMembers(listOf(member) + state.value.teamMembers.filterNot { it.id == member.id })
+                    onResult(Result.success(member))
+                }
             },
-            onSuccess = { (created, latest) ->
-                repo.setTeamMembers(latest)
-                notify("已加入团队通讯录：${created.name}")
-                onResult(Result.success(created))
-            },
-            onError = { msg -> onResult(Result.failure(IllegalStateException(msg))) }
+            onError = { onResult(Result.failure(IllegalStateException(it))) }
         )
     }
 
     fun removeTeamMember(memberId: String, onDone: () -> Unit = {}) {
-        val targetName = state.value.teamMembers.firstOrNull { it.id == memberId }?.name
-        if (TeamContactService.USE_MOCK) {
-            val removed = runCatching { teamContactService.removeTeamMember(memberId) }.getOrDefault(false)
-            if (removed) {
-                repo.setTeamMembers(teamContactService.getTeamMembers())
-                notify(if (targetName != null) "已将「$targetName」从团队通讯录移除" else "已移除该团队成员")
+        val api = server
+        if (api == null) {
+            if (localContacts.removeTeamMember(memberId)) {
+                repo.setTeamMembers(localContacts.getTeamMembers())
+                notify("已移除该团队成员")
                 onDone()
             }
             return
         }
-        runNetwork(
-            call = {
-                teamContactService.removeTeamMember(memberId)
-                teamContactService.getTeamMembers()
-            },
-            onSuccess = { latest ->
-                repo.setTeamMembers(latest)
-                notify(if (targetName != null) "已将「$targetName」从团队通讯录移除" else "已移除该团队成员")
+        runNetwork({ api.removeTeamMember(memberId) }) {
+            if (server === api) {
+                repo.setTeamMembers(state.value.teamMembers.filterNot { it.id == memberId })
+                notify("已移除该团队成员")
                 onDone()
             }
-        )
+        }
     }
 
     fun logout() {
@@ -625,10 +613,10 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- 动态审稿链动作
 
-    fun submit(id: String, nextReviewer: String? = null, onSent: () -> Unit = {}) {
+    fun submit(id: String, nextReviewer: TeamMember? = null, onSent: () -> Unit = {}) {
         val api = server
         if (api == null) {
-            repo.submit(id, nextReviewer)
+            repo.submit(id, nextReviewer?.name)
             notify("已提交送审")
             onSent()
             return
@@ -636,7 +624,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         val article = state.value.article(id) ?: return
         val action = if (article.status == ArticleStatus.RETURNED) "RESUBMIT" else "SUBMIT"
         runNetwork(
-            call = { api.action(article, action, nextReviewer = nextReviewer) },
+            call = { api.action(article, action, nextReviewerId = nextReviewer?.id.takeUnless { action == "RESUBMIT" }) },
             onSuccess = { updated ->
                 repo.updateRemote(updated)
                 refreshInbox()
@@ -689,13 +677,13 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun passToNext(id: String, nextReviewer: String? = null, note: String = "", onDone: () -> Unit = {}) {
+    fun passToNext(id: String, nextReviewer: TeamMember? = null, note: String = "", onDone: () -> Unit = {}) {
         if (server == null) {
-            repo.passToNext(id, nextReviewer)
+            repo.passToNext(id, nextReviewer?.name)
             notify("已通过并转交下一审")
             onDone()
         } else {
-            reviewAction(id, "PASS", note = note, nextReviewer = nextReviewer) {
+            reviewAction(id, "PASS", note = note, nextReviewerId = nextReviewer?.id) {
                 notify("已通过并转交下一审")
                 onDone()
             }
@@ -746,13 +734,13 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         note: String = "",
         paragraph: Int? = null,
         quote: String? = null,
-        nextReviewer: String? = null,
+        nextReviewerId: String? = null,
         onDone: () -> Unit = {}
     ) {
         val api = server ?: return
         val article = state.value.article(id) ?: return
         runNetwork(
-            call = { api.action(article, action, note, paragraph, quote, nextReviewer) },
+            call = { api.action(article, action, note, paragraph, quote, nextReviewerId) },
             onSuccess = { updated ->
                 repo.updateRemote(updated)
                 refreshInbox()

@@ -1,8 +1,11 @@
 package com.newsreview.workbench.data
 
 import com.newsreview.workbench.domain.model.AddTeamMemberPayload
+import com.newsreview.workbench.domain.model.Article
 import com.newsreview.workbench.domain.model.ArticleStatus
+import com.newsreview.workbench.domain.model.ChainMember
 import com.newsreview.workbench.domain.model.Role
+import com.newsreview.workbench.domain.model.TeamMember
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -19,6 +22,34 @@ import org.junit.Test
  * 5. 端到端闭环：A 添加 B → A 送审给 B → 切到 B 视角看到待办 → B 转交 C → C 签发动态署名
  */
 class TeamContactFlowTest {
+
+    @Test
+    fun connectedPendingUsesMemberIdAndKeepsDemoContactsSeparate() {
+        val repo = WorkbenchRepository()
+        val demoContacts = repo.state.value.teamMembers
+        val reviewer = TeamMember("member-a", "王老师", "wang.a", "", "编辑")
+        val sameName = reviewer.copy(id = "member-b", account = "wang.b")
+        val article = Article(
+            id = "manuscript",
+            title = "测试稿件",
+            pushText = "",
+            paragraphs = emptyList(),
+            status = ArticleStatus.IN_REVIEW,
+            handler = ChainMember(1, "初审", null, reviewer.name, memberId = reviewer.id)
+        )
+
+        repo.useServer(reviewer.role, "http://localhost", listOf(article), members = listOf(sameName), activeMember = reviewer)
+        assertEquals(listOf(article), repo.state.value.pendingForMe)
+        assertEquals(listOf(sameName), repo.state.value.teamMembers)
+        assertTrue(repo.state.value.switchableIdentities.isEmpty())
+
+        repo.useServer(sameName.role, "http://localhost", listOf(article), activeMember = sameName)
+        assertTrue(repo.state.value.pendingForMe.isEmpty())
+        assertTrue(repo.state.value.teamMembers.isEmpty())
+
+        repo.leaveServer()
+        assertEquals(demoContacts, repo.state.value.teamMembers)
+    }
 
     @Test
     fun seedsDefaultMembersAndPersistsAcrossRestarts() {

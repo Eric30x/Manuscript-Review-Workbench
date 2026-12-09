@@ -119,10 +119,12 @@ data class WorkbenchState(
             ?: currentAccount?.duty
             ?: role?.duty.orEmpty()
 
+    val currentMemberId: String? get() = activeMember?.id ?: role?.name
+
     fun isCurrentUser(name: String, account: String? = null): Boolean {
         val myAcc = userAccount.trim()
-        if (!account.isNullOrBlank() && myAcc.isNotEmpty() && account.trim().equals(myAcc, ignoreCase = true)) {
-            return true
+        if (!account.isNullOrBlank() && myAcc.isNotEmpty()) {
+            return account.trim().equals(myAcc, ignoreCase = true)
         }
         val myName = userName.trim()
         return myName.isNotEmpty() && name.trim() == myName
@@ -132,6 +134,9 @@ data class WorkbenchState(
     fun isHandledByMe(article: Article): Boolean {
         val r = role ?: return false
         if (article.status != ArticleStatus.IN_REVIEW) return false
+        if (connected) {
+            article.handler?.memberId?.let { return it == currentMemberId }
+        }
         val hName = article.handlerName?.trim()
         val myName = userName.trim()
         if (!hName.isNullOrBlank() && myName.isNotBlank()) {
@@ -196,6 +201,7 @@ data class WorkbenchState(
                     teamMember = null
                 )
             }
+            if (connected) return if (activeMember == null) base else emptyList()
             val seenNames = base.map { it.name.trim() }.toMutableSet()
             val seenAccounts = base.map { it.account.trim().lowercase() }.toMutableSet()
             val extras = teamMembers.mapNotNull { m ->
@@ -376,16 +382,18 @@ class WorkbenchRepository {
         serverUrl: String,
         articles: List<Article>,
         accounts: List<AccountOption> = defaultAccounts(),
-        inbox: List<InboxItem> = emptyList()
+        inbox: List<InboxItem> = emptyList(),
+        members: List<TeamMember> = emptyList(),
+        activeMember: TeamMember? = null
     ) = mutate { current ->
         if (!current.connected) {
             demoBeforeServer = current.copy(role = null, activeMember = null, busy = false, notice = null, activeCheckJob = null)
         }
         WorkbenchState(
             role = role,
-            activeMember = null,
+            activeMember = activeMember,
             accounts = accounts.ifEmpty { defaultAccounts() },
-            teamMembers = current.teamMembers,
+            teamMembers = members,
             articles = articles,
             materials = DemoData.materials() + DemoData.realMaterials(),
             transcript = DemoData.transcript(),
@@ -400,8 +408,7 @@ class WorkbenchRepository {
     }
 
     fun leaveServer() {
-        val currentTeam = _state.value.teamMembers
-        demoBeforeServer?.let { _state.value = it.copy(teamMembers = currentTeam) } ?: resetLocalDemo(keepRole = null)
+        demoBeforeServer?.let { _state.value = it } ?: resetLocalDemo(keepRole = null)
         demoBeforeServer = null
     }
 

@@ -50,6 +50,7 @@ fun TeamContactsScreen(
     var showAddSheet by remember { mutableStateOf(false) }
     var pendingRemove by remember { mutableStateOf<TeamMember?>(null) }
 
+    LaunchedEffect(state.currentMemberId) { vm.refreshTeamMembers() }
     val members = state.teamMembers
     val filtered = remember(members, searchQuery) {
         val q = searchQuery.trim()
@@ -239,22 +240,24 @@ fun TeamContactsScreen(
                         TeamMemberCard(
                             member = member,
                             isSelf = isSelf,
-                            onSwitchPerspective = {
-                                val targetIdentity = state.switchableIdentities.firstOrNull {
-                                    it.name == member.name || it.account.equals(member.account, ignoreCase = true)
-                                } ?: SwitchableIdentity(
-                                    id = member.id,
-                                    role = member.role,
-                                    name = member.name,
-                                    account = member.account,
-                                    department = member.department,
-                                    title = member.title,
-                                    duty = member.deptAndTitle.ifBlank { member.role.duty },
-                                    initial = member.initial,
-                                    teamMember = member
-                                )
-                                vm.switchToIdentity(targetIdentity) {
-                                    onSwitchedToMember()
+                            onSwitchPerspective = if (state.connected) null else {
+                                {
+                                    val targetIdentity = state.switchableIdentities.firstOrNull {
+                                        it.name == member.name || it.account.equals(member.account, ignoreCase = true)
+                                    } ?: SwitchableIdentity(
+                                        id = member.id,
+                                        role = member.role,
+                                        name = member.name,
+                                        account = member.account,
+                                        department = member.department,
+                                        title = member.title,
+                                        duty = member.deptAndTitle.ifBlank { member.role.duty },
+                                        initial = member.initial,
+                                        teamMember = member
+                                    )
+                                    vm.switchToIdentity(targetIdentity) {
+                                        onSwitchedToMember()
+                                    }
                                 }
                             },
                             onRequestRemove = { pendingRemove = member }
@@ -311,7 +314,7 @@ fun TeamContactsScreen(
 private fun TeamMemberCard(
     member: TeamMember,
     isSelf: Boolean,
-    onSwitchPerspective: () -> Unit,
+    onSwitchPerspective: (() -> Unit)?,
     onRequestRemove: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -391,7 +394,7 @@ private fun TeamMemberCard(
                     containerColor = AppColors.CardBg
                 ) {
                     if (!isSelf) {
-                        DropdownMenuItem(
+                        if (onSwitchPerspective != null) DropdownMenuItem(
                             text = { Text("切换为 ${member.name} 的视角") },
                             leadingIcon = {
                                 Icon(Icons.Outlined.SwitchAccount, contentDescription = null, tint = AppColors.Primary)

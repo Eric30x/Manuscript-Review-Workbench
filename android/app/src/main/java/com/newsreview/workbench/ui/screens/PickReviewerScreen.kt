@@ -74,6 +74,7 @@ fun PickReviewerScreen(
 
     val passMode = "PASS" in article.allowedActions || state.isHandledByMe(article)
     val resubmit = !passMode && article.status == ArticleStatus.RETURNED
+    val returnToPreviousReviewer = state.connected && resubmit
 
     // 1. 统一读取全局团队通讯录；自动排除当前用户本人；标注已在审核链中的成员（防成环）
     val reviewerItems = remember(
@@ -84,12 +85,20 @@ fun PickReviewerScreen(
         article.returnedBy,
         passMode,
         resubmit,
-        newlyAddedOrder
+        newlyAddedOrder,
+        state.connected,
+        state.currentMemberId
     ) {
         val raw = state.teamMembers
-            .filterNot { state.isCurrentUser(it.name, it.account) }
+            .filter { member ->
+                member.canReview && if (state.connected) member.id != state.currentMemberId
+                else !state.isCurrentUser(member.name, member.account)
+            }
             .map { member ->
-                val chainNode = article.chain.firstOrNull { node -> node.name == member.name }
+                val chainNode = article.chain.firstOrNull { node ->
+                    if (state.connected && node.memberId != null) node.memberId == member.id
+                    else node.name == member.name
+                }
                 val isReturnTarget = resubmit && chainNode != null && chainNode.isReturned
                 val disabledInChain = chainNode != null && !isReturnTarget
                 PickableReviewerItem(
@@ -229,7 +238,18 @@ fun PickReviewerScreen(
                 }
             }
 
-            item {
+            if (returnToPreviousReviewer) {
+                item {
+                    SectionCard(title = "返回原审核环节") {
+                        Text(
+                            article.returnedBy?.let { "新版将送回「$it」继续审核。" }
+                                ?: "新版将送回原退回人继续审核。",
+                            style = AppType.meta,
+                            color = AppColors.InkSoft
+                        )
+                    }
+                }
+            } else item {
                 SectionCard {
                     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         // 标题栏 + 现场补加快捷按钮
@@ -424,17 +444,13 @@ fun PickReviewerScreen(
                     .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md)
             ) {
                 val chosen = chosenItem?.member
-                val canSubmit = !state.busy && !needAiFirst && chosen != null
+                val canSubmit = !state.busy && !needAiFirst && (returnToPreviousReviewer || chosen != null)
                 Button(
                     onClick = {
-                        if (chosen == null) {
-                            vm.notify("请先选择一位审稿人，或点击「+ 添加新成员」")
-                            return@Button
-                        }
                         if (passMode) {
-                            vm.passToNext(article.id, nextReviewer = chosen.name, note = passNote.trim(), onDone = onSent)
+                            vm.passToNext(article.id, nextReviewer = chosen, note = passNote.trim(), onDone = onSent)
                         } else {
-                            vm.submit(article.id, nextReviewer = chosen.name, onSent = onSent)
+                            vm.submit(article.id, nextReviewer = chosen.takeUnless { returnToPreviousReviewer }, onSent = onSent)
                         }
                     },
                     enabled = canSubmit,
@@ -448,7 +464,7 @@ fun PickReviewerScreen(
                     )
                 ) {
                     Text(
-                        text = chosen?.let { "$confirmLabel · ${it.name}" } ?: confirmLabel,
+                        text = chosen?.takeUnless { returnToPreviousReviewer }?.let { "$confirmLabel · ${it.name}" } ?: confirmLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )

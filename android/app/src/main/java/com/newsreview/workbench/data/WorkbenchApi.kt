@@ -5,6 +5,7 @@ import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.time.OffsetDateTime
 import java.util.UUID
 import org.json.JSONArray
@@ -62,6 +63,56 @@ class WorkbenchApi(private val baseUrl: String) {
         token = json("/api/session", JSONObject().put("role", role.name).put("password", password))
             .getString("token")
     }
+
+    fun loginMember(account: String, password: String): TeamMember {
+        val session = json("/api/session", JSONObject().put("account", account).put("password", password))
+        val member = session.teamMember("member_id")
+        token = session.getString("token")
+        return member
+    }
+
+    fun teamMembers(): List<TeamMember> =
+        json("/api/contacts").getJSONArray("members").objects().map { it.teamMember() }
+
+    fun searchTeamDirectory(keyword: String): List<DirectoryUser> {
+        val encoded = URLEncoder.encode(keyword, "UTF-8")
+        return json("/api/contacts/search?keyword=$encoded").getJSONArray("users").objects().map { item ->
+            val member = item.teamMember()
+            DirectoryUser(member.id, member.name, member.account, member.department, member.title, member.role)
+        }
+    }
+
+    fun addTeamMember(payload: AddTeamMemberPayload): TeamMember {
+        val body = if (payload.userId != null) {
+            JSONObject().put("member_id", payload.userId)
+        } else {
+            JSONObject()
+                .put("name", payload.name)
+                .put("account", payload.account)
+                .put("initial_password", requireNotNull(payload.initialPassword))
+                .put("department", payload.department)
+                .put("title", payload.title)
+        }
+        return json("/api/contacts", body).getJSONObject("member").teamMember()
+    }
+
+    fun removeTeamMember(memberId: String) {
+        val encoded = URLEncoder.encode(memberId, "UTF-8")
+        request("/api/contacts/$encoded", "DELETE") { it.body() }
+    }
+
+    private fun JSONObject.teamMember(idKey: String = "id") = TeamMember(
+        id = getString(idKey),
+        name = getString("name"),
+        account = getString("account"),
+        department = optString("department"),
+        title = optString("title").ifBlank { if (optString("role") == "REVIEWER") "审稿人" else "" },
+        role = when (val serverRole = getString("role")) {
+            "REVIEWER" -> Role.REVIEW_L1
+            else -> Role.valueOf(serverRole)
+        },
+        canReview = optBoolean("can_review", optString("role") != "WRITER")
+    )
 
     fun articles(pending: Boolean = false): List<Article> {
         val path = if (pending) "/api/manuscripts?pending=true" else "/api/manuscripts"
@@ -182,7 +233,7 @@ class WorkbenchApi(private val baseUrl: String) {
         note: String = "",
         paragraph: Int? = null,
         quote: String? = null,
-        nextReviewer: String? = null
+        nextReviewerId: String? = null
     ): Article {
         val body = JSONObject()
             .put("action", action)
@@ -190,7 +241,7 @@ class WorkbenchApi(private val baseUrl: String) {
             .put("note", note)
         paragraph?.let { body.put("paragraph_id", "P${it + 1}") }
         quote?.let { body.put("quote", it) }
-        nextReviewer?.let { body.put("next_reviewer", it) }
+        nextReviewerId?.let { body.put("next_reviewer_id", it) }
         return readArticle(json("/api/manuscripts/${article.id}/actions", body))
     }
 
@@ -626,7 +677,8 @@ class WorkbenchApi(private val baseUrl: String) {
         levelLabel = node.optString("level_label"),
         role = node.text("role")?.let { runCatching { Role.valueOf(it) }.getOrNull() },
         name = node.optString("name"),
-        status = node.optString("status", "PENDING")
+        status = node.optString("status", "PENDING"),
+        memberId = node.text("member_id") ?: node.text("role")
     )
 
     private fun JSONObject.text(name: String): String? =

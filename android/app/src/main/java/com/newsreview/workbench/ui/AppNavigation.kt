@@ -108,23 +108,23 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    if (state.role == null) {
+        LoginScreen(
+            vm = vm,
+            onEnter = { role -> vm.login(role) },
+            onServerEnter = { role, address, password, account ->
+                vm.loginServer(role, address, password, account)
+            }
+        )
+        return
+    }
+
     LaunchedEffect(state.notice) {
         val notice = state.notice
         if (notice != null) {
             snackbarHostState.showSnackbar(notice)
             vm.consumeNotice()
         }
-    }
-
-    if (state.role == null) {
-        LoginScreen(
-            vm = vm,
-            onEnter = { role -> vm.login(role) },
-            onServerEnter = { role, address, password ->
-                vm.loginServer(role, address, password) {}
-            }
-        )
-        return
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()

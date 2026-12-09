@@ -47,7 +47,8 @@ data class TeamMember(
     val department: String,
     val title: String,
     val role: Role = Role.REVIEW_L1,
-    val addedAt: Long = 0L
+    val addedAt: Long = 0L,
+    val canReview: Boolean = role.isReviewer
 ) {
     val initial: String get() = name.trim().take(1).ifBlank { "员" }
     val deptAndTitle: String
@@ -86,7 +87,8 @@ data class ChainMember(
     val role: Role?,
     val name: String,
     /** OWNER / PENDING / DONE / RETURNED / SIGNED */
-    val status: String = "PENDING"
+    val status: String = "PENDING",
+    val memberId: String? = null
 ) {
     val isOwner: Boolean get() = status == "OWNER" || level == 0
     val isDone: Boolean get() = status == "DONE"
