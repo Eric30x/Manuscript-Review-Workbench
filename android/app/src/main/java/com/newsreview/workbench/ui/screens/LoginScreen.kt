@@ -25,7 +25,7 @@ import com.newsreview.workbench.ui.Hairline
 import com.newsreview.workbench.ui.Tag
 import com.newsreview.workbench.ui.components.MascotMood
 import com.newsreview.workbench.ui.components.SegmentedRow
-import com.newsreview.workbench.ui.components.XiaoShenMascot
+import com.newsreview.workbench.ui.components.XiaoMoMascot
 import com.newsreview.workbench.ui.theme.AppColors
 import com.newsreview.workbench.ui.theme.AppMotion
 import com.newsreview.workbench.ui.theme.AppRadius
@@ -34,7 +34,7 @@ import com.newsreview.workbench.ui.theme.AppType
 
 /**
  * 入口页：
- * - 原创 AI 小搭档「小审」带鲜活待机动画迎宾
+ * - 原创 AI 小搭档「小墨」带鲜活待机动画迎宾
  * - 支持直接选择进入身份（写稿人 / 编辑 / 指导老师 / 负责人），进应用后也可随时一键切换
  * - 支持「连接后端（实时 DeepSeek + 动态流转）」与「本地演示（零配置开箱体验）」双模式
  */
@@ -72,14 +72,14 @@ fun LoginScreen(
     ) {
         Spacer(Modifier.height(28.dp))
 
-        // 品牌头 + 小审迎宾
+        // 品牌头 + 小墨迎宾
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
         ) {
-            XiaoShenMascot(
+            XiaoMoMascot(
                 mood = if (state.busy) MascotMood.SCANNING else MascotMood.IDLE,
-                size = 64.dp
+                size = 66.dp
             )
             Column {
                 Row(
@@ -87,14 +87,14 @@ fun LoginScreen(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                 ) {
                     Text(
-                        text = "墨核 · 审稿工作台",
+                        text = "墨核",
                         style = AppType.page.copy(fontSize = 26.sp),
                         color = AppColors.Ink
                     )
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "动态审稿链 × 小审 AI 编审副驾驶",
+                    text = "动态审稿链 × 小墨 AI 审稿副驾驶",
                     style = AppType.meta,
                     color = AppColors.InkSoft
                 )
@@ -222,7 +222,7 @@ fun LoginScreen(
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "内置样例稿件与本地规则引擎：起草/导入 Word → 小审 AI 扫描 → 一键改入正文 → 动态送审与签发导出。",
+                        text = "内置样例稿件与本地规则引擎：起草/导入 Word → 小墨 AI 扫描 → 一键改入正文 → 动态送审与签发导出。",
                         style = AppType.meta,
                         color = AppColors.InkSoft
                     )

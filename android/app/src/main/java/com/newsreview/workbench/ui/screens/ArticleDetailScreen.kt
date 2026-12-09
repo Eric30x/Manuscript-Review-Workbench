@@ -1,8 +1,10 @@
 package com.newsreview.workbench.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,7 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.*
@@ -44,10 +48,10 @@ private val AI_FILTERS = listOf("全部", "待处理", "高风险", "已处置")
 
 /**
  * 稿件详情与 AI 审稿主战场：
- * 1. 顶部报头 + 动态审核链 + 快捷字号 / 版本 Diff / 切换角色
- * 2. 正文上方常驻「小审 AI 副驾驶主舞台」，扫描动效、实时阶段进度、风险分布一触即达
- * 3. 高呼吸感衬线正文稿纸，彩色下划线精准标出 AI 疑点，点中即弹出处置卡片，支持一键改入正文与撤销
- * 4. 底部三页签审稿台抽屉（AI 审稿台 / 人工批注 / 流转与版本）+ 角色精准操作栏（含一键切换至当前处理人视角）
+ * 1. 顶部报头 + 动态审核链 + 快捷字号 / 版本 Diff / 迷你小墨陪伴角标
+ * 2. 正文上方可折叠「小墨 AI 副驾驶舞台」，默认克制折叠保障正文首屏视野开阔
+ * 3. 高呼吸感衬线正文稿纸，克制细下划线标出 AI 疑点，点中弹出不遮挡正文的底部停靠批注卡并支持上一条/下一条切换
+ * 4. 底部三页签审稿台抽屉（AI 审稿台 / 人工批注 / 流转与版本）+ 角色精准操作栏
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,6 +97,14 @@ fun ArticleDetailScreen(
     var showRoleSheet by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var flashBanner by remember { mutableStateOf<String?>(null) }
+    var celebratePulse by remember { mutableStateOf(false) }
+
+    LaunchedEffect(celebratePulse) {
+        if (celebratePulse) {
+            delay(1100)
+            celebratePulse = false
+        }
+    }
 
     // 消费外部段落跳转请求
     LaunchedEffect(state.pendingJump) {
@@ -118,27 +130,79 @@ fun ArticleDetailScreen(
         }
     }
 
+    val isHandledByMe = state.isHandledByMe(article)
+    val isWriterOwner = role == Role.WRITER && state.activeMember == null
+
     val canEdit = article.canEdit ||
-        (role == Role.WRITER && (article.status == ArticleStatus.DRAFT || article.status == ArticleStatus.RETURNED)) ||
-        (role.isReviewer && article.status == ArticleStatus.IN_REVIEW && article.handlerRole == role)
+        (isWriterOwner && (article.status == ArticleStatus.DRAFT || article.status == ArticleStatus.RETURNED)) ||
+        isHandledByMe
 
     val canSubmit = "SUBMIT" in article.allowedActions || "RESUBMIT" in article.allowedActions ||
-        (role == Role.WRITER && (article.status == ArticleStatus.DRAFT || article.status == ArticleStatus.RETURNED))
+        (isWriterOwner && (article.status == ArticleStatus.DRAFT || article.status == ArticleStatus.RETURNED))
     val canWithdraw = "WITHDRAW" in article.allowedActions
-    val canReviewAct = ("PASS" in article.allowedActions || "SIGN" in article.allowedActions) ||
-        (role.isReviewer && article.status == ArticleStatus.IN_REVIEW && article.handlerRole == role)
-    val canDelete = article.canDelete || (role == Role.WRITER && article.status == ArticleStatus.DRAFT)
+    val canReviewAct = ("PASS" in article.allowedActions || "SIGN" in article.allowedActions) || isHandledByMe
+    val canDelete = article.canDelete || (isWriterOwner && article.status == ArticleStatus.DRAFT)
 
     val openFindings = article.findings.filter { it.isOpen }
+    val reviewQueue = remember(article.findings) {
+        val active = article.findings.filter { it.anchorState != "LOST" && !it.isIgnoredState }
+        if (active.isNotEmpty()) active.sortedWith(compareBy({ !it.isOpen }, { it.paragraphIndex }, { it.start }))
+        else article.findings.sortedBy { it.paragraphIndex }
+    }
+    val checkRunning = state.activeCheckJob?.let { it.articleId == article.id && it.status == "RUNNING" } == true
+    val liveXiaoMoMood = when {
+        checkRunning -> MascotMood.SCANNING
+        celebratePulse -> MascotMood.SUCCESS
+        !state.checkError.isNullOrBlank() -> MascotMood.ERROR
+        article.status == ArticleStatus.SIGNED -> MascotMood.SUCCESS
+        article.hasChecked && openFindings.isEmpty() -> MascotMood.SUCCESS
+        article.hasChecked && openFindings.isNotEmpty() -> MascotMood.ALERT
+        else -> MascotMood.IDLE
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(AppColors.PageBg)) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // 顶部导航条
+            // 顶部导航条（右上角克制嵌入迷你小墨陪伴角标，不遮挡正文视线）
             ScreenTopBar(
                 title = "稿件审校",
                 subtitle = metas(article.versionLabel, "${article.displayWordCount} 字"),
                 onBack = onBack,
                 actions = {
+                    // 迷你小墨陪伴入口：轻点展开/收起逐条批注
+                    Surface(
+                        onClick = {
+                            if (selectedFinding != null) {
+                                selectedFinding = null
+                            } else {
+                                val first = reviewQueue.firstOrNull { it.isOpen } ?: reviewQueue.firstOrNull()
+                                if (first != null) {
+                                    focusedParagraph = first.paragraphIndex
+                                    selectedFinding = first
+                                } else {
+                                    sheetTab = 0
+                                    sheetOpen = true
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        color = AppColors.AiBg.copy(alpha = 0.72f),
+                        modifier = Modifier.padding(end = 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            XiaoMoMascot(mood = liveXiaoMoMood, size = 24.dp)
+                            if (openFindings.isNotEmpty()) {
+                                Text(
+                                    text = openFindings.size.toString(),
+                                    style = AppType.pill,
+                                    color = AppColors.AiDeep
+                                )
+                            }
+                        }
+                    }
                     // 字号循环切换
                     TextButton(
                         onClick = { vm.setDocumentFontIndex((fontIndex + 1) % AppType.documentSizes.size) },
@@ -299,7 +363,7 @@ fun ArticleDetailScreen(
                     }
                 }
 
-                // 1. 退回提示 + 小审 AI 审稿副驾驶主舞台
+                // 1. 退回提示 + 可折叠小墨 AI 审稿副驾驶舞台
                 item(key = "ai-stage") {
                     Column(
                         modifier = Modifier
@@ -336,8 +400,14 @@ fun ArticleDetailScreen(
                             checkError = state.checkError,
                             onStartCheck = { vm.runAiCheck(article.id) },
                             onOpenFindings = {
-                                sheetTab = 0
-                                sheetOpen = true
+                                val first = reviewQueue.firstOrNull { it.isOpen } ?: reviewQueue.firstOrNull()
+                                if (first != null) {
+                                    focusedParagraph = first.paragraphIndex
+                                    selectedFinding = first
+                                } else {
+                                    sheetTab = 0
+                                    sheetOpen = true
+                                }
                             }
                         )
 
@@ -417,13 +487,18 @@ fun ArticleDetailScreen(
                                     if (paraFindings.isNotEmpty()) {
                                         Spacer(Modifier.width(8.dp))
                                         val hasHigh = paraFindings.any { it.isOpen && it.risk == "HIGH" }
-                                        Tag(
-                                            text = "小审 ${paraFindings.size} 处",
-                                            background = if (hasHigh) AppColors.DangerBg else AppColors.AiBg,
-                                            foreground = if (hasHigh) AppColors.Danger else AppColors.Ai,
-                                            modifier = Modifier.clickable {
-                                                selectedFinding = paraFindings.firstOrNull { it.isOpen } ?: paraFindings.first()
-                                            }
+                                        Text(
+                                            text = "· ${paraFindings.size} 处提示",
+                                            style = AppType.ledger,
+                                            color = if (hasHigh) AppColors.Danger else AppColors.Ai,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .clickable {
+                                                    focusedParagraph = index
+                                                    selectedFinding = paraFindings.firstOrNull { it.isOpen } ?: paraFindings.first()
+                                                }
+                                                .padding(horizontal = 4.dp, vertical = 2.dp)
                                         )
                                     }
                                     if (paraComments.isNotEmpty()) {
@@ -459,6 +534,7 @@ fun ArticleDetailScreen(
                                     text = text,
                                     findings = paraFindings,
                                     fontSize = bodyFontSize,
+                                    activeFindingId = selectedFinding?.id,
                                     onFindingTap = { finding ->
                                         focusedParagraph = index
                                         selectedFinding = finding
@@ -497,7 +573,7 @@ fun ArticleDetailScreen(
                             ) {
                                 Column(Modifier.padding(AppSpacing.lg)) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        XiaoShenMascot(mood = MascotMood.SUCCESS, size = 38.dp)
+                                        XiaoMoMascot(mood = MascotMood.SUCCESS, size = 38.dp)
                                         Column {
                                             Text("终审已签发 · 动态署名排版", style = AppType.rowTitle, color = AppColors.Success)
                                             Text("终稿内容已锁定，导出 Word 将自动附带文末署名行", style = AppType.meta, color = AppColors.InkSoft)
@@ -524,38 +600,201 @@ fun ArticleDetailScreen(
                 }
             }
 
-            // 底部角色精准操作条
-            HorizontalDivider(thickness = 1.dp, color = AppColors.Line)
-            DetailBottomBar(
-                article = article,
-                role = role,
-                busy = state.busy,
-                canEdit = canEdit,
-                canSubmit = canSubmit,
-                canWithdraw = canWithdraw,
-                canReviewAct = canReviewAct,
-                onEdit = onEdit,
-                onSubmit = {
-                    if (!article.hasChecked) {
-                        vm.runAiCheck(article.id)
-                        vm.notify("送审前先由小审把关全文，检查完成后即可送审")
-                    } else {
-                        onPickReviewer()
-                    }
-                },
-                onWithdraw = { showWithdrawConfirm = true },
-                onReturn = { showReturnDialog = true },
-                onPass = onPickReviewer,
-                onSign = { showSignConfirm = true },
-                onExport = {
-                    vm.exportSigned(article) { file -> shareDocument(context, file) }
-                },
-                onSwitchToHandler = { targetRole ->
-                    vm.switchRole(targetRole) {
-                        vm.openArticle(article.id) {}
+            // 非遮挡停靠式逐条批注面板（阅读上方正文上下文不受阻挡，支持上一条/下一条顺畅切换）
+            val activeFinding = selectedFinding?.let { cur ->
+                article.findings.firstOrNull { it.id == cur.id } ?: cur
+            }
+            AnimatedVisibility(
+                visible = activeFinding != null,
+                enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+                exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)
+            ) {
+                activeFinding?.let { liveFinding ->
+                    val currentIdx = reviewQueue.indexOfFirst { it.id == liveFinding.id }
+                    val total = reviewQueue.size.coerceAtLeast(1)
+                    val displayIdx = if (currentIdx >= 0) currentIdx + 1 else 1
+                    val canPrev = currentIdx > 0
+                    val canNext = currentIdx >= 0 && currentIdx < reviewQueue.lastIndex
+
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = AppColors.PageBg,
+                        shadowElevation = 12.dp,
+                        shape = RoundedCornerShape(topStart = AppRadius.sheet, topEnd = AppRadius.sheet)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = AppSpacing.lg, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            // 停靠面板标题栏：迷你小墨陪伴 + 上一条/下一条 + 全部列表 + 收起
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                XiaoMoMascot(mood = liveXiaoMoMood, size = 28.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "小墨批注 · $displayIdx / $total",
+                                    style = AppType.rowTitle,
+                                    color = AppColors.Ink,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        if (canPrev) {
+                                            val prev = reviewQueue[currentIdx - 1]
+                                            focusedParagraph = prev.paragraphIndex
+                                            selectedFinding = prev
+                                        }
+                                    },
+                                    enabled = canPrev,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.ChevronLeft,
+                                        contentDescription = "上一条",
+                                        tint = if (canPrev) AppColors.Ink else AppColors.LineStrong
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (canNext) {
+                                            val next = reviewQueue[currentIdx + 1]
+                                            focusedParagraph = next.paragraphIndex
+                                            selectedFinding = next
+                                        }
+                                    },
+                                    enabled = canNext,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.ChevronRight,
+                                        contentDescription = "下一条",
+                                        tint = if (canNext) AppColors.Ink else AppColors.LineStrong
+                                    )
+                                }
+                                TextButton(
+                                    onClick = {
+                                        selectedFinding = null
+                                        sheetTab = 0
+                                        sheetOpen = true
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 6.dp),
+                                    modifier = Modifier.height(32.dp)
+                                ) {
+                                    Text("列表", style = AppType.pill, color = AppColors.Primary)
+                                }
+                                IconButton(
+                                    onClick = { selectedFinding = null },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Close,
+                                        contentDescription = "收起批注",
+                                        tint = AppColors.InkSoft,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 300.dp)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                FindingCard(
+                                    finding = liveFinding,
+                                    showActions = article.status != ArticleStatus.SIGNED,
+                                    canEdit = canEdit,
+                                    adopted = article.isAdopted(liveFinding.id),
+                                    onApply = {
+                                        vm.recordAdoption(article.id, liveFinding.id, "ADOPT", apply = true)
+                                        celebratePulse = true
+                                        if (canNext) {
+                                            val next = reviewQueue[currentIdx + 1]
+                                            focusedParagraph = next.paragraphIndex
+                                            selectedFinding = next
+                                        }
+                                    },
+                                    onUndo = {
+                                        vm.recordAdoption(article.id, liveFinding.id, "UNDO", apply = true)
+                                    },
+                                    onCopy = {
+                                        val txt = liveFinding.directReplacement ?: liveFinding.suggestions.firstOrNull().orEmpty()
+                                        clipboard.setText(AnnotatedString(txt))
+                                        vm.recordAdoption(article.id, liveFinding.id, "COPY", apply = false)
+                                    },
+                                    onToggleIgnore = {
+                                        vm.setIssueDisposition(
+                                            article.id,
+                                            liveFinding.id,
+                                            if (liveFinding.isIgnoredState) "OPEN" else "IGNORED"
+                                        )
+                                    },
+                                    onMarkVerify = {
+                                        vm.setIssueDisposition(
+                                            article.id,
+                                            liveFinding.id,
+                                            if (liveFinding.isVerifyMarked) "OPEN" else "VERIFY"
+                                        )
+                                    },
+                                    onMarkConfirm = {
+                                        vm.setIssueDisposition(
+                                            article.id,
+                                            liveFinding.id,
+                                            if (liveFinding.isConfirmedState) "OPEN" else "CONFIRMED"
+                                        )
+                                    },
+                                    onComment = {
+                                        selectedFinding = null
+                                        commentTargetParagraph = liveFinding.paragraphIndex
+                                        showCommentDialog = true
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
-            )
+            }
+
+            // 底部角色精准操作条（查看逐条批注时暂时收起，把垂直空间完全还给正文上下文）
+            if (activeFinding == null) {
+                HorizontalDivider(thickness = 1.dp, color = AppColors.Line)
+                DetailBottomBar(
+                    article = article,
+                    role = role,
+                    busy = state.busy,
+                    canEdit = canEdit,
+                    canSubmit = canSubmit,
+                    canWithdraw = canWithdraw,
+                    canReviewAct = canReviewAct,
+                    onEdit = onEdit,
+                    onSubmit = {
+                        if (!article.hasChecked) {
+                            vm.runAiCheck(article.id)
+                            vm.notify("送审前先由小墨把关全文，检查完成后即可送审")
+                        } else {
+                            onPickReviewer()
+                        }
+                    },
+                    onWithdraw = { showWithdrawConfirm = true },
+                    onReturn = { showReturnDialog = true },
+                    onPass = onPickReviewer,
+                    onSign = { showSignConfirm = true },
+                    onExport = {
+                        vm.exportSigned(article) { file -> shareDocument(context, file) }
+                    },
+                    onSwitchToHandler = { targetName, targetRole ->
+                        vm.switchToHandler(targetName, targetRole) {
+                            vm.openArticle(article.id) {}
+                        }
+                    }
+                )
+            }
         }
 
         // 中央轻量操作确认反馈
@@ -582,71 +821,6 @@ fun ArticleDetailScreen(
         }
     }
 
-    // 点击正文下划线弹出的单条 AI 批注快捷处置弹层
-    selectedFinding?.let { current ->
-        val liveFinding = article.findings.firstOrNull { it.id == current.id } ?: current
-        ModalBottomSheet(
-            onDismissRequest = { selectedFinding = null },
-            containerColor = AppColors.CardBg,
-            shape = RoundedCornerShape(topStart = AppRadius.sheet, topEnd = AppRadius.sheet)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.sm)
-            ) {
-                Text("原文定位 · 小审把关详情", style = AppType.section, color = AppColors.Ink)
-                Spacer(Modifier.height(AppSpacing.md))
-                FindingCard(
-                    finding = liveFinding,
-                    showActions = article.status != ArticleStatus.SIGNED,
-                    canEdit = canEdit,
-                    adopted = article.isAdopted(liveFinding.id),
-                    onApply = {
-                        vm.recordAdoption(article.id, liveFinding.id, "ADOPT", apply = true)
-                        selectedFinding = null
-                    },
-                    onUndo = {
-                        vm.recordAdoption(article.id, liveFinding.id, "UNDO", apply = true)
-                    },
-                    onCopy = {
-                        val txt = liveFinding.directReplacement ?: liveFinding.suggestions.firstOrNull().orEmpty()
-                        clipboard.setText(AnnotatedString(txt))
-                        vm.recordAdoption(article.id, liveFinding.id, "COPY", apply = false)
-                    },
-                    onToggleIgnore = {
-                        vm.setIssueDisposition(
-                            article.id,
-                            liveFinding.id,
-                            if (liveFinding.isIgnoredState) "OPEN" else "IGNORED"
-                        )
-                    },
-                    onMarkVerify = {
-                        vm.setIssueDisposition(
-                            article.id,
-                            liveFinding.id,
-                            if (liveFinding.isVerifyMarked) "OPEN" else "VERIFY"
-                        )
-                    },
-                    onMarkConfirm = {
-                        vm.setIssueDisposition(
-                            article.id,
-                            liveFinding.id,
-                            if (liveFinding.isConfirmedState) "OPEN" else "CONFIRMED"
-                        )
-                    },
-                    onComment = {
-                        selectedFinding = null
-                        commentTargetParagraph = liveFinding.paragraphIndex
-                        showCommentDialog = true
-                    }
-                )
-                Spacer(Modifier.height(AppSpacing.lg))
-            }
-        }
-    }
-
     // 审稿台三页签底部抽屉（AI 审稿台 / 人工批注 / 流转与版本）
     if (sheetOpen) {
         ModalBottomSheet(
@@ -658,9 +832,29 @@ fun ArticleDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(0.84f)
+                    .fillMaxHeight(0.82f)
                     .navigationBarsPadding()
             ) {
+                // 抽屉标题栏角落嵌入克制迷你小墨陪伴
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppSpacing.lg),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    XiaoMoMascot(mood = liveXiaoMoMood, size = 28.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (openFindings.isNotEmpty()) "小墨审稿台 · ${openFindings.size} 项待核" else "小墨审稿台",
+                        style = AppType.rowTitle,
+                        color = AppColors.Ink,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = { sheetOpen = false }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Outlined.Close, contentDescription = "关闭", tint = AppColors.InkSoft, modifier = Modifier.size(18.dp))
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 SegmentedRow(
                     options = SHEET_TABS,
                     selected = sheetTab,
@@ -704,13 +898,13 @@ fun ArticleDetailScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)
                                         ) {
-                                            XiaoShenMascot(
+                                            XiaoMoMascot(
                                                 mood = if (article.hasChecked) MascotMood.SUCCESS else MascotMood.IDLE,
                                                 size = 46.dp
                                             )
                                             Column {
                                                 Text(
-                                                    if (!article.hasChecked) "尚未运行小审把关" else "当前筛选下没有待处理项",
+                                                    if (!article.hasChecked) "尚未运行小墨把关" else "当前筛选下没有待处理项",
                                                     style = AppType.rowTitle,
                                                     color = AppColors.Ink
                                                 )
@@ -734,9 +928,11 @@ fun ArticleDetailScreen(
                                         onJump = {
                                             sheetOpen = false
                                             focusedParagraph = finding.paragraphIndex
+                                            selectedFinding = finding
                                         },
                                         onApply = {
                                             vm.recordAdoption(article.id, finding.id, "ADOPT", apply = true)
+                                            celebratePulse = true
                                         },
                                         onUndo = {
                                             vm.recordAdoption(article.id, finding.id, "UNDO", apply = true)
@@ -954,7 +1150,7 @@ fun ArticleDetailScreen(
                     )
                     if (article.openFindingCount > 0) {
                         Text(
-                            "提示：当前尚有 ${article.openFindingCount} 处小审提示未关闭，请确认均已人工复核无误。",
+                            "提示：当前尚有 ${article.openFindingCount} 处小墨提示未关闭，请确认均已人工复核无误。",
                             style = AppType.meta,
                             color = AppColors.Warn
                         )
@@ -1035,13 +1231,13 @@ fun ArticleDetailScreen(
 
     if (showRoleSheet) {
         RoleSwitcherSheet(
-            currentRole = role,
-            accounts = state.accounts,
-            articles = state.articles,
+            currentUserName = state.userName,
+            identities = state.switchableIdentities,
+            pendingCountOf = { state.pendingCountFor(it) },
             connected = state.connected,
             onPick = { picked ->
                 showRoleSheet = false
-                vm.switchRole(picked) { vm.openArticle(article.id) {} }
+                vm.switchToIdentity(picked) { vm.openArticle(article.id) {} }
             },
             onDismiss = { showRoleSheet = false }
         )
@@ -1100,7 +1296,7 @@ private fun DetailBottomBar(
     onPass: () -> Unit,
     onSign: () -> Unit,
     onExport: () -> Unit,
-    onSwitchToHandler: (Role) -> Unit
+    onSwitchToHandler: (String?, Role) -> Unit
 ) {
     Surface(color = AppColors.CardBg) {
         Row(
@@ -1191,7 +1387,7 @@ private fun DetailBottomBar(
                     ) {
                         Text(
                             text = when {
-                                !article.hasChecked -> "先让小审检查再送审"
+                                !article.hasChecked -> "先让小墨检查再送审"
                                 article.status == ArticleStatus.RETURNED -> "重新送审"
                                 else -> "提交送审"
                             },
@@ -1203,8 +1399,13 @@ private fun DetailBottomBar(
                 else -> {
                     // 非当前处理人：展示当前在谁手里，并给一键切换视角快捷按钮（演示/协同神器）
                     val targetRole = when {
-                        article.status == ArticleStatus.IN_REVIEW -> article.handlerRole
+                        article.status == ArticleStatus.IN_REVIEW -> article.handlerRole ?: Role.REVIEW_L1
                         article.status == ArticleStatus.RETURNED || article.status == ArticleStatus.DRAFT -> Role.WRITER
+                        else -> null
+                    }
+                    val targetName = when {
+                        article.status == ArticleStatus.IN_REVIEW -> article.handlerName?.takeIf { it.isNotBlank() } ?: targetRole?.displayName
+                        article.status == ArticleStatus.RETURNED || article.status == ArticleStatus.DRAFT -> article.ownerName?.takeIf { it.isNotBlank() } ?: Role.WRITER.displayName
                         else -> null
                     }
                     Column(Modifier.weight(1f)) {
@@ -1230,9 +1431,9 @@ private fun DetailBottomBar(
                             Text("撤回", style = AppType.pill)
                         }
                     }
-                    if (targetRole != null && targetRole != role) {
+                    if (targetRole != null && targetName != null) {
                         FilledTonalButton(
-                            onClick = { onSwitchToHandler(targetRole) },
+                            onClick = { onSwitchToHandler(targetName, targetRole) },
                             enabled = !busy,
                             modifier = Modifier.height(40.dp),
                             shape = RoundedCornerShape(AppRadius.btn),
@@ -1242,7 +1443,7 @@ private fun DetailBottomBar(
                             ),
                             contentPadding = PaddingValues(horizontal = 12.dp)
                         ) {
-                            Text("切为 ${targetRole.displayName}", style = AppType.pill)
+                            Text("切为 $targetName", style = AppType.pill)
                         }
                     }
                 }

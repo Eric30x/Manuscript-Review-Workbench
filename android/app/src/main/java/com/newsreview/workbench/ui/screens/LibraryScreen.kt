@@ -44,7 +44,7 @@ private val LEX_CATS = listOf(
  * 词库与编审规范管理页：
  * - 支持全词库搜索、四分类筛选
  * - 审稿人角色支持实时「新增词条」「删除词条」与查看「变更留痕日志」
- * - 新增的词条会立刻生效于小审的规则引擎秒检
+ * - 新增的词条会立刻生效于小墨的规则引擎秒检
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -169,7 +169,7 @@ fun LibraryScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "词库规则由审稿人维护，实时驱动小审秒检。",
+                                "词库规则由审稿人维护，实时驱动小墨秒检。",
                                 style = AppType.meta,
                                 color = AppColors.InkSoft,
                                 modifier = Modifier.weight(1f)

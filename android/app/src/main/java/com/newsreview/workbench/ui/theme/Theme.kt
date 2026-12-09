@@ -29,6 +29,7 @@ object AppColors {
     val InkFaint = Color(0xFF8892A4)
 
     val Primary = Color(0xFF2B50EC)
+    val PrimaryBright = Color(0xFF3B63FF)
     val PrimaryDeep = Color(0xFF1F3CC2)
     val PrimaryContainer = Color(0xFFEDF1FF)
 
@@ -37,6 +38,13 @@ object AppColors {
     val CardBg = Color(0xFFFFFFFF)
     val Surface2 = Color(0xFFFAFBFD)
     val PageBg = Color(0xFFF4F5F8)
+    val BentoPageBg = Color(0xFFF6F8FC)
+    val BentoHeroStart = Color(0xFFF3F0FF)
+    val BentoHeroMid = Color(0xFFEEF3FF)
+    val BentoHeroEnd = Color(0xFFFFFFFF)
+    val BentoHeroSheen = Color(0xD9FFFFFF)
+    val BentoShadowAmbient = Color(0x1014161D)
+    val BentoShadowSpot = Color(0x1814161D)
     val SurfaceSunken = Color(0xFFECEFF4)
     val NoteBg = Color(0xFFF8F9FC)
 
@@ -48,7 +56,7 @@ object AppColors {
     val DangerBg = Color(0xFFFDECEC)
     val MarkRed = Color(0xFFDC3E42)
 
-    /** 小审（AI 副驾驶）专属色系：紫罗兰机身 + 深邃电子面罩 + 青紫扫描光 + 校对红笔点缀。 */
+    /** 小墨（AI 副驾驶）专属色系：紫罗兰机身 + 深邃电子面罩 + 青紫扫描光 + 校对红笔点缀。 */
     val Ai = Color(0xFF6E56CF)
     val AiDeep = Color(0xFF4C37A3)
     val AiBg = Color(0xFFF3F0FF)
@@ -139,6 +147,27 @@ object AppType {
         fontFeatureSettings = "tnum"
     )
 
+    val bentoStat = TextStyle(
+        fontSize = 36.sp,
+        lineHeight = 40.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-1.0).sp,
+        fontFeatureSettings = "tnum"
+    )
+
+    val ctaTitle = TextStyle(
+        fontSize = 17.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.2).sp
+    )
+
+    val bentoBtn = TextStyle(
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+        fontWeight = FontWeight.SemiBold
+    )
+
     val cardLabel = TextStyle(
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -224,6 +253,8 @@ object AppRadius {
     val inner = 14.dp
     val card = 18.dp
     val btn = 12.dp
+    val bentoCard = 22.dp
+    val bentoHero = 26.dp
     val sheet = 24.dp
 }
 

@@ -60,6 +60,7 @@ fun TodoScreen(
     vm: WorkbenchViewModel,
     initialScope: Int = TODO_SCOPE_TODO,
     initialStatus: Int = TODO_STATUS_ALL,
+    initialSortByRisk: Boolean = false,
     onOpenArticle: (String) -> Unit,
     onOpenEdit: (String) -> Unit = onOpenArticle
 ) {
@@ -70,7 +71,7 @@ fun TodoScreen(
     var scope by remember(initialScope) { mutableIntStateOf(initialScope.coerceIn(0, SCOPE_TITLES.lastIndex)) }
     var statusFilter by remember(initialStatus) { mutableIntStateOf(initialStatus.coerceIn(0, STATUS_FILTERS.lastIndex)) }
     var query by remember { mutableStateOf("") }
-    var sortByRisk by remember { mutableStateOf(false) }
+    var sortByRisk by remember(initialSortByRisk) { mutableStateOf(initialSortByRisk) }
     var createOpen by remember { mutableStateOf(false) }
 
     val pending = state.pendingForMe
@@ -248,6 +249,7 @@ fun TodoScreen(
                     ArticleRow(
                         article = article,
                         currentRole = role,
+                        currentUserName = state.userName,
                         dateLabel = formatDay(article.updatedAt),
                         onClick = { onOpenArticle(article.id) }
                     )

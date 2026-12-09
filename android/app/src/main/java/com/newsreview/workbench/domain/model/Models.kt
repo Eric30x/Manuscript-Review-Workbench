@@ -34,7 +34,49 @@ data class AccountOption(
     val name: String,
     val title: String,
     val duty: String,
-    val initial: String
+    val initial: String,
+    val account: String = "",
+    val department: String = ""
+)
+
+/** 团队通讯录成员（与 TeamContactService 前后端契约对齐）。 */
+data class TeamMember(
+    val id: String,
+    val name: String,
+    val account: String,
+    val department: String,
+    val title: String,
+    val role: Role = Role.REVIEW_L1,
+    val addedAt: Long = 0L
+) {
+    val initial: String get() = name.trim().take(1).ifBlank { "员" }
+    val deptAndTitle: String
+        get() = listOf(department.trim(), title.trim()).filter { it.isNotEmpty() }.joinToString(" · ")
+}
+
+/** 候选用户目录项（用于「添加团队成员」搜索检索）。 */
+data class DirectoryUser(
+    val id: String,
+    val name: String,
+    val account: String,
+    val department: String,
+    val title: String,
+    val role: Role = Role.REVIEW_L1
+) {
+    val initial: String get() = name.trim().take(1).ifBlank { "员" }
+    val deptAndTitle: String
+        get() = listOf(department.trim(), title.trim()).filter { it.isNotEmpty() }.joinToString(" · ")
+}
+
+/** 添加已有用户或新建团队成员账号的入参载荷。 */
+data class AddTeamMemberPayload(
+    val userId: String? = null,
+    val name: String,
+    val account: String,
+    val initialPassword: String? = null,
+    val department: String,
+    val title: String,
+    val role: Role = Role.REVIEW_L1
 )
 
 /** 审核链节点。level=0 为写稿人，1 起为动态入链审稿人。 */
@@ -249,7 +291,7 @@ data class CheckSummary(
     val aiError: String? = null
 )
 
-/** 异步 AI 检查任务实时状态（驱动小审扫描动效与分阶段进度条）。 */
+/** 异步 AI 检查任务实时状态（驱动小墨扫描动效与分阶段进度条）。 */
 data class CheckJobStatus(
     val jobId: String,
     val articleId: String,

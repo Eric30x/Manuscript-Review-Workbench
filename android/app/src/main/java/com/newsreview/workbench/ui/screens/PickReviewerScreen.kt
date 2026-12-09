@@ -9,25 +9,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newsreview.workbench.WorkbenchViewModel
-import com.newsreview.workbench.data.ReviewerOption
 import com.newsreview.workbench.domain.model.ArticleStatus
-import com.newsreview.workbench.domain.model.Role
+import com.newsreview.workbench.domain.model.ChainMember
+import com.newsreview.workbench.domain.model.TeamMember
 import com.newsreview.workbench.ui.Hairline
 import com.newsreview.workbench.ui.ScreenTopBar
 import com.newsreview.workbench.ui.SectionCard
 import com.newsreview.workbench.ui.Tag
+import com.newsreview.workbench.ui.components.AddTeamMemberSheet
 import com.newsreview.workbench.ui.components.ChainBand
-import com.newsreview.workbench.ui.components.EmptyHint
 import com.newsreview.workbench.ui.components.InfoBanner
 import com.newsreview.workbench.ui.metaLine
 import com.newsreview.workbench.ui.theme.AppColors
@@ -35,12 +38,20 @@ import com.newsreview.workbench.ui.theme.AppRadius
 import com.newsreview.workbench.ui.theme.AppSpacing
 import com.newsreview.workbench.ui.theme.AppType
 
+private data class PickableReviewerItem(
+    val member: TeamMember,
+    val chainNode: ChainMember?,
+    val disabledInChain: Boolean,
+    val isReturnTarget: Boolean,
+    val isNewlyAdded: Boolean
+)
+
 /**
  * 动态送审 / 转交下一审选人页：
- * - 写稿人首次送审：可自由指定第一位审稿人（不再写死谁是一审）
- * - 退回后重提：默认高亮退回给你的审稿人，也可改选
- * - 审稿人转交下一审：可自由指定任意审稿人（自动按入链顺序动态编号，支持回流复核）
- * - 写稿人送审前若未完成 AI 检查，给出清晰引导按钮一键触发小审检查
+ * - 数据源统一实时读取全局「团队通讯录」（任意入口增删成员，此处即时刷新）
+ * - 自动防错过滤：排除当前登录用户本人（防自审），对已在当前稿件审核链中的成员置灰标注「已在审核链中」（防成环）
+ * - 退回重提场景：默认高亮接续退回节点，已通过环节仍保持防成环置灰
+ * - 现场补加闭环：顶部提供「+ 添加新成员」快捷入口，添加后无需退出流程，自动置顶并默认选中即可送审
  */
 @Composable
 fun PickReviewerScreen(
@@ -56,28 +67,60 @@ fun PickReviewerScreen(
         return
     }
 
-    var options by remember(articleId) { mutableStateOf<List<ReviewerOption>>(emptyList()) }
-    var selected by remember(articleId) { mutableIntStateOf(-1) }
+    var selectedMemberId by remember(articleId) { mutableStateOf<String?>(null) }
     var passNote by remember(articleId) { mutableStateOf("") }
+    var showAddMemberSheet by remember(articleId) { mutableStateOf(false) }
+    var newlyAddedOrder by remember(articleId) { mutableStateOf<List<String>>(emptyList()) }
 
-    val role = state.role
-    val passMode = "PASS" in article.allowedActions ||
-        (role != null && role.isReviewer && article.status == ArticleStatus.IN_REVIEW && article.handlerRole == role)
+    val passMode = "PASS" in article.allowedActions || state.isHandledByMe(article)
     val resubmit = !passMode && article.status == ArticleStatus.RETURNED
 
-    LaunchedEffect(articleId, options) {
-        if (options.isEmpty()) {
-            vm.reviewers { list ->
-                options = list
-                // 预选逻辑：重提预选退回人；转交预选除自己外的下一位；首次送审预选第一位
-                val defaultIdx = when {
-                    resubmit && !article.returnedBy.isNullOrBlank() ->
-                        list.indexOfFirst { it.name == article.returnedBy }
-                    passMode ->
-                        list.indexOfFirst { it.role != role?.name }
-                    else -> 0
+    // 1. 统一读取全局团队通讯录；自动排除当前用户本人；标注已在审核链中的成员（防成环）
+    val reviewerItems = remember(
+        state.teamMembers,
+        state.userName,
+        state.userAccount,
+        article.chain,
+        article.returnedBy,
+        passMode,
+        resubmit,
+        newlyAddedOrder
+    ) {
+        val raw = state.teamMembers
+            .filterNot { state.isCurrentUser(it.name, it.account) }
+            .map { member ->
+                val chainNode = article.chain.firstOrNull { node -> node.name == member.name }
+                val isReturnTarget = resubmit && chainNode != null && chainNode.isReturned
+                val disabledInChain = chainNode != null && !isReturnTarget
+                PickableReviewerItem(
+                    member = member,
+                    chainNode = chainNode,
+                    disabledInChain = disabledInChain,
+                    isReturnTarget = isReturnTarget,
+                    isNewlyAdded = member.id in newlyAddedOrder
+                )
+            }
+        // 排序：本次现场新加的排最前（按添加逆序） → 退回重提目标 → 其余可选成员 → 已在审核链中（置灰）
+        raw.sortedWith(
+            compareBy<PickableReviewerItem> { it.disabledInChain }
+                .thenBy { item ->
+                    val idx = newlyAddedOrder.indexOf(item.member.id)
+                    if (idx >= 0) idx else Int.MAX_VALUE
                 }
-                if (defaultIdx >= 0) selected = defaultIdx
+                .thenByDescending { it.isReturnTarget }
+        )
+    }
+
+    // 同步默认选中项（保留已选且仍可选的成员；否则自动预选退回人或首位可选成员）
+    LaunchedEffect(reviewerItems, article.returnedBy, resubmit) {
+        val selectable = reviewerItems.filterNot { it.disabledInChain }
+        val stillValid = selectable.any { it.member.id == selectedMemberId }
+        if (!stillValid) {
+            selectedMemberId = when {
+                resubmit && !article.returnedBy.isNullOrBlank() ->
+                    selectable.firstOrNull { it.member.name == article.returnedBy }?.member?.id
+                        ?: selectable.firstOrNull()?.member?.id
+                else -> selectable.firstOrNull()?.member?.id
             }
         }
     }
@@ -97,6 +140,8 @@ fun PickReviewerScreen(
         else -> "确认送审"
     }
 
+    val chosenItem = reviewerItems.firstOrNull { !it.disabledInChain && it.member.id == selectedMemberId }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -105,7 +150,22 @@ fun PickReviewerScreen(
         ScreenTopBar(
             title = title,
             subtitle = metaLine(article.title),
-            onBack = onBack
+            onBack = onBack,
+            actions = {
+                TextButton(
+                    onClick = { showAddMemberSheet = true },
+                    contentPadding = PaddingValues(horizontal = 10.dp)
+                ) {
+                    Icon(
+                        Icons.Outlined.PersonAddAlt,
+                        contentDescription = null,
+                        tint = AppColors.Primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("添加新成员", style = AppType.pill, color = AppColors.Primary, fontWeight = FontWeight.SemiBold)
+                }
+            }
         )
 
         LazyColumn(
@@ -122,7 +182,7 @@ fun PickReviewerScreen(
                         Spacer(Modifier.height(AppSpacing.sm))
                         Text(
                             text = when {
-                                resubmit -> "退回重提将接续原审稿链，无需从头重审。"
+                                resubmit -> "退回重提将接续原审稿链，已通过环节无需重复审批。"
                                 passMode -> "每位审稿人均可自主决定转交下一审、退回修改或直接终审签发。"
                                 else -> "审稿级次由实际入链顺序动态生成，终稿将自动排版真实署名行。"
                             },
@@ -163,28 +223,99 @@ fun PickReviewerScreen(
             } else if (highRiskWarn) {
                 item {
                     InfoBanner(
-                        "小审提示仍有 ${article.highFindingCount} 处高风险项尚未处置，建议核实后再送审（仍可带批注送审供审稿人复核）。",
+                        "小墨提示仍有 ${article.highFindingCount} 处高风险项尚未处置，建议核实后再送审（仍可带批注送审供审稿人复核）。",
                         accent = AppColors.Warn
                     )
                 }
             }
 
             item {
-                SectionCard(title = if (passMode) "选择下一位审稿人" else "选择审稿人") {
+                SectionCard {
                     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        if (options.isEmpty()) {
-                            EmptyHint("正在读取审稿人实名名单…")
+                        // 标题栏 + 现场补加快捷按钮
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = if (passMode) "从团队通讯录选择下一位审稿人" else "从团队通讯录选择审稿人",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = AppColors.Ink,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "已自动排除本人；已在审核链中的成员不可重复指派",
+                                    style = AppType.ledger,
+                                    color = AppColors.InkFaint
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = { showAddMemberSheet = true },
+                                modifier = Modifier.height(34.dp),
+                                shape = RoundedCornerShape(AppRadius.chip),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = AppColors.PrimaryContainer,
+                                    contentColor = AppColors.Primary
+                                )
+                            ) {
+                                Icon(Icons.Outlined.PersonAddAlt, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("+ 添加新成员", style = AppType.pill, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+
+                        if (reviewerItems.isEmpty()) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(AppRadius.inner),
+                                color = AppColors.CardBg,
+                                border = BorderStroke(1.dp, AppColors.Line)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(AppSpacing.xl),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
+                                ) {
+                                    Text("通讯录中暂无可选审稿人", style = AppType.rowTitle, color = AppColors.Ink)
+                                    Text(
+                                        "无需退出当前送审流程，现场添加成员后即可直接选中送审。",
+                                        style = AppType.meta,
+                                        color = AppColors.InkSoft
+                                    )
+                                    Button(
+                                        onClick = { showAddMemberSheet = true },
+                                        shape = RoundedCornerShape(AppRadius.btn),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = AppColors.Primary,
+                                            contentColor = Color.White
+                                        )
+                                    ) {
+                                        Icon(Icons.Outlined.PersonAddAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("+ 添加新成员")
+                                    }
+                                }
+                            }
                         } else {
-                            options.forEachIndexed { index, option ->
-                                val active = index == selected
-                                val isSelf = passMode && option.role == role?.name
-                                val alreadyInChain = article.chain.firstOrNull { !it.isOwner && it.name == option.name }
-                                val roleEnum = runCatching { Role.valueOf(option.role) }.getOrNull()
+                            reviewerItems.forEach { item ->
+                                val member = item.member
+                                val disabled = item.disabledInChain
+                                val active = !disabled && member.id == selectedMemberId
+
                                 Surface(
-                                    onClick = { selected = index },
-                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { if (!disabled) selectedMemberId = member.id },
+                                    enabled = !disabled,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .alpha(if (disabled) 0.56f else 1f),
                                     shape = RoundedCornerShape(AppRadius.inner),
-                                    color = if (active) AppColors.PrimaryContainer.copy(alpha = 0.5f) else AppColors.CardBg,
+                                    color = when {
+                                        disabled -> AppColors.Surface2
+                                        active -> AppColors.PrimaryContainer.copy(alpha = 0.5f)
+                                        else -> AppColors.CardBg
+                                    },
                                     border = BorderStroke(
                                         if (active) 1.5.dp else 1.dp,
                                         if (active) AppColors.Primary else AppColors.Line
@@ -198,13 +329,23 @@ fun PickReviewerScreen(
                                             modifier = Modifier
                                                 .size(38.dp)
                                                 .clip(CircleShape)
-                                                .background(if (active) AppColors.Primary else AppColors.SurfaceSunken),
+                                                .background(
+                                                    when {
+                                                        disabled -> AppColors.SurfaceSunken
+                                                        active -> AppColors.Primary
+                                                        else -> AppColors.PrimaryContainer
+                                                    }
+                                                ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = option.name.take(1),
+                                                text = member.initial,
                                                 style = AppType.rowTitle,
-                                                color = if (active) Color.White else AppColors.Ink
+                                                color = when {
+                                                    disabled -> AppColors.InkFaint
+                                                    active -> Color.White
+                                                    else -> AppColors.Primary
+                                                }
                                             )
                                         }
                                         Spacer(Modifier.width(AppSpacing.md))
@@ -213,22 +354,43 @@ fun PickReviewerScreen(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
-                                                Text(option.name, style = AppType.rowTitle, color = AppColors.Ink)
-                                                roleEnum?.let { Tag(it.label, AppColors.SurfaceSunken, AppColors.InkSoft) }
-                                                if (alreadyInChain != null) {
-                                                    Tag("已在链 · ${alreadyInChain.levelLabel}", AppColors.AiBg, AppColors.Ai)
+                                                Text(
+                                                    text = member.name,
+                                                    style = AppType.rowTitle,
+                                                    color = if (disabled) AppColors.InkSoft else AppColors.Ink,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Tag(member.role.label, AppColors.SurfaceSunken, AppColors.InkSoft)
+                                                if (item.isNewlyAdded && !disabled) {
+                                                    Tag("刚添加", AppColors.SuccessBg, AppColors.Success)
                                                 }
-                                                if (isSelf) {
-                                                    Tag("当前自己", AppColors.WarnBg, AppColors.Warn)
+                                                if (item.isReturnTarget) {
+                                                    Tag("退回人 · 接续", AppColors.WarnBg, AppColors.Warn)
+                                                }
+                                                if (disabled && item.chainNode != null) {
+                                                    Tag(
+                                                        text = "已在审核链中 · ${item.chainNode.levelLabel}",
+                                                        background = AppColors.SurfaceSunken,
+                                                        foreground = AppColors.InkFaint
+                                                    )
                                                 }
                                             }
-                                            roleEnum?.let {
-                                                Spacer(Modifier.height(2.dp))
-                                                Text(it.duty, style = AppType.meta, color = AppColors.InkFaint)
-                                            }
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = "@${member.account} · ${member.deptAndTitle.ifBlank { member.role.duty }}",
+                                                style = AppType.meta,
+                                                color = AppColors.InkFaint,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                         if (active) {
-                                            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = AppColors.Primary)
+                                            Icon(
+                                                Icons.Outlined.CheckCircle,
+                                                contentDescription = "已选中",
+                                                tint = AppColors.Primary
+                                            )
                                         }
                                     }
                                 }
@@ -261,12 +423,12 @@ fun PickReviewerScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md)
             ) {
-                val chosen = options.getOrNull(selected)
+                val chosen = chosenItem?.member
                 val canSubmit = !state.busy && !needAiFirst && chosen != null
                 Button(
                     onClick = {
                         if (chosen == null) {
-                            vm.notify("请先选择一位审稿人")
+                            vm.notify("请先选择一位审稿人，或点击「+ 添加新成员」")
                             return@Button
                         }
                         if (passMode) {
@@ -293,5 +455,19 @@ fun PickReviewerScreen(
                 }
             }
         }
+    }
+
+    if (showAddMemberSheet) {
+        AddTeamMemberSheet(
+            vm = vm,
+            onDismiss = { showAddMemberSheet = false },
+            onMemberAdded = { added ->
+                newlyAddedOrder = listOf(added.id) + newlyAddedOrder.filterNot { it == added.id }
+                if (!state.isCurrentUser(added.name, added.account)) {
+                    selectedMemberId = added.id
+                }
+            },
+            closeAfterAdd = true
+        )
     }
 }
