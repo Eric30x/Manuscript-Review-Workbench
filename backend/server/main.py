@@ -14,9 +14,11 @@ from pathlib import Path
 from typing import Annotated, Any, Optional
 
 from docx import Document
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +28,7 @@ if str(BACKEND_ROOT) not in sys.path:
 from ai import ai_review, rules, verification  # noqa: E402
 from ai.ai_review import read_docx_paragraphs, read_material_text, review_docx_files  # noqa: E402
 
-from . import config, seed, workflow  # noqa: E402
+from . import config, contacts_api, seed, workflow  # noqa: E402
 from .lexicon import LexiconStore  # noqa: E402
 from .manuscript_docx import edit_docx  # noqa: E402
 from .store import ArticleStore, NotFound, docx_metrics, now_iso, safe_filename  # noqa: E402
@@ -80,12 +82,23 @@ app = FastAPI(
     description="上传与在线编辑稿件、词库规则与 AI 异步核验、动态审核链流转和签发下载。",
     lifespan=_lifespan,
 )
+app.include_router(contacts_api.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path.rstrip("/") in ("/api/session", "/api/contacts"):
+        # These request bodies can contain credentials, including in union validation errors.
+        return JSONResponse(status_code=422, content={
+            "detail": [{key: error[key] for key in ("loc", "msg", "type")} for error in exc.errors()],
+        })
+    return await request_validation_exception_handler(request, exc)
 
 
 # ------------------------------------------------------------------ 请求模型
@@ -867,7 +880,7 @@ def list_accounts() -> dict[str, Any]:
     return {"accounts": workflow.ACCOUNT_PROFILES}
 
 
-@app.post("/api/session", summary="登录演示账号")
+@app.post("/api/session", summary="登录成员账号或演示角色")
 def login(request: workflow.LoginRequest) -> dict[str, str]:
     return workflow.login(request)
 
@@ -1252,8 +1265,22 @@ def download_signed(article_id: str, role: workflow.Account) -> FileResponse:
 
 
 @app.get("/api/reviewers", summary="审稿人实名名单（送审选人用）")
-def list_reviewers() -> dict[str, Any]:
-    pool = workflow.reviewer_pool()
+def list_reviewers(
+    team: bool = False, article_id: str | None = None,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    if team:
+        actor_id = contacts_api.require_actor(workflow.account(authorization))
+        excluded = {actor_id}
+        if article_id:
+            record = _load_or_404(article_id, actor_id)
+            excluded = workflow.excluded_reviewer_ids(record, actor_id)
+        pool = [
+            member for member in contacts_api.team_members(actor_id)
+            if member["can_review"] and member["id"] not in excluded
+        ]
+    else:
+        pool = workflow.reviewer_pool()
     return {"count": len(pool), "reviewers": pool}
 
 

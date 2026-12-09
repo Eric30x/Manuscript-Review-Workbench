@@ -18,6 +18,7 @@ from fastapi import Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from . import config
+from .team_contacts import MEMBER_PREFIX, TeamContactStore, verify_password
 
 ACCOUNT_PROFILES: list[dict[str, str]] = [
     {
@@ -61,7 +62,8 @@ LEVEL_LABELS = {1: "初审", 2: "复审", 3: "终审"}
 
 
 class LoginRequest(BaseModel):
-    role: str
+    role: str | None = None
+    account: str | None = Field(default=None, max_length=64)
     password: str = Field(max_length=256)
 
 
@@ -87,6 +89,11 @@ class ActionRequest(BaseModel):
     channel: str = "SCHOOL_SITE"
     # 送下一审时选定的下一位审稿人实名；不传则走旧的固定顺序兜底。
     next_reviewer: str | None = Field(default=None, max_length=64)
+    next_reviewer_id: str | None = Field(default=None, min_length=1, max_length=64)
+
+
+def team_contacts() -> TeamContactStore:
+    return TeamContactStore(config.data_dir())
 
 
 def _signature(message: str, password: str) -> str:
@@ -101,14 +108,39 @@ def _session_password(role: str) -> str:
 
 
 def login(request: LoginRequest) -> dict[str, str]:
-    password = _session_password(request.role)
+    if (request.account is None) == (request.role is None):
+        raise HTTPException(422, "请选择成员账号或演示角色登录")
+    if request.account is not None:
+        credentials = team_contacts().credentials(account=request.account.strip().casefold())
+        valid_password = verify_password(request.password, credentials[1] if credentials else None)
+        if credentials is None or not valid_password:
+            raise HTTPException(401, "账号或口令有误")
+        member, secret = credentials
+        member_id = str(member["id"])
+        return {
+            "token": _issue_token(member_id, secret),
+            "member_id": member_id,
+            "name": str(member["name"]),
+            "account": str(member["account"]),
+            "role": str(member["role"]),
+        }
+    role = request.role or ""
+    password = _session_password(role)
     if not password:
         raise HTTPException(503, "后端尚未配置 WORKBENCH_DEMO_PASSWORD")
     accounts = _accounts_by_role()
-    if request.role not in accounts or not hmac.compare_digest(request.password.encode(), password.encode()):
+    if (
+        role.startswith(MEMBER_PREFIX)
+        or role not in accounts
+        or not hmac.compare_digest(request.password.encode(), password.encode())
+    ):
         raise HTTPException(401, "演示角色或口令有误")
-    message = f"{request.role}.{int(time.time()) + SESSION_SECONDS}"
-    return {"token": f"{message}.{_signature(message, password)}", "name": accounts[request.role]}
+    return {"token": _issue_token(role, password), "name": accounts[role]}
+
+
+def _issue_token(actor_id: str, secret: str) -> str:
+    message = f"{actor_id}.{int(time.time()) + SESSION_SECONDS}"
+    return f"{message}.{_signature(message, secret)}"
 
 
 def account(authorization: Annotated[str | None, Header()] = None) -> str | None:
@@ -117,17 +149,20 @@ def account(authorization: Annotated[str | None, Header()] = None) -> str | None
     scheme, _, token = authorization.partition(" ")
     role, _, signed = token.partition(".")
     expiration, _, signature = signed.partition(".")
-    password = _session_password(role)
     if (
         scheme.lower() != "bearer"
-        or not password
-        or role not in _accounts_by_role()
         or not expiration.isascii()
         or not expiration.isdecimal()
         or len(expiration) > 12
         or int(expiration) <= time.time()
-        or not hmac.compare_digest(signature.encode(), _signature(f"{role}.{expiration}", password).encode())
     ):
+        raise HTTPException(401, "会话无效，请重新进入角色")
+    if role.startswith(MEMBER_PREFIX):
+        credentials = team_contacts().credentials(member_id=role)
+        secret = credentials[1] if credentials else ""
+    else:
+        secret = _session_password(role) if role in _accounts_by_role() else ""
+    if not secret or not hmac.compare_digest(signature.encode(), _signature(f"{role}.{expiration}", secret).encode()):
         raise HTTPException(401, "会话无效，请重新进入角色")
     return role
 
@@ -143,11 +178,14 @@ def level_label(level: int) -> str:
 
 
 def _actor_name(role: str | None) -> str:
-    return _accounts_by_role().get(role or "", "未知")
+    return account_name(role) or "未知"
 
 
 def account_name(role: str | None) -> str:
     """按角色取中文实名；空角色返回空串。"""
+    if role and role.startswith(MEMBER_PREFIX):
+        member = team_contacts().member(role)
+        return str(member["name"]) if member else ""
     return _accounts_by_role().get(role, "") if role else ""
 
 
@@ -211,6 +249,51 @@ def _accounts_by_role() -> dict[str, str]:
     return merged
 
 
+def demo_contact_profiles(*, enabled_only: bool = True) -> list[dict[str, str | bool]]:
+    if enabled_only and not config.demo_password():
+        return []
+    titles = {item["role"]: item["title"] for item in ACCOUNT_PROFILES}
+    return [
+        {"id": role, "account": role.casefold(), "name": name, "department": "",
+         "title": titles.get(role, "审稿人"), "role": "WRITER" if role == "WRITER" else "REVIEWER",
+         "can_review": role != "WRITER"}
+        for role, name in _accounts_by_role().items() if not role.startswith(MEMBER_PREFIX)
+    ]
+
+
+def contact_profile(member_id: str) -> dict[str, str | bool] | None:
+    if member_id.startswith(MEMBER_PREFIX):
+        return team_contacts().member(member_id)
+    return next((item for item in demo_contact_profiles() if item["id"] == member_id), None)
+
+
+def excluded_reviewer_ids(record: dict[str, Any], actor_id: str) -> set[str]:
+    handler = handler_of(record) or {}
+    ids = (actor_id, record.get("owner"), handler.get("role"), *(node["role"] for node in review_chain(record)))
+    return {member_id for member_id in ids if member_id}
+
+
+def _selected_reviewer(record: dict[str, Any], actor_id: str, request: ActionRequest) -> str | None:
+    member_id = request.next_reviewer_id
+    if member_id is None:
+        if record.get("contact_routing") and (request.next_reviewer or request.action == "PASS"):
+            raise HTTPException(422, "请选择通讯录成员并传入 next_reviewer_id")
+        if not request.next_reviewer:
+            return None
+        legacy = resolve_reviewer_role(request.next_reviewer)
+        if legacy is None or legacy.startswith(MEMBER_PREFIX):
+            raise HTTPException(422, "选定的审稿人不在审稿人名单里")
+        return legacy
+    if member_id in excluded_reviewer_ids(record, actor_id):
+        raise HTTPException(409, "不能选择自己、写稿人或已在审核链中的成员")
+    member = contact_profile(member_id)
+    if member is None or not member["can_review"]:
+        raise HTTPException(422, "该成员不可接收审稿")
+    if not team_contacts().contains(actor_id, member_id):
+        raise HTTPException(403, "请先将该成员加入个人团队通讯录")
+    return member_id
+
+
 def review_chain(record: dict[str, Any]) -> list[dict[str, Any]]:
     """审核链上的审稿人节点，按入链顺序带级次。
 
@@ -224,6 +307,7 @@ def review_chain(record: dict[str, Any]) -> list[dict[str, Any]]:
                 "level": index,
                 "level_label": level_label(index),
                 "role": item.get("role"),
+                "member_id": item.get("role"),
                 "name": item.get("name") or _actor_name(item.get("role")),
                 "joined_at": item.get("joined_at"),
                 "status": item.get("status", "PENDING"),
@@ -238,7 +322,7 @@ def review_chain(record: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         restored.append({"role": event.get("role"), "name": event.get("actor"), "joined_at": event.get("at")})
     return [
-        {**item, "level": index, "level_label": level_label(index), "status": "DONE"}
+        {**item, "member_id": item["role"], "level": index, "level_label": level_label(index), "status": "DONE"}
         for index, item in enumerate(restored, start=1)
     ]
 
@@ -252,6 +336,7 @@ def chain_members(record: dict[str, Any]) -> list[dict[str, Any]]:
             "level": 0,
             "level_label": "写稿人",
             "role": owner,
+            "member_id": owner,
             "name": _actor_name(owner),
             "joined_at": record.get("created_at"),
             "status": "OWNER",
@@ -268,6 +353,7 @@ def handler_of(record: dict[str, Any]) -> dict[str, Any] | None:
             "level": level,
             "level_label": level_label(int(level)) if level else "",
             "role": handler["role"],
+            "member_id": handler["role"],
             "name": handler.get("name") or _actor_name(handler["role"]),
         }
     if record.get("status") != "IN_REVIEW":
@@ -276,7 +362,8 @@ def handler_of(record: dict[str, Any]) -> dict[str, Any] | None:
     if not role:
         return None
     level = len(review_chain(record)) + 1
-    return {"level": level, "level_label": level_label(level), "role": role, "name": _actor_name(role)}
+    return {"level": level, "level_label": level_label(level), "role": role,
+            "member_id": role, "name": _actor_name(role)}
 
 
 def chain_summary(record: dict[str, Any]) -> str:
@@ -316,14 +403,9 @@ def _mark_node(record: dict[str, Any], status: str) -> None:
             return
 
 
-def _advance(record: dict[str, Any], next_reviewer: str | None, version: int, timestamp: str) -> None:
+def _advance(record: dict[str, Any], role: str | None, version: int, timestamp: str) -> None:
     """通过并转交：优先用显式选定的下一位审稿人；没传就走旧的固定顺序兜底。"""
     step = record.get("current_step")
-    role: str | None = None
-    if next_reviewer:
-        role = resolve_reviewer_role(next_reviewer)
-        if not role:
-            raise HTTPException(422, "选定的审稿人不在审稿人名单里")
     if role is None:
         if step in STEPS:
             # 内置三审走固定顺序兜底：FIRST -> SECOND -> FINAL -> 无人（签发权下放）。
@@ -435,9 +517,12 @@ def can_read(record: dict[str, Any], role: str | None) -> bool:
         return True
     if role is None or record.get("status") == "DRAFT":
         return False
-    if role in REVIEWERS.values():
+    if role in REVIEWERS.values() and not record.get("contact_routing"):
         return True
-    if role not in _accounts_by_role():
+    if role.startswith(MEMBER_PREFIX):
+        if team_contacts().member(role) is None:
+            return False
+    elif role not in _accounts_by_role():
         return False
     return (handler_of(record) or {}).get("role") == role or any(
         member.get("role") == role for member in review_chain(record)
@@ -503,6 +588,7 @@ def transition(
     note = request.note.strip()
     if action in ("RETURN", "COMMENT") and not note:
         raise HTTPException(422, "请填写审核意见")
+    selected = _selected_reviewer(record, role, request) if action in (*SUBMISSION_ACTIONS, "PASS") else None
 
     if action == "WITHDRAW":
         sub = last_active_submission(record)
@@ -557,10 +643,8 @@ def transition(
         returned = latest_return(record)
         if action == "RESUBMIT" and (returned is None or version <= returned["version"]):
             raise HTTPException(409, "请先上传退回后的新版稿件")
-        if request.next_reviewer:
-            target_role = resolve_reviewer_role(request.next_reviewer)
-            if not target_role:
-                raise HTTPException(422, "选定的审稿人不在审稿人名单里")
+        if selected:
+            target_role = selected
         elif action == "SUBMIT":
             target_role = REVIEWERS["FIRST"]
         else:
@@ -591,7 +675,7 @@ def transition(
     elif action == "PASS":
         record["passed_steps"].append(step)
         _mark_node(record, "DONE")
-        _advance(record, request.next_reviewer, version, timestamp)
+        _advance(record, selected, version, timestamp)
         if record.get("handler"):
             event["to_role"] = record["handler"]["role"]
             event["to_name"] = record["handler"]["name"]
@@ -603,6 +687,8 @@ def transition(
         _seal_version(record, version)
     if action in ("RETURN", "COMMENT"):
         record["comments"].append({**event, "id": str(len(record["timeline"]) + 1)})
+    if selected and request.next_reviewer_id is not None:
+        record["contact_routing"] = True
     record["timeline"].append(event)
     record["updated_at"] = timestamp
     return event

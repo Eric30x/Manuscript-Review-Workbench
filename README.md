@@ -60,6 +60,21 @@ python -m uvicorn backend.server.main:app --host 0.0.0.0 --port 8000
 
 已有稿件根据保存的送审与重提记录确定正式版号。部署时保留原数据目录与数据库即可。
 
+## 团队通讯录接口
+
+通讯录是当前登录账号的个人列表。直接添加、移除和创建成员都使用当前会话的 `Authorization: Bearer <token>`。成员账号和通讯录存放在 `WORKBENCH_DATA_DIR/team_contacts.sqlite3`。使用 MySQL 时，也需要随数据目录一起保留这个文件。
+
+| 前端方法 | 接口 | 参数和返回值 |
+|---|---|---|
+| `getTeamMembers()` | `GET /api/contacts` | 返回 `{"count":1,"members":[{...}]}`，最近添加的成员排在前面。 |
+| `searchUsers(keyword)` | `GET /api/contacts/search?keyword=...` | 按姓名或账号搜索，返回 `{"count":1,"users":[{...}]}`。每项额外含 `is_self`、`is_added`。 |
+| `addTeamMember(payload)` | `POST /api/contacts` | 直加用 `{"member_id":"<成员 ID>"}`。创建并添加用 `{"name":"王老师","account":"wang.laoshi","initial_password":"<初始口令>","department":"融媒体中心","title":"指导老师"}`，后两项可省。返回 `{"added":true,"member":{...}}`，重复直加时返回 `added:false`。 |
+| `removeTeamMember(memberId)` | `DELETE /api/contacts/{member_id}` | 返回 `{"removed":true}`。仅删除个人通讯录关系，已分派的稿件和审核历史继续保留。 |
+
+成员对象包含 `id`、`account`、`name`、`department`、`title`、`role` 和 `can_review`。账号忽略大小写，可使用登录名或手机号。新建账号具备审稿权限，使用 `POST /api/session` 提交 `{"account":"wang.laoshi","password":"<初始口令>"}`，取得 `token`、`member_id`、`account`、`name` 和 `role`。原演示角色仍用 `role` 和 `password` 登录。
+
+选人页可调用 `GET /api/reviewers?team=true&article_id={稿件ID}` 获取当前通讯录中的合格候选人。送审和转交在现有 `/api/manuscripts/{id}/actions` 请求中传 `next_reviewer_id`，值取成员 `id`。稿件详情的 `handler.member_id` 与 `chain[].member_id` 同样使用此 ID。后端校验联系人关系、自己、写稿人及已经在链的成员。稿件分派成功后，接收人可通过 `GET /api/manuscripts?pending=true` 查到待办。
+
 ## 开发验证
 
 ```powershell
