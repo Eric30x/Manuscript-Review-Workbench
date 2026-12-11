@@ -1,0 +1,20 @@
+[Unit]
+Description=Moke manuscript review backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=ubuntu
+WorkingDirectory=/opt/moke
+StateDirectory=moke
+StateDirectoryMode=0700
+UMask=0077
+Environment=WORKBENCH_DATA_DIR=/var/lib/moke
+Environment=WORKBENCH_REQUIRE_AUTH=1
+ExecStart=/opt/moke/.venv/bin/python -m uvicorn backend.server.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

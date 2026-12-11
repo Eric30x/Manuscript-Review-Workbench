@@ -102,6 +102,11 @@ def require_check() -> bool:
     return _bool_env("WORKBENCH_REQUIRE_CHECK", "1")
 
 
+def require_auth() -> bool:
+    """公网部署时要求业务接口使用有效会话。"""
+    return _bool_env("WORKBENCH_REQUIRE_AUTH", "0")
+
+
 def auto_seed() -> bool:
     """稿件目录为空时是否自动灌入演示数据，默认开启。"""
     return _bool_env("WORKBENCH_AUTO_SEED", "1")

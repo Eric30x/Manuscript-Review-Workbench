@@ -145,6 +145,8 @@ def _issue_token(actor_id: str, secret: str) -> str:
 
 def account(authorization: Annotated[str | None, Header()] = None) -> str | None:
     if authorization is None:
+        if config.require_auth():
+            raise HTTPException(401, "请先登录")
         return None
     scheme, _, token = authorization.partition(" ")
     role, _, signed = token.partition(".")

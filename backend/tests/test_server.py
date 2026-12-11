@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import os
+import secrets
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -73,6 +74,7 @@ def fake_result() -> dict:
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.delenv("WORKBENCH_DEMO_PASSWORD", raising=False)
+    monkeypatch.delenv("WORKBENCH_REQUIRE_AUTH", raising=False)
     monkeypatch.setenv("WORKBENCH_REQUIRE_CHECK", "0")
     monkeypatch.setenv("WORKBENCH_AUTO_SEED", "0")
     monkeypatch.setattr(server_main, "store", ArticleStore(tmp_path / "data"))
@@ -103,6 +105,31 @@ def test_health_reports_ai_state(client):
     body = client.get("/health").json()
     assert body["status"] == "ok"
     assert body["base_url"].startswith("http")
+
+
+def test_public_mode_requires_session_for_manuscripts_and_review(client, monkeypatch):
+    monkeypatch.setenv("WORKBENCH_REQUIRE_AUTH", "1")
+    assert client.get("/health").status_code == 200
+    assert client.get("/api/accounts").status_code == 200
+    assert client.get("/api/manuscripts").status_code == 401
+    assert client.get("/api/lexicon").status_code == 401
+
+    password = secrets.token_urlsafe()
+    monkeypatch.setenv("WORKBENCH_DEMO_PASSWORD", password)
+    login = client.post("/api/session", json={"role": "WRITER", "password": password})
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['token']}"}
+    created = client.post(
+        "/api/manuscripts",
+        files={"manuscript": ("稿件.docx", docx_bytes(MANUSCRIPT_PARAGRAPHS), "application/octet-stream")},
+        headers=headers,
+    )
+    assert created.status_code == 201
+    url = f"/api/manuscripts/{created.json()['article_id']}"
+    assert client.get(url).status_code == 401
+    assert client.post(f"{url}/check-jobs").status_code == 401
+    assert client.post(f"{url}/check", headers=headers).status_code == 200
+    assert client.get(f"{url}/versions/1/check", headers=headers).status_code == 200
 
 
 def test_upload_creates_first_revision_and_keeps_material_names(client):
