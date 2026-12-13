@@ -665,7 +665,8 @@ class WorkbenchApi(private val baseUrl: String) {
             wordCount = data.optInt("word_count", 0),
             checkSummary = checkSummary,
             checkRequired = data.optBoolean("check_required", false),
-            checkReady = data.optBoolean("check_ready", checkSummary != null)
+            checkReady = data.optBoolean("check_ready", checkSummary != null),
+            checkFresh = data.optBooleanOrNull("check_fresh")
         )
     }
 

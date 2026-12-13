@@ -830,20 +830,28 @@ def test_edited_draft_requires_fresh_check_for_submit_and_resubmit(env):
     assert client.post(f"{url}/check", headers=writer).status_code == 200
     edited = client.put(f"{url}/content", headers=writer, json={"base_version": 1, "paragraphs": ["首稿已修改。"]})
     assert edited.json()["check_summary"]["stale"] is True
+    assert edited.json()["check_fresh"] is False
     action_url = f"{url}/actions"
     submit = {"action": "SUBMIT", "version": 1}
     assert client.post(action_url, headers=writer, json=submit).status_code == 409
     assert client.post(f"{url}/check", headers=writer).status_code == 200
+    assert client.get(url, headers=writer).json()["check_fresh"] is True
     assert client.post(action_url, headers=writer, json=submit).status_code == 200
     returned = client.post(action_url, headers=tokens["REVIEW_L1"], json={
         "action": "RETURN", "version": 1, "note": "请改写正文",
     })
     assert returned.status_code == 200, returned.text
+    unchanged_resubmit = client.post(action_url, headers=writer, json={"action": "RESUBMIT", "version": 1})
+    assert unchanged_resubmit.status_code == 409
+    assert "修改正文" in unchanged_resubmit.json()["detail"]
     edited = client.put(f"{url}/content", headers=writer, json={"base_version": 1, "paragraphs": ["重提稿。"]})
     assert edited.json()["latest_version"] == 2
+    assert edited.json()["is_current_draft"] is True
+    assert edited.json()["check_fresh"] is False
     resubmit = {"action": "RESUBMIT", "version": 2}
     assert client.post(action_url, headers=writer, json=resubmit).status_code == 409
     assert client.post(f"{url}/check", headers=writer).status_code == 200
+    assert client.get(url, headers=writer).json()["check_fresh"] is True
     assert client.post(action_url, headers=writer, json=resubmit).status_code == 200
 
 

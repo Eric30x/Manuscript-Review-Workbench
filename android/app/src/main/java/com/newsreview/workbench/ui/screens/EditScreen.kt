@@ -56,7 +56,11 @@ fun EditScreen(
         return
     }
 
-    val isReviewerEdit = state.role != null && state.role != Role.WRITER
+    val isReviewerEdit = when (article.editMode) {
+        "OWNER" -> false
+        "REVIEWER" -> true
+        else -> state.role != null && state.role != Role.WRITER
+    }
     val cacheKey = "edit-$articleId"
     val cachedDraft = remember(articleId) { vm.loadDraftCache(cacheKey) }
     val originalBody = remember(articleId, article.latestVersionNo) {

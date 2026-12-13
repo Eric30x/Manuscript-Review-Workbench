@@ -644,7 +644,7 @@ def transition(
             raise HTTPException(422, "发布渠道无效")
         returned = latest_return(record)
         if action == "RESUBMIT" and (returned is None or version <= returned["version"]):
-            raise HTTPException(409, "请先上传退回后的新版稿件")
+            raise HTTPException(409, "请先修改正文或上传新版稿件后再重新送审")
         if selected:
             target_role = selected
         elif action == "SUBMIT":

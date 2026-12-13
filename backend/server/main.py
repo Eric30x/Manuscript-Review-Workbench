@@ -1054,6 +1054,7 @@ def get_manuscript(article_id: str, role: workflow.Account) -> dict[str, Any]:
             "paragraph_count": len(paragraphs),
             "check_required": config.require_check(),
             "check_ready": preserved is not None,
+            "check_fresh": preserved is not None and _check_matches_body(preserved, paragraphs),
             "activity": record.get("activity", []),
         }
 

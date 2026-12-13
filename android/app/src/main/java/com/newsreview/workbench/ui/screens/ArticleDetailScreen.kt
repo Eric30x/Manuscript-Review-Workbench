@@ -247,7 +247,7 @@ fun ArticleDetailScreen(
                                     }
                                 )
                             }
-                            if (state.connected && role == Role.WRITER && article.status != ArticleStatus.SIGNED) {
+                            if (state.connected && (article.editMode == "OWNER" || isWriterOwner) && article.status != ArticleStatus.SIGNED) {
                                 DropdownMenuItem(
                                     text = { Text("上传新版 Word / 补充参考材料") },
                                     leadingIcon = { Icon(Icons.Outlined.UploadFile, null) },
@@ -774,11 +774,18 @@ fun ArticleDetailScreen(
                     canReviewAct = canReviewAct,
                     onEdit = onEdit,
                     onSubmit = {
-                        if (!article.hasChecked) {
-                            vm.runAiCheck(article.id)
-                            vm.notify("送审前先由小墨把关全文，检查完成后即可送审")
-                        } else {
-                            onPickReviewer()
+                        when {
+                            article.needsRevisionBeforeResubmit -> {
+                                onEdit()
+                            }
+                            article.needsFreshCheckForSubmit -> {
+                                vm.runAiCheck(article.id)
+                                vm.notify(
+                                    if (article.isCheckStale) "正文已修改，先由小墨重新核验后再送审"
+                                    else "送审前先由小墨把关全文，检查完成后即可送审"
+                                )
+                            }
+                            else -> onPickReviewer()
                         }
                     },
                     onWithdraw = { showWithdrawConfirm = true },
@@ -1365,7 +1372,7 @@ private fun DetailBottomBar(
                 }
 
                 canSubmit -> {
-                    if (canEdit) {
+                    if (canEdit && !article.needsRevisionBeforeResubmit) {
                         OutlinedButton(
                             onClick = onEdit,
                             enabled = !busy,
@@ -1385,12 +1392,18 @@ private fun DetailBottomBar(
                             .height(46.dp),
                         shape = RoundedCornerShape(AppRadius.btn),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (article.hasChecked) AppColors.Primary else AppColors.Ai,
+                            containerColor = when {
+                                article.needsRevisionBeforeResubmit -> AppColors.Primary
+                                article.needsFreshCheckForSubmit -> AppColors.Ai
+                                else -> AppColors.Primary
+                            },
                             contentColor = Color.White
                         )
                     ) {
                         Text(
                             text = when {
+                                article.needsRevisionBeforeResubmit -> "修改正文并重提"
+                                article.isCheckStale -> "重新核验后再送审"
                                 !article.hasChecked -> "先让小墨检查再送审"
                                 article.status == ArticleStatus.RETURNED -> "重新送审"
                                 else -> "提交送审"

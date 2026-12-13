@@ -553,6 +553,7 @@ data class Article(
     val checkSummary: CheckSummary? = null,
     val checkRequired: Boolean = false,
     val checkReady: Boolean = false,
+    val checkFresh: Boolean? = null,
     val listIssueOpen: Int = 0,
     val listIssueHigh: Int = 0
 ) {
@@ -604,6 +605,15 @@ data class Article(
 
     val hasChecked: Boolean
         get() = checkReady || serverChecked || checkSummary != null || (checkRound ?: 0) > 0
+
+    val isCheckStale: Boolean
+        get() = checkSummary?.stale == true || checkFresh == false
+
+    val needsFreshCheckForSubmit: Boolean
+        get() = !hasChecked || isCheckStale
+
+    val needsRevisionBeforeResubmit: Boolean
+        get() = status == ArticleStatus.RETURNED && !isCurrentDraft
 
     val signedLine: String?
         get() = signLineText?.takeIf { it.isNotBlank() }

@@ -134,8 +134,9 @@ fun PickReviewerScreen(
         }
     }
 
-    // 写稿人送审前需先跑过至少一次 AI 检查；审稿人转交不受拦截
-    val needAiFirst = !passMode && !article.hasChecked
+    // 退回稿需先修改正文或上传新版；写稿人送审前需先跑过最新正文对应的 AI 检查；审稿人转交不受拦截
+    val needRevisionFirst = !passMode && article.needsRevisionBeforeResubmit
+    val needAiFirst = !passMode && !needRevisionFirst && article.needsFreshCheckForSubmit
     val highRiskWarn = !passMode && article.highFindingCount > 0
 
     val title = when {
@@ -202,7 +203,14 @@ fun PickReviewerScreen(
                 }
             }
 
-            if (needAiFirst) {
+            if (needRevisionFirst) {
+                item {
+                    InfoBanner(
+                        "退回后请先修改正文或上传新版稿件，完成后再重新送审。",
+                        accent = AppColors.Danger
+                    )
+                }
+            } else if (needAiFirst) {
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -217,7 +225,11 @@ fun PickReviewerScreen(
                             Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = AppColors.Ai)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("送审前需先完成一次 AI 把关", style = AppType.rowTitle, color = AppColors.AiDeep)
+                                Text(
+                                    if (article.isCheckStale) "正文已修改，需重新完成 AI 把关" else "送审前需先完成一次 AI 把关",
+                                    style = AppType.rowTitle,
+                                    color = AppColors.AiDeep
+                                )
                                 Text("返回稿件页点击「启动 AI 审稿把关」即可秒出结果。", style = AppType.meta, color = AppColors.InkSoft)
                             }
                             TextButton(onClick = {
@@ -444,7 +456,7 @@ fun PickReviewerScreen(
                     .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md)
             ) {
                 val chosen = chosenItem?.member
-                val canSubmit = !state.busy && !needAiFirst && (returnToPreviousReviewer || chosen != null)
+                val canSubmit = !state.busy && !needRevisionFirst && !needAiFirst && (returnToPreviousReviewer || chosen != null)
                 Button(
                     onClick = {
                         if (passMode) {
