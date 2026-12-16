@@ -7,9 +7,11 @@ backend/samples/sample-docs/
 .shots/
 .tmp/
 
-# ---- 交付产物：APK 是大二进制，走发布渠道，不进仓库 ----
+# ---- 交付产物：APK 与宣传素材包不进仓库 ----
 *.apk
+deliverables/
 research/submission/
+backend/scripts/eval_reports/.cache/
 
 # ---- Python ----
 __pycache__/

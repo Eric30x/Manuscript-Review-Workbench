@@ -58,7 +58,8 @@ fun PickReviewerScreen(
     vm: WorkbenchViewModel,
     articleId: String,
     onBack: () -> Unit,
-    onSent: () -> Unit
+    onSent: () -> Unit,
+    onEdit: () -> Unit = onBack
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val article = state.article(articleId)
@@ -205,10 +206,29 @@ fun PickReviewerScreen(
 
             if (needRevisionFirst) {
                 item {
-                    InfoBanner(
-                        "退回后请先修改正文或上传新版稿件，完成后再重新送审。",
-                        accent = AppColors.Danger
-                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(AppRadius.inner),
+                        color = AppColors.DangerBg,
+                        border = BorderStroke(1.dp, AppColors.Danger.copy(alpha = 0.35f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(AppSpacing.md),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("退回后需先修改正文再重提", style = AppType.rowTitle, color = AppColors.Danger)
+                                Text(
+                                    "直接在线编辑正文（或一键采纳小墨建议）即可生成新版，无需重新上传 Word。",
+                                    style = AppType.meta,
+                                    color = AppColors.InkSoft
+                                )
+                            }
+                            TextButton(onClick = onEdit) {
+                                Text("去修改", color = AppColors.Danger, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
                 }
             } else if (needAiFirst) {
                 item {
@@ -230,7 +250,7 @@ fun PickReviewerScreen(
                                     style = AppType.rowTitle,
                                     color = AppColors.AiDeep
                                 )
-                                Text("返回稿件页点击「启动 AI 审稿把关」即可秒出结果。", style = AppType.meta, color = AppColors.InkSoft)
+                                Text("点击右侧「去检查」，小墨将自动核验最新正文。", style = AppType.meta, color = AppColors.InkSoft)
                             }
                             TextButton(onClick = {
                                 vm.runAiCheck(article.id)

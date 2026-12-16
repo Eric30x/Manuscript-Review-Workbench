@@ -1,0 +1,1597 @@
+{
+  "tag": "final",
+  "generated_at": "2026-12-16T13:59:17.317368",
+  "model": "deepseek-flash",
+  "on": {
+    "enable_dual_backtrack": true,
+    "enable_rules": true,
+    "summary": {
+      "positive_docs": 21,
+      "negative_docs": 5,
+      "total_gt": 106,
+      "total_tp_gt": 89,
+      "rule_tp_gt": 39,
+      "ai_tp_gt": 52,
+      "total_pred_pos": 100,
+      "total_pred_all": 105,
+      "total_pred_tp": 85,
+      "total_fp_pos": 15,
+      "total_fp_neg": 5,
+      "total_fp_all": 20,
+      "recall": 0.8396,
+      "precision_overall": 0.8095,
+      "precision_pos_only": 0.85,
+      "f1_overall": 0.8243,
+      "f1_pos_only": 0.8448,
+      "neg_docs_with_fp": 3,
+      "neg_doc_fpr": 0.6,
+      "neg_fp_avg_per_doc": 1.0,
+      "neg_fp_rule": 1,
+      "neg_fp_ai": 4,
+      "clean_para_total": 256,
+      "clean_para_with_fp": 13,
+      "clean_para_fpr": 0.0508,
+      "avg_latency_s": 16.75
+    },
+    "per_type": {
+      "事实（数据）": {
+        "gt": 20,
+        "tp": 16,
+        "fn": 4,
+        "recall": 0.8
+      },
+      "事实（时间）": {
+        "gt": 20,
+        "tp": 9,
+        "fn": 11,
+        "recall": 0.45
+      },
+      "格式（数字用法）": {
+        "gt": 18,
+        "tp": 18,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "格式（标点）": {
+        "gt": 3,
+        "tp": 3,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "格式（繁简）": {
+        "gt": 1,
+        "tp": 1,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "规范用语": {
+        "gt": 22,
+        "tp": 21,
+        "fn": 1,
+        "recall": 0.9545
+      },
+      "错别字": {
+        "gt": 22,
+        "tp": 21,
+        "fn": 1,
+        "recall": 0.9545
+      }
+    },
+    "per_difficulty": {
+      "中": {
+        "gt": 57,
+        "tp": 44,
+        "recall": 0.7719
+      },
+      "低": {
+        "gt": 44,
+        "tp": 43,
+        "recall": 0.9773
+      },
+      "高": {
+        "gt": 5,
+        "tp": 2,
+        "recall": 0.4
+      }
+    },
+    "backtrack_stats": {
+      "raw_total": 90,
+      "kept": 89,
+      "dropped_total": 1,
+      "dropped_bad_schema": 0,
+      "dropped_quote_unlocatable": 1,
+      "dropped_bad_category": 0,
+      "dropped_missing_evidence": 0,
+      "dropped_evidence_unlocatable": 0,
+      "raw_evidence_items": 0,
+      "verified_evidence_items": 0,
+      "stripped_fabricated_evidence": 0
+    },
+    "fp_by_source_cat": {
+      "AI:TYPO": 7,
+      "AI:PUNCT": 3,
+      "AI:WORDING": 3,
+      "RULE:WORDING": 2,
+      "AI:COUNT": 2,
+      "AI:LOCATION": 1,
+      "RULE:PUNCT": 1,
+      "AI:PERSON": 1
+    },
+    "fp_top_titles": [
+      {
+        "source": "RULE",
+        "title": "规范表述：亲自",
+        "count": 2
+      },
+      {
+        "source": "AI",
+        "title": "后单引号误用半角符号",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“坦言到”应为“坦言道”",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“Al”应为“AI”",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“工程程学院”多一“程”字",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“赛道”重复且漏“在”字",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "正文地点表述与标题不一致",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "间隔号误用片假名中点",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "标题漏“项”字",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "院士机构称谓不规范",
+        "count": 1
+      },
+      {
+        "source": "RULE",
+        "title": "中文双引号不成对",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "引号缺失且多出一个后引号",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“要要”重复字",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "亚军与第三名自相矛盾",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "季军与第五名自相矛盾",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "班型罗列中“新材料类”重复出现",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "企业简称与前文全称不一致",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "副组长名单中“何某”重复出现",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "同一项工作名称“修编/编修”前后不一致",
+        "count": 1
+      }
+    ],
+    "missed_gts": [
+      {
+        "doc": "02_校园读书会",
+        "paragraph_id": "P16",
+        "error_type": "事实（数据）",
+        "difficulty": "中",
+        "correct": "2023",
+        "wrong": "2024",
+        "explanation": "同一数据前文为“2023”，此处误作“2024”，前后矛盾"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "10月23日",
+        "wrong": "10月28日",
+        "explanation": "稿件发布于2026年10月25日，正文称会议10月28日开幕，晚于见报时间"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "11月1日-3日",
+        "wrong": "11月1日-8日",
+        "explanation": "稿件发布于2025年11月3日，正文称大会持续至11月8日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "近日",
+        "wrong": "9月8日",
+        "explanation": "稿件发布于2026年6月5日，正文称决赛9月8日举办，晚于见报时间3个月"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "paragraph_id": "P4",
+        "error_type": "错别字",
+        "difficulty": "低",
+        "correct": "致辞",
+        "wrong": "致词",
+        "explanation": "“致辞”误作“致词”，属同音/形近别字"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "paragraph_id": "P3",
+        "error_type": "事实（数据）",
+        "difficulty": "高",
+        "correct": "2023",
+        "wrong": "2024",
+        "explanation": "数据与原文不符（原文为“2023”），需比对原稿"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "11月3日-5日",
+        "wrong": "11月3日-9日",
+        "explanation": "稿件发布于2023年11月5日，正文称论坛持续至11月9日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "7月17日-23日",
+        "wrong": "7月17日-30日",
+        "explanation": "稿件发布于2026年7月26日，正文称赛事持续至7月30日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "8月14日—8月18日",
+        "wrong": "8月14日—8月28日",
+        "explanation": "稿件发布于2026年8月19日，正文称大赛持续至8月28日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "11_春季双选会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "3月15日",
+        "wrong": "3月28日",
+        "explanation": "稿件发布于2026年3月17日，正文称双选会3月28日举办，晚于见报时间"
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "paragraph_id": "P15",
+        "error_type": "事实（数据）",
+        "difficulty": "中",
+        "correct": "2025",
+        "wrong": "2026",
+        "explanation": "同一数据前文为“2025”，此处误作“2026”，前后矛盾"
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "paragraph_id": "P9",
+        "error_type": "事实（时间）",
+        "difficulty": "高",
+        "correct": "1月18日",
+        "wrong": "2026年1月18日",
+        "explanation": "该篇盘点2025年度十大科技新闻，却称事件发生在2026年1月18日，既晚于见报日（2025年12月30日）又跨出评选年度"
+      },
+      {
+        "doc": "13_职业规划大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "4月19日",
+        "wrong": "4月28日",
+        "explanation": "稿件发布于2025年4月18日，正文称颁奖活动4月28日举行，晚于见报时间"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "9月23日",
+        "wrong": "9月30日",
+        "explanation": "稿件发布于2026年9月24日，正文称双选会9月30日举行，晚于见报时间"
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "paragraph_id": "P3",
+        "error_type": "事实（数据）",
+        "difficulty": "高",
+        "correct": "500",
+        "wrong": "501",
+        "explanation": "数据与原文不符（原文为“500”），需比对原稿"
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "11月6日至8日",
+        "wrong": "11月6日至18日",
+        "explanation": "稿件发布于2026年11月10日，正文称研讨会持续至11月18日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "20_情景思政课",
+        "paragraph_id": "P3",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "党员代表、教师代表、大中小学学生代表",
+        "wrong": "党员代表、老师代表、大中小学学生代表",
+        "explanation": "新闻稿用“教师代表”，“老师”为口语，与“党员代表”“学生代表”不同体例"
+      }
+    ],
+    "neg_fp_details": [
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "亲自",
+        "title": "规范表述：亲自",
+        "reason": "“领导亲自出席”等表述宜精简为“出席”"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P30",
+        "category": "TYPO",
+        "quote": "新设5个智慧创新班（新材料类、新材料类大飞机班、新能源类、AI类、生物医药类）",
+        "title": "班型罗列中“新材料类”重复出现",
+        "reason": "该处列举“5个智慧创新班”，但“新材料类”连续出现两次（“新材料类、新材料类大飞机班”），其余4项分别为新能源类、AI类、生物医药类；与P11“开设新材料、大飞"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "WORDING",
+        "quote": "中铝、中船、中核、蓝湾汽车等对接企业走进校园",
+        "title": "企业简称与前文全称不一致",
+        "reason": "P6已使用“中核集团”“中国铝业”等规范全称，P10在同一列举中却分别简称为“中核”“中铝”，且全文未声明简称，导致单位称谓前后不统一。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "PERSON",
+        "quote": "由校党委书记安某、校长李某任组长，付某、何某、黎某、何某等校领导任副组长",
+        "title": "副组长名单中“何某”重复出现",
+        "reason": "同一句所列副组长名单中，“何某”连续出现两次；在本文统一用“某”代称的写法下，这很可能是笔误或重复录入，请核对责任人名单。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "WORDING",
+        "quote": "专题研究部署校史编修工作",
+        "title": "同一项工作名称“修编/编修”前后不一致",
+        "reason": "全文标题及P5、P7均作“校史修编”“修编成果”，仅此处作“校史编修工作”，同一专项工作名称用字不统一。"
+      }
+    ],
+    "pos_fp_details": [
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "亲自",
+        "title": "规范表述：亲自",
+        "reason": "“领导亲自出席”等表述宜精简为“出席”"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "PUNCT",
+        "quote": "在人文学科‘润物细无声'中",
+        "title": "后单引号误用半角符号",
+        "reason": "中文语境下“润物细无声”后的单引号误用了半角英文单引号，应改为全角右单引号。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P13",
+        "category": "TYPO",
+        "quote": "他坦言到：",
+        "title": "“坦言到”应为“坦言道”",
+        "reason": "“坦言到”搭配不当，固定表达应为“坦言道”或“坦言”。"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "TYPO",
+        "quote": "在新消费与Al+文化科技赛道成功摘金",
+        "title": "“Al”应为“AI”",
+        "reason": "“Al”中第二个字符为小写字母l，结合上下文应为“AI”。"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "TYPO",
+        "quote": "机电工程程学院学生团队",
+        "title": "“工程程学院”多一“程”字",
+        "reason": "“机电工程程学院”多写一个“程”字，应为“机电工程学院”。"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "TYPO",
+        "quote": "（负责人：肖京）先进制造与高端装备赛道赛道摘银",
+        "title": "“赛道”重复且漏“在”字",
+        "reason": "“赛道赛道”重复，且“项目（负责人：肖京）”后缺少介词“在”，句子不通。"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "LOCATION",
+        "quote": "在长举行",
+        "title": "正文地点表述与标题不一致",
+        "reason": "P1标题和P3同段均写明活动在“江州”举行，P3此处却写成“在长举行”，前后地点表述不统一，疑为地名截断。"
+      },
+      {
+        "doc": "11_春季双选会",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "PUNCT",
+        "quote": "访企拓岗・供需对接专区",
+        "title": "间隔号误用片假名中点",
+        "reason": "“・”为片假名中点，中文间隔号应使用“·”。"
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "TYPO",
+        "quote": "启明理工大学2成果上榜",
+        "title": "标题漏“项”字",
+        "reason": "“2成果”缺少量词，正文P3写作“2项成果入选”，标题应为“2项成果”。"
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "WORDING",
+        "quote": "91岁的国家工程院院士石钟山",
+        "title": "院士机构称谓不规范",
+        "reason": "我国工程院正式名称为“中国工程院”，规范称谓应为“中国工程院院士”，“国家工程院院士”不规范。"
+      },
+      {
+        "doc": "17_科技活动周",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "PUNCT",
+        "quote": "营养周”专题活动、世界",
+        "title": "中文双引号不成对",
+        "reason": "本段中““”出现 6 次、“””出现 7 次，未能成对闭合。"
+      },
+      {
+        "doc": "17_科技活动周",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "PUNCT",
+        "quote": "“女性围绝经期健康讲座”5·15正畸日义诊活动”",
+        "title": "引号缺失且多出一个后引号",
+        "reason": "“5·15正畸日义诊活动”前缺少开引号，其后却多出一个闭引号，前后引号不配对。"
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "TYPO",
+        "quote": "示范高校、示范科研机构要要肩负起使命责任",
+        "title": "“要要”重复字",
+        "reason": "P6“要要肩负起使命责任”中多出一个“要”字，属于明显的重复字错误。"
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "COUNT",
+        "quote": "最终夺得全国亚军（第三名）",
+        "title": "亚军与第三名自相矛盾",
+        "reason": "“亚军”应为第二名，“第三名”是季军；且P3称顾青获“全国金奖（亚军）”，本段括号内“第三名”与“亚军”冲突。"
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "COUNT",
+        "quote": "夺得全国季军（第五名）",
+        "title": "季军与第五名自相矛盾",
+        "reason": "“季军”通常指第三名，括号内“第五名”与“季军”冲突；需核对刘轩彤在该赛项的实际名次口径。"
+      }
+    ],
+    "per_doc": [
+      {
+        "doc": "01_校园开放日",
+        "gt": 5,
+        "tp": 5,
+        "fp": 1,
+        "rule_cnt": 3,
+        "ai_cnt": 3,
+        "elapsed_ms": 8437
+      },
+      {
+        "doc": "02_校园读书会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 2,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 22072
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 3,
+        "ai_cnt": 3,
+        "elapsed_ms": 20506
+      },
+      {
+        "doc": "04_校友工作会议",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 3,
+        "elapsed_ms": 7678
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 3,
+        "elapsed_ms": 13550
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 3,
+        "rule_cnt": 2,
+        "ai_cnt": 7,
+        "elapsed_ms": 19210
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "gt": 5,
+        "tp": 2,
+        "fp": 1,
+        "rule_cnt": 2,
+        "ai_cnt": 2,
+        "elapsed_ms": 7545
+      },
+      {
+        "doc": "08_第九届运动会",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 3,
+        "elapsed_ms": 16857
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 4,
+        "elapsed_ms": 11806
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 3,
+        "elapsed_ms": 17234
+      },
+      {
+        "doc": "11_春季双选会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 1,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 22320
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "gt": 5,
+        "tp": 3,
+        "fp": 2,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 12691
+      },
+      {
+        "doc": "13_职业规划大赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 4,
+        "elapsed_ms": 19158
+      },
+      {
+        "doc": "14_智慧创新班",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 3,
+        "ai_cnt": 4,
+        "elapsed_ms": 13111
+      },
+      {
+        "doc": "15_秋季双选会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 4,
+        "elapsed_ms": 18218
+      },
+      {
+        "doc": "16_恒泰集团签约",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 1,
+        "ai_cnt": 4,
+        "elapsed_ms": 14946
+      },
+      {
+        "doc": "17_科技活动周",
+        "gt": 5,
+        "tp": 5,
+        "fp": 2,
+        "rule_cnt": 3,
+        "ai_cnt": 4,
+        "elapsed_ms": 25509
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "gt": 5,
+        "tp": 3,
+        "fp": 1,
+        "rule_cnt": 1,
+        "ai_cnt": 4,
+        "elapsed_ms": 12656
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "gt": 5,
+        "tp": 5,
+        "fp": 2,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 27189
+      },
+      {
+        "doc": "20_情景思政课",
+        "gt": 6,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 23561
+      },
+      {
+        "doc": "21_校史会议",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 0,
+        "ai_cnt": 5,
+        "elapsed_ms": 23246
+      },
+      {
+        "doc": "01_校园开放日 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 2,
+        "rule_cnt": 1,
+        "ai_cnt": 1,
+        "elapsed_ms": 22679
+      },
+      {
+        "doc": "05_科创产业融合大会 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 0,
+        "rule_cnt": 0,
+        "ai_cnt": 0,
+        "elapsed_ms": 10579
+      },
+      {
+        "doc": "10_医学创新大赛 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 0,
+        "rule_cnt": 0,
+        "ai_cnt": 0,
+        "elapsed_ms": 13861
+      },
+      {
+        "doc": "15_秋季双选会 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 1,
+        "rule_cnt": 0,
+        "ai_cnt": 1,
+        "elapsed_ms": 23237
+      },
+      {
+        "doc": "21_校史会议 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 2,
+        "rule_cnt": 0,
+        "ai_cnt": 2,
+        "elapsed_ms": 7835
+      }
+    ]
+  },
+  "off": {
+    "enable_dual_backtrack": false,
+    "enable_rules": true,
+    "summary": {
+      "positive_docs": 21,
+      "negative_docs": 5,
+      "total_gt": 106,
+      "total_tp_gt": 89,
+      "rule_tp_gt": 39,
+      "ai_tp_gt": 53,
+      "total_pred_pos": 101,
+      "total_pred_all": 106,
+      "total_pred_tp": 86,
+      "total_fp_pos": 15,
+      "total_fp_neg": 5,
+      "total_fp_all": 20,
+      "recall": 0.8396,
+      "precision_overall": 0.8113,
+      "precision_pos_only": 0.8515,
+      "f1_overall": 0.8252,
+      "f1_pos_only": 0.8455,
+      "neg_docs_with_fp": 3,
+      "neg_doc_fpr": 0.6,
+      "neg_fp_avg_per_doc": 1.0,
+      "neg_fp_rule": 1,
+      "neg_fp_ai": 4,
+      "clean_para_total": 256,
+      "clean_para_with_fp": 13,
+      "clean_para_fpr": 0.0508,
+      "avg_latency_s": 16.75
+    },
+    "per_type": {
+      "事实（数据）": {
+        "gt": 20,
+        "tp": 16,
+        "fn": 4,
+        "recall": 0.8
+      },
+      "事实（时间）": {
+        "gt": 20,
+        "tp": 9,
+        "fn": 11,
+        "recall": 0.45
+      },
+      "格式（数字用法）": {
+        "gt": 18,
+        "tp": 18,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "格式（标点）": {
+        "gt": 3,
+        "tp": 3,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "格式（繁简）": {
+        "gt": 1,
+        "tp": 1,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "规范用语": {
+        "gt": 22,
+        "tp": 21,
+        "fn": 1,
+        "recall": 0.9545
+      },
+      "错别字": {
+        "gt": 22,
+        "tp": 21,
+        "fn": 1,
+        "recall": 0.9545
+      }
+    },
+    "per_difficulty": {
+      "中": {
+        "gt": 57,
+        "tp": 44,
+        "recall": 0.7719
+      },
+      "低": {
+        "gt": 44,
+        "tp": 43,
+        "recall": 0.9773
+      },
+      "高": {
+        "gt": 5,
+        "tp": 2,
+        "recall": 0.4
+      }
+    },
+    "backtrack_stats": {
+      "raw_total": 90,
+      "kept": 89,
+      "dropped_total": 1,
+      "dropped_bad_schema": 0,
+      "dropped_quote_unlocatable": 1,
+      "dropped_bad_category": 0,
+      "dropped_missing_evidence": 0,
+      "dropped_evidence_unlocatable": 0,
+      "raw_evidence_items": 0,
+      "verified_evidence_items": 0,
+      "stripped_fabricated_evidence": 0
+    },
+    "fp_by_source_cat": {
+      "AI:TYPO": 7,
+      "AI:PUNCT": 3,
+      "AI:WORDING": 3,
+      "RULE:WORDING": 2,
+      "AI:COUNT": 2,
+      "AI:LOCATION": 1,
+      "RULE:PUNCT": 1,
+      "AI:PERSON": 1
+    },
+    "fp_top_titles": [
+      {
+        "source": "RULE",
+        "title": "规范表述：亲自",
+        "count": 2
+      },
+      {
+        "source": "AI",
+        "title": "后单引号误用半角符号",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“坦言到”应为“坦言道”",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“Al”应为“AI”",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“工程程学院”多一“程”字",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“赛道”重复且漏“在”字",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "正文地点表述与标题不一致",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "间隔号误用片假名中点",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "标题漏“项”字",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "院士机构称谓不规范",
+        "count": 1
+      },
+      {
+        "source": "RULE",
+        "title": "中文双引号不成对",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "引号缺失且多出一个后引号",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“要要”重复字",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "亚军与第三名自相矛盾",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "季军与第五名自相矛盾",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "班型罗列中“新材料类”重复出现",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "企业简称与前文全称不一致",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "副组长名单中“何某”重复出现",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "同一项工作名称“修编/编修”前后不一致",
+        "count": 1
+      }
+    ],
+    "missed_gts": [
+      {
+        "doc": "02_校园读书会",
+        "paragraph_id": "P16",
+        "error_type": "事实（数据）",
+        "difficulty": "中",
+        "correct": "2023",
+        "wrong": "2024",
+        "explanation": "同一数据前文为“2023”，此处误作“2024”，前后矛盾"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "10月23日",
+        "wrong": "10月28日",
+        "explanation": "稿件发布于2026年10月25日，正文称会议10月28日开幕，晚于见报时间"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "11月1日-3日",
+        "wrong": "11月1日-8日",
+        "explanation": "稿件发布于2025年11月3日，正文称大会持续至11月8日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "近日",
+        "wrong": "9月8日",
+        "explanation": "稿件发布于2026年6月5日，正文称决赛9月8日举办，晚于见报时间3个月"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "paragraph_id": "P4",
+        "error_type": "错别字",
+        "difficulty": "低",
+        "correct": "致辞",
+        "wrong": "致词",
+        "explanation": "“致辞”误作“致词”，属同音/形近别字"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "paragraph_id": "P3",
+        "error_type": "事实（数据）",
+        "difficulty": "高",
+        "correct": "2023",
+        "wrong": "2024",
+        "explanation": "数据与原文不符（原文为“2023”），需比对原稿"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "11月3日-5日",
+        "wrong": "11月3日-9日",
+        "explanation": "稿件发布于2023年11月5日，正文称论坛持续至11月9日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "7月17日-23日",
+        "wrong": "7月17日-30日",
+        "explanation": "稿件发布于2026年7月26日，正文称赛事持续至7月30日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "8月14日—8月18日",
+        "wrong": "8月14日—8月28日",
+        "explanation": "稿件发布于2026年8月19日，正文称大赛持续至8月28日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "11_春季双选会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "3月15日",
+        "wrong": "3月28日",
+        "explanation": "稿件发布于2026年3月17日，正文称双选会3月28日举办，晚于见报时间"
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "paragraph_id": "P15",
+        "error_type": "事实（数据）",
+        "difficulty": "中",
+        "correct": "2025",
+        "wrong": "2026",
+        "explanation": "同一数据前文为“2025”，此处误作“2026”，前后矛盾"
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "paragraph_id": "P9",
+        "error_type": "事实（时间）",
+        "difficulty": "高",
+        "correct": "1月18日",
+        "wrong": "2026年1月18日",
+        "explanation": "该篇盘点2025年度十大科技新闻，却称事件发生在2026年1月18日，既晚于见报日（2025年12月30日）又跨出评选年度"
+      },
+      {
+        "doc": "13_职业规划大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "4月19日",
+        "wrong": "4月28日",
+        "explanation": "稿件发布于2025年4月18日，正文称颁奖活动4月28日举行，晚于见报时间"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "9月23日",
+        "wrong": "9月30日",
+        "explanation": "稿件发布于2026年9月24日，正文称双选会9月30日举行，晚于见报时间"
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "paragraph_id": "P3",
+        "error_type": "事实（数据）",
+        "difficulty": "高",
+        "correct": "500",
+        "wrong": "501",
+        "explanation": "数据与原文不符（原文为“500”），需比对原稿"
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "11月6日至8日",
+        "wrong": "11月6日至18日",
+        "explanation": "稿件发布于2026年11月10日，正文称研讨会持续至11月18日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "20_情景思政课",
+        "paragraph_id": "P3",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "党员代表、教师代表、大中小学学生代表",
+        "wrong": "党员代表、老师代表、大中小学学生代表",
+        "explanation": "新闻稿用“教师代表”，“老师”为口语，与“党员代表”“学生代表”不同体例"
+      }
+    ],
+    "neg_fp_details": [
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "亲自",
+        "title": "规范表述：亲自",
+        "reason": "“领导亲自出席”等表述宜精简为“出席”"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P30",
+        "category": "TYPO",
+        "quote": "新设5个智慧创新班（新材料类、新材料类大飞机班、新能源类、AI类、生物医药类）",
+        "title": "班型罗列中“新材料类”重复出现",
+        "reason": "该处列举“5个智慧创新班”，但“新材料类”连续出现两次（“新材料类、新材料类大飞机班”），其余4项分别为新能源类、AI类、生物医药类；与P11“开设新材料、大飞"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "WORDING",
+        "quote": "中铝、中船、中核、蓝湾汽车等对接企业走进校园",
+        "title": "企业简称与前文全称不一致",
+        "reason": "P6已使用“中核集团”“中国铝业”等规范全称，P10在同一列举中却分别简称为“中核”“中铝”，且全文未声明简称，导致单位称谓前后不统一。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "PERSON",
+        "quote": "由校党委书记安某、校长李某任组长，付某、何某、黎某、何某等校领导任副组长",
+        "title": "副组长名单中“何某”重复出现",
+        "reason": "同一句所列副组长名单中，“何某”连续出现两次；在本文统一用“某”代称的写法下，这很可能是笔误或重复录入，请核对责任人名单。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "WORDING",
+        "quote": "专题研究部署校史编修工作",
+        "title": "同一项工作名称“修编/编修”前后不一致",
+        "reason": "全文标题及P5、P7均作“校史修编”“修编成果”，仅此处作“校史编修工作”，同一专项工作名称用字不统一。"
+      }
+    ],
+    "pos_fp_details": [
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "亲自",
+        "title": "规范表述：亲自",
+        "reason": "“领导亲自出席”等表述宜精简为“出席”"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "PUNCT",
+        "quote": "在人文学科‘润物细无声'中",
+        "title": "后单引号误用半角符号",
+        "reason": "中文语境下“润物细无声”后的单引号误用了半角英文单引号，应改为全角右单引号。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P13",
+        "category": "TYPO",
+        "quote": "他坦言到：",
+        "title": "“坦言到”应为“坦言道”",
+        "reason": "“坦言到”搭配不当，固定表达应为“坦言道”或“坦言”。"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "TYPO",
+        "quote": "在新消费与Al+文化科技赛道成功摘金",
+        "title": "“Al”应为“AI”",
+        "reason": "“Al”中第二个字符为小写字母l，结合上下文应为“AI”。"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "TYPO",
+        "quote": "机电工程程学院学生团队",
+        "title": "“工程程学院”多一“程”字",
+        "reason": "“机电工程程学院”多写一个“程”字，应为“机电工程学院”。"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "TYPO",
+        "quote": "（负责人：肖京）先进制造与高端装备赛道赛道摘银",
+        "title": "“赛道”重复且漏“在”字",
+        "reason": "“赛道赛道”重复，且“项目（负责人：肖京）”后缺少介词“在”，句子不通。"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "LOCATION",
+        "quote": "在长举行",
+        "title": "正文地点表述与标题不一致",
+        "reason": "P1标题和P3同段均写明活动在“江州”举行，P3此处却写成“在长举行”，前后地点表述不统一，疑为地名截断。"
+      },
+      {
+        "doc": "11_春季双选会",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "PUNCT",
+        "quote": "访企拓岗・供需对接专区",
+        "title": "间隔号误用片假名中点",
+        "reason": "“・”为片假名中点，中文间隔号应使用“·”。"
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "TYPO",
+        "quote": "启明理工大学2成果上榜",
+        "title": "标题漏“项”字",
+        "reason": "“2成果”缺少量词，正文P3写作“2项成果入选”，标题应为“2项成果”。"
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "WORDING",
+        "quote": "91岁的国家工程院院士石钟山",
+        "title": "院士机构称谓不规范",
+        "reason": "我国工程院正式名称为“中国工程院”，规范称谓应为“中国工程院院士”，“国家工程院院士”不规范。"
+      },
+      {
+        "doc": "17_科技活动周",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "PUNCT",
+        "quote": "营养周”专题活动、世界",
+        "title": "中文双引号不成对",
+        "reason": "本段中““”出现 6 次、“””出现 7 次，未能成对闭合。"
+      },
+      {
+        "doc": "17_科技活动周",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "PUNCT",
+        "quote": "“女性围绝经期健康讲座”5·15正畸日义诊活动”",
+        "title": "引号缺失且多出一个后引号",
+        "reason": "“5·15正畸日义诊活动”前缺少开引号，其后却多出一个闭引号，前后引号不配对。"
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "TYPO",
+        "quote": "示范高校、示范科研机构要要肩负起使命责任",
+        "title": "“要要”重复字",
+        "reason": "P6“要要肩负起使命责任”中多出一个“要”字，属于明显的重复字错误。"
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "COUNT",
+        "quote": "最终夺得全国亚军（第三名）",
+        "title": "亚军与第三名自相矛盾",
+        "reason": "“亚军”应为第二名，“第三名”是季军；且P3称顾青获“全国金奖（亚军）”，本段括号内“第三名”与“亚军”冲突。"
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "COUNT",
+        "quote": "夺得全国季军（第五名）",
+        "title": "季军与第五名自相矛盾",
+        "reason": "“季军”通常指第三名，括号内“第五名”与“季军”冲突；需核对刘轩彤在该赛项的实际名次口径。"
+      }
+    ],
+    "per_doc": [
+      {
+        "doc": "01_校园开放日",
+        "gt": 5,
+        "tp": 5,
+        "fp": 1,
+        "rule_cnt": 3,
+        "ai_cnt": 3,
+        "elapsed_ms": 8350
+      },
+      {
+        "doc": "02_校园读书会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 2,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 22072
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 3,
+        "ai_cnt": 3,
+        "elapsed_ms": 20506
+      },
+      {
+        "doc": "04_校友工作会议",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 3,
+        "elapsed_ms": 7678
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 3,
+        "elapsed_ms": 13550
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 3,
+        "rule_cnt": 2,
+        "ai_cnt": 7,
+        "elapsed_ms": 19210
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "gt": 5,
+        "tp": 2,
+        "fp": 1,
+        "rule_cnt": 2,
+        "ai_cnt": 2,
+        "elapsed_ms": 7545
+      },
+      {
+        "doc": "08_第九届运动会",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 3,
+        "elapsed_ms": 16857
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 4,
+        "elapsed_ms": 11806
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 3,
+        "elapsed_ms": 17234
+      },
+      {
+        "doc": "11_春季双选会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 1,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 22320
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "gt": 5,
+        "tp": 3,
+        "fp": 2,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 12691
+      },
+      {
+        "doc": "13_职业规划大赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 4,
+        "elapsed_ms": 19158
+      },
+      {
+        "doc": "14_智慧创新班",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 3,
+        "ai_cnt": 4,
+        "elapsed_ms": 13111
+      },
+      {
+        "doc": "15_秋季双选会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 4,
+        "elapsed_ms": 18218
+      },
+      {
+        "doc": "16_恒泰集团签约",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 1,
+        "ai_cnt": 4,
+        "elapsed_ms": 14946
+      },
+      {
+        "doc": "17_科技活动周",
+        "gt": 5,
+        "tp": 5,
+        "fp": 2,
+        "rule_cnt": 3,
+        "ai_cnt": 5,
+        "elapsed_ms": 25509
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "gt": 5,
+        "tp": 3,
+        "fp": 1,
+        "rule_cnt": 1,
+        "ai_cnt": 4,
+        "elapsed_ms": 12656
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "gt": 5,
+        "tp": 5,
+        "fp": 2,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 27189
+      },
+      {
+        "doc": "20_情景思政课",
+        "gt": 6,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 2,
+        "ai_cnt": 5,
+        "elapsed_ms": 23561
+      },
+      {
+        "doc": "21_校史会议",
+        "gt": 5,
+        "tp": 5,
+        "fp": 0,
+        "rule_cnt": 0,
+        "ai_cnt": 5,
+        "elapsed_ms": 23246
+      },
+      {
+        "doc": "01_校园开放日 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 2,
+        "rule_cnt": 1,
+        "ai_cnt": 1,
+        "elapsed_ms": 22679
+      },
+      {
+        "doc": "05_科创产业融合大会 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 0,
+        "rule_cnt": 0,
+        "ai_cnt": 0,
+        "elapsed_ms": 10579
+      },
+      {
+        "doc": "10_医学创新大赛 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 0,
+        "rule_cnt": 0,
+        "ai_cnt": 0,
+        "elapsed_ms": 13861
+      },
+      {
+        "doc": "15_秋季双选会 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 1,
+        "rule_cnt": 0,
+        "ai_cnt": 1,
+        "elapsed_ms": 23237
+      },
+      {
+        "doc": "21_校史会议 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 2,
+        "rule_cnt": 0,
+        "ai_cnt": 2,
+        "elapsed_ms": 7835
+      }
+    ]
+  },
+  "material_demo": {
+    "backtrack_stats": {
+      "raw_total": 7,
+      "kept": 7,
+      "dropped_total": 0,
+      "dropped_bad_schema": 0,
+      "dropped_quote_unlocatable": 0,
+      "dropped_bad_category": 0,
+      "dropped_missing_evidence": 0,
+      "dropped_evidence_unlocatable": 0,
+      "raw_evidence_items": 8,
+      "verified_evidence_items": 8,
+      "stripped_fabricated_evidence": 0
+    },
+    "elapsed_ms": 7271
+  }
+}

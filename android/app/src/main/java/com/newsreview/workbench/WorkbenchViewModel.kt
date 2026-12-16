@@ -300,7 +300,12 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- 新建稿件（文本 / 模板 / Word）
 
-    fun createFromText(title: String, paragraphs: List<String>, onCreated: (String) -> Unit) {
+    fun createFromText(
+        title: String,
+        paragraphs: List<String>,
+        replaceLocalId: String? = null,
+        onCreated: (String) -> Unit
+    ) {
         val cleanTitle = title.trim().ifBlank { "未命名稿件" }
         val cleanParagraphs = paragraphs.map { it.trim() }.filter { it.isNotEmpty() }
         if (cleanParagraphs.isEmpty()) {
@@ -310,6 +315,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         val api = server
         if (api == null) {
             val id = repo.importFromDocx(cleanTitle, cleanParagraphs, note = "在线起草")
+            replaceLocalId?.let { repo.removeArticle(it) }
             notify("已创建草稿，可随时呼唤小墨检查")
             onCreated(id)
             return
@@ -320,6 +326,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                 api.article(id)
             },
             onSuccess = { article ->
+                replaceLocalId?.let { repo.removeArticle(it) }
                 repo.updateRemote(article)
                 notify("已创建草稿《${article.title}》")
                 onCreated(article.id)
@@ -328,7 +335,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun createFromTemplate(template: ArticleTemplate, onCreated: (String) -> Unit) =
-        createFromText(template.title, template.paragraphs, onCreated)
+        createFromText(template.title, template.paragraphs, onCreated = onCreated)
 
     fun createBlankArticle(): String = repo.importFromDocx("未命名稿件", listOf(""))
 
@@ -472,6 +479,10 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun runAiCheck(id: String) {
         val article = state.value.article(id) ?: return
+        if (article.status == ArticleStatus.SIGNED) {
+            notify("已终审签发，终稿已锁定")
+            return
+        }
         checkPollJob?.cancel()
         repo.setCheckError(null)
         val api = server
@@ -549,15 +560,27 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
     fun check(id: String) = runAiCheck(id)
     fun retryCheck(id: String) = runAiCheck(id)
 
-    fun setIssueDisposition(articleId: String, issueId: String, state: String, note: String = "") {
+    fun setIssueDisposition(
+        articleId: String,
+        issueId: String,
+        state: String,
+        note: String = ""
+    ) {
         val api = server
         if (api == null) {
             repo.setIssueDispositionLocal(articleId, issueId, state, note)
+            if (state == "IGNORED") notify("已忽略该提示")
             return
         }
         runNetwork(
             call = { api.setDisposition(articleId, issueId, state, note) },
-            onSuccess = { repo.updateRemote(it) }
+            onSuccess = { result ->
+                repo.updateRemote(result.article)
+                if (result.lexiconPromoted || state == "IGNORED") {
+                    loadLexiconSilent()
+                }
+                if (state == "IGNORED") notify("已忽略该提示")
+            }
         )
     }
 
@@ -576,8 +599,10 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
         val api = server
         if (api == null) {
             repo.recordAdoption(id, findingId, mode, replacement)
-            if (mode == "ADOPT") notify("已改入正文并留痕")
-            if (mode == "UNDO") notify("已撤销修改并还原原句")
+            when (mode) {
+                "ADOPT" -> notify("已改入正文并留痕")
+                "UNDO" -> notify("已撤销修改并还原原句")
+            }
             return
         }
         val article = state.value.article(id) ?: return
@@ -597,8 +622,11 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                     replacement = resolvedReplacement
                 )
             },
-            onSuccess = { updated ->
-                repo.updateRemote(updated)
+            onSuccess = { result ->
+                repo.updateRemote(result.article)
+                if (result.lexiconPromoted || mode == "ADOPT") {
+                    loadLexiconSilent()
+                }
                 when (mode) {
                     "ADOPT" -> notify(if (shouldApply) "已一键改入正文并留痕" else "已登记采纳")
                     "UNDO" -> notify("已撤销修改并还原原句")
@@ -679,9 +707,10 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun passToNext(id: String, nextReviewer: TeamMember? = null, note: String = "", onDone: () -> Unit = {}) {
         if (server == null) {
-            repo.passToNext(id, nextReviewer?.name)
-            notify("已通过并转交下一审")
-            onDone()
+            if (repo.passToNext(id, nextReviewer?.name)) {
+                notify("已通过并转交下一审")
+                onDone()
+            }
         } else {
             reviewAction(id, "PASS", note = note, nextReviewerId = nextReviewer?.id) {
                 notify("已通过并转交下一审")
@@ -773,7 +802,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                 Pair(payload, log)
             },
             onSuccess = { (payload, log) ->
-                repo.setLexicon(payload.entries, payload.canEdit)
+                repo.setLexicon(payload.entries, payload.canEdit, payload.feedbackCount)
                 repo.setLexiconLog(log)
             }
         )
@@ -789,7 +818,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                     Pair(payload, log)
                 }
             }.onSuccess { (payload, log) ->
-                repo.setLexicon(payload.entries, payload.canEdit)
+                repo.setLexicon(payload.entries, payload.canEdit, payload.feedbackCount)
                 repo.setLexiconLog(log)
             }
         }
@@ -819,7 +848,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                 Pair(payload, log)
             },
             onSuccess = { (payload, log) ->
-                repo.setLexicon(payload.entries, payload.canEdit)
+                repo.setLexicon(payload.entries, payload.canEdit, payload.feedbackCount)
                 repo.setLexiconLog(log)
                 notify("已添加词条「$word」并记录留痕")
                 onDone()
@@ -842,7 +871,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
                 Pair(payload, log)
             },
             onSuccess = { (payload, log) ->
-                repo.setLexicon(payload.entries, payload.canEdit)
+                repo.setLexicon(payload.entries, payload.canEdit, payload.feedbackCount)
                 repo.setLexiconLog(log)
                 notify("已删除词条并留痕")
             }

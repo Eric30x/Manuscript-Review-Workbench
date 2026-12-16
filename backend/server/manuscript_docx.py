@@ -63,12 +63,13 @@ def _edit_paragraph(paragraph: Paragraph, replacement: str) -> None:
 
 
 def edit_docx(path: Path, new_paragraphs: list[str]) -> bytes:
-    document = Document(path)
+    raw = path.read_bytes()
+    document = Document(BytesIO(raw))
     visible = [paragraph for paragraph in document.paragraphs if paragraph.text.strip()]
     before = [paragraph.text.strip() for paragraph in visible]
     after = [text.replace("\r\n", "\n").replace("\r", "\n") for text in new_paragraphs]
     if before == after:
-        return path.read_bytes()
+        return raw
 
     for tag, start, end, new_start, new_end in SequenceMatcher(None, before, after, autojunk=False).get_opcodes():
         if tag == "equal":

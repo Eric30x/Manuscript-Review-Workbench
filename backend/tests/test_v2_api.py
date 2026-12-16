@@ -598,7 +598,8 @@ def test_lexicon_crud_permissions_and_log(env):
     w_lex = client.get("/api/lexicon", headers=tokens["WRITER"]).json()
     assert w_lex["can_edit"] is False
     assert len(w_lex["entries"]) >= 55
-    assert len(w_lex["categories"]) == 4
+    assert len(w_lex["categories"]) == 5
+    assert any(cat["key"] == "WHITELIST" for cat in w_lex["categories"])
 
     # 写稿人无权维护词库 -> 403
     assert client.post(
@@ -945,3 +946,636 @@ def test_check_job_cannot_publish_against_edited_draft(env, monkeypatch):
         resume.set()
     assert _wait_job(client, job["job_id"], writer)["status"] == "FAILED"
     assert server_main.store.load_check(article_id, 1) is None
+
+
+def test_legacy_self_pass_is_rejected_with_422(env):
+    client, tokens, _ = env
+    writer = tokens["WRITER"]
+    created = client.post("/api/manuscripts/text", headers=writer, json={"paragraphs": ["自转拦截测试。"]})
+    article_id = created.json()["article_id"]
+    url = f"/api/manuscripts/{article_id}"
+    assert client.post(f"{url}/check", headers=writer).status_code == 200
+    submitted = client.post(f"{url}/actions", headers=writer, json={
+        "action": "SUBMIT", "version": 1, "next_reviewer": "沈佳",
+    })
+    assert submitted.status_code == 200, submitted.text
+    self_pass = client.post(f"{url}/actions", headers=tokens["REVIEW_L1"], json={
+        "action": "PASS", "version": 1, "next_reviewer": "沈佳",
+    })
+    assert self_pass.status_code == 422
+    assert "不能将稿件转交给自己" in self_pass.json()["detail"]
+
+
+def test_returned_manuscript_adoption_apply_allows_recheck_and_resubmit(env):
+    client, tokens, _ = env
+    writer = tokens["WRITER"]
+    created = client.post(
+        "/api/manuscripts/text",
+        headers=writer,
+        json={"paragraphs": ["本校举办了最顶级的开放日活动，热烈欢迎大家。"]},
+    )
+    article_id = created.json()["article_id"]
+    url = f"/api/manuscripts/{article_id}"
+    assert client.post(f"{url}/check", headers=writer).status_code == 200
+    assert client.post(f"{url}/actions", headers=writer, json={"action": "SUBMIT", "version": 1}).status_code == 200
+    assert client.post(
+        f"{url}/actions",
+        headers=tokens["REVIEW_L1"],
+        json={"action": "RETURN", "version": 1, "note": "去掉绝对化表述"},
+    ).status_code == 200
+
+    # 通过一键采纳直接改入正文，自动生成新版本 v2，无需上传 Word 文件
+    adopted = client.post(
+        f"{url}/adoptions",
+        headers=writer,
+        json={
+            "version": 1,
+            "action": "ADOPT",
+            "issue_id": "R1-01",
+            "paragraph_id": "P1",
+            "quote": "最顶级",
+            "suggestion": "高水平",
+            "apply": True,
+            "replacement": "高水平",
+        },
+    )
+    assert adopted.status_code == 200, adopted.text
+    article = adopted.json()["article"]
+    assert article["latest_version"] == 2
+    assert article["is_current_draft"] is True
+    assert article["check_fresh"] is False
+
+    # 复检最新正文后即可直接重新送审
+    assert client.post(f"{url}/check", headers=writer).status_code == 200
+    resubmitted = client.post(f"{url}/actions", headers=writer, json={"action": "RESUBMIT", "version": 2})
+    assert resubmitted.status_code == 200, resubmitted.text
+    assert resubmitted.json()["status"] == "IN_REVIEW"
+
+
+# ------------------------------------------------------------------ 12. 单位白名单 + 带护栏 Few-Shot 反馈进化
+
+
+def test_whitelist_filters_rule_and_ai_issues_and_is_idempotent(env, monkeypatch):
+    """白名单必须同时过滤规则引擎与 AI 批注误报，且重复加入白名单幂等不报错。"""
+    client, tokens, _ = env
+    writer = tokens["WRITER"]
+    reviewer = tokens["REVIEW_L1"]
+
+    # 1. 规则引擎单测：白名单词条自身不触发规则，且能过滤规则命中的“圆满成功”
+    paras = {"P1": "本次大会取得圆满成功，各位同学积极打卡体验。"}
+    base_issues = rules.scan_manuscript(paras)
+    base_quotes = {item["quote"] for item in base_issues}
+    assert "圆满成功" in base_quotes
+    assert "打卡" in base_quotes
+
+    entries_with_wl = list(rules.default_lexicon_entries()) + [
+        {
+            "id": "wl-1",
+            "word": "圆满成功",
+            "suggestion": "",
+            "replacement": None,
+            "note": "本单位允许表述",
+            "category": "WHITELIST",
+            "level": "LOW",
+            "enabled": True,
+        }
+    ]
+    filtered_issues = rules.scan_manuscript(paras, entries_with_wl)
+    filtered_quotes = {item["quote"] for item in filtered_issues}
+    assert "圆满成功" not in filtered_quotes
+    assert "打卡" in filtered_quotes
+
+    # 2. 端到端接口：忽略 AI 批注并传 add_to_whitelist=True，同步写入 WHITELIST 且幂等
+    created = client.post(
+        "/api/manuscripts/text",
+        headers=writer,
+        json={"title": "白名单测试稿", "paragraphs": ["我校岳麓山校区举办校园活动，取得圆满成功。"]},
+    )
+    article_id = created.json()["article_id"]
+
+    def fake_ai(*args, **kwargs):
+        return {
+            "issues": [
+                {
+                    "paragraph_id": "P1",
+                    "quote": "岳麓山校区",
+                    "category": "LOCATION",
+                    "title": "校区称谓待核实",
+                    "reason": "模拟 AI 误报本单位常用校区简称",
+                    "evidence": [],
+                    "suggestion": "核对校区全称",
+                    "replacement": None,
+                }
+            ]
+        }
+
+    monkeypatch.setattr(server_main, "review_docx_files", fake_ai)
+    first_check = client.post(f"/api/manuscripts/{article_id}/check", headers=writer)
+    assert first_check.status_code == 200, first_check.text
+    first_issues = first_check.json()["issues"]
+    ai_issue = next(item for item in first_issues if item["quote"] == "岳麓山校区")
+
+    # 首次忽略 + add_to_whitelist=True
+    disp1 = client.post(
+        f"/api/manuscripts/{article_id}/issues/{ai_issue['issue_id']}/disposition",
+        headers=writer,
+        json={"state": "IGNORED", "note": "常用校区名", "add_to_whitelist": True},
+    )
+    assert disp1.status_code == 200, disp1.text
+
+    # 重复加白名单（通过 disposition 和直接 POST /api/lexicon）均幂等不报错
+    disp2 = client.post(
+        f"/api/manuscripts/{article_id}/issues/{ai_issue['issue_id']}/disposition",
+        headers=writer,
+        json={"state": "IGNORED", "add_to_whitelist": True},
+    )
+    assert disp2.status_code == 200, disp2.text
+    dup_lex = client.post(
+        "/api/lexicon",
+        headers=reviewer,
+        json={"word": "岳麓山校区", "suggestion": "", "category": "WHITELIST", "level": "LOW"},
+    )
+    assert dup_lex.status_code == 201, dup_lex.text
+
+    lex = client.get("/api/lexicon", headers=reviewer).json()
+    wl_entries = [e for e in lex["entries"] if e["category"] == "WHITELIST" and e["word"] == "岳麓山校区"]
+    assert len(wl_entries) == 1
+    assert lex["feedback_count"] >= 2
+
+    # 再次同步核验与异步核验：AI 误报的“岳麓山校区”被 100% 过滤
+    second_check = client.post(f"/api/manuscripts/{article_id}/check", headers=writer)
+    assert second_check.status_code == 200, second_check.text
+    assert all(item["quote"] != "岳麓山校区" for item in second_check.json()["issues"])
+    assert any(item["quote"] == "圆满成功" for item in second_check.json()["issues"])
+
+    job = client.post(f"/api/manuscripts/{article_id}/check-jobs", headers=writer).json()
+    done = _wait_job(client, job["job_id"], writer)
+    assert done["status"] == "DONE"
+    assert all(item["quote"] != "岳麓山校区" for item in done["result"]["issues"])
+
+
+def test_few_shot_feedback_guardrail_and_prompt_injection(env, monkeypatch):
+    """防污染护栏：写稿人单次操作不进模型上下文；审稿人确认或重复确认>=2次可进入（最多5条），且默认 unit_feedback=None 100% 兼容。"""
+    client, tokens, _ = env
+    lex_store = server_main._lexicon_store()
+
+    # 1. 写稿人单次反馈 -> 被护栏拦下
+    lex_store.record_feedback(
+        quote="仅写稿人点过一次",
+        suggestion="忽略",
+        category="WORDING",
+        feedback_type="IGNORED",
+        actor_role="WRITER",
+        reason="个人习惯 13800138000",
+    )
+    assert lex_store.select_few_shot_feedback(limit=5) == []
+    # 验证脱敏（手机号被掩码）
+    raw_saved = lex_store.list_feedback()[0]
+    assert "13800138000" not in raw_saved["reason"]
+    assert "***" in raw_saved["reason"]
+
+    # 2. 写稿人重复确认 >= 2 次 -> 通过护栏
+    lex_store.record_feedback(
+        quote="仅写稿人点过一次",
+        suggestion="忽略",
+        category="WORDING",
+        feedback_type="IGNORED",
+        actor_role="WRITER",
+        reason="二次确认",
+    )
+    selected_repeat = lex_store.select_few_shot_feedback(limit=5)
+    assert len(selected_repeat) == 1
+    assert selected_repeat[0]["quote"] == "仅写稿人点过一次"
+
+    # 3. 审稿人角色确认 6 条不同反馈 -> 严格截断为最多 5 条
+    for idx in range(6):
+        lex_store.record_feedback(
+            quote=f"审稿人确认词条{idx}",
+            suggestion=f"规范写法{idx}",
+            category="TYPO",
+            feedback_type="ADOPTED",
+            actor_role="REVIEW_L1",
+            reason="高频错字",
+        )
+    selected = lex_store.select_few_shot_feedback(limit=5)
+    assert len(selected) == 5
+    assert all(item["quote"].startswith("审稿人确认词条") for item in selected)
+
+    # 4. 验证 ai_review.check_manuscript 默认 unit_feedback=None 不改动输入，传入时安全注入 unit_review_preferences
+    captured_calls: list[dict] = []
+
+    class SpyClient:
+        class _Chat:
+            class _Completions:
+                @staticmethod
+                def create(**kwargs):
+                    captured_calls.append(kwargs)
+                    return _stub_openai('{"issues": []}').chat.completions.create()
+
+            completions = _Completions()
+
+        chat = _Chat()
+
+    paragraphs = {"P1": "测试正文段落。"}
+    ai_review.check_manuscript(SpyClient(), paragraphs, {}, strict=False)
+    assert "unit_review_preferences" not in json.loads(captured_calls[0]["messages"][1]["content"])
+    assert "unit_review_preferences" not in captured_calls[0]["messages"][0]["content"]
+
+    ai_review.check_manuscript(SpyClient(), paragraphs, {}, unit_feedback=selected, strict=False)
+    user_payload = json.loads(captured_calls[1]["messages"][1]["content"])
+    assert "unit_review_preferences" in user_payload
+    assert 1 <= len(user_payload["unit_review_preferences"]) <= 5
+    assert "unit_review_preferences" in captured_calls[1]["messages"][0]["content"]
+
+    # 5. 验证线上审稿接口自动将护栏筛选后的 unit_feedback 传给 review_docx_files
+    received_feedback: list[list[dict] | None] = []
+
+    def spy_review(client_arg, ms_path, mat_paths, *, paragraphs=None, review_note=None, unit_feedback=None, strict=True):
+        received_feedback.append(unit_feedback)
+        return {"issues": []}
+
+    monkeypatch.setattr(server_main, "review_docx_files", spy_review)
+    created = client.post(
+        "/api/manuscripts/text",
+        headers=tokens["WRITER"],
+        json={"title": "护栏注入联调稿", "paragraphs": ["测试护栏注入。"]},
+    )
+    aid = created.json()["article_id"]
+    assert client.post(f"/api/manuscripts/{aid}/check", headers=tokens["WRITER"]).status_code == 200
+    assert received_feedback and received_feedback[0] is not None
+    assert len(received_feedback[0]) == 5
+
+
+def test_feedback_cap_100_and_demo_reset(env):
+    """反馈持久化最多保留最近 100 条，且演示重置时一并清空。"""
+    client, tokens, _ = env
+    lex_store = server_main._lexicon_store()
+    for i in range(115):
+        lex_store.record_feedback(
+            quote=f"反馈词条{i:03d}",
+            suggestion="建议",
+            category="WORDING",
+            feedback_type="ADOPTED",
+            actor_role="REVIEW_L2",
+            reason="测试",
+        )
+    saved = lex_store.list_feedback()
+    assert len(saved) == 100
+    assert saved[0]["quote"] == "反馈词条114"
+
+    lex_store.reset()
+    assert lex_store.list_feedback() == []
+    assert client.get("/api/lexicon", headers=tokens["WRITER"]).json()["feedback_count"] == 0
+
+
+def test_adoption_feedback_and_sync_to_lexicon_dedup_and_log(env, monkeypatch):
+    """审稿人一键采纳后静默写入脱敏反馈，并支持同步到 TYPO/WORDING 词库、自动去重与留痕查询。"""
+    client, tokens, _ = env
+    writer = tokens["WRITER"]
+    reviewer = tokens["REVIEW_L1"]
+
+    created = client.post(
+        "/api/manuscripts/text",
+        headers=writer,
+        json={"title": "采纳同步词库测试稿", "paragraphs": ["我校师生在科研攻关中表现出卓越的创新能耐。"]},
+    )
+    article_id = created.json()["article_id"]
+
+    def fake_ai(*args, **kwargs):
+        return {
+            "issues": [
+                {
+                    "paragraph_id": "P1",
+                    "quote": "创新能耐",
+                    "category": "WORDING",
+                    "title": "口语化表述宜规范",
+                    "reason": "建议改为书面语 `创新能力` <script> 13912345678",
+                    "evidence": [],
+                    "suggestion": "创新能力",
+                    "replacement": "创新能力",
+                }
+            ]
+        }
+
+    monkeypatch.setattr(server_main, "review_docx_files", fake_ai)
+    chk = client.post(f"/api/manuscripts/{article_id}/check", headers=writer)
+    assert chk.status_code == 200, chk.text
+    issue = next(item for item in chk.json()["issues"] if item["quote"] == "创新能耐")
+
+    # 送审给审稿人沈佳，由审稿人执行一键采纳并替换正文
+    assert client.post(
+        f"/api/manuscripts/{article_id}/actions",
+        headers=writer,
+        json={"action": "SUBMIT", "version": 1, "next_reviewer": "沈佳"},
+    ).status_code == 200
+
+    adopted = client.post(
+        f"/api/manuscripts/{article_id}/adoptions",
+        headers=reviewer,
+        json={
+            "version": 1,
+            "action": "ADOPT",
+            "issue_id": issue["issue_id"],
+            "paragraph_id": "P1",
+            "quote": "创新能耐",
+            "suggestion": "创新能力",
+            "apply": True,
+            "replacement": "创新能力",
+        },
+    )
+    assert adopted.status_code == 200, adopted.text
+    assert "创新能力" in adopted.json()["article"]["paragraphs"]["P1"]
+
+    # 核验静默写入 unit_feedback.json：已清洗反引号/尖括号/手机号，且审稿人反馈直接通过护栏
+    lex_store = server_main._lexicon_store()
+    fb_list = lex_store.list_feedback()
+    assert fb_list and fb_list[0]["quote"] == "创新能耐"
+    assert fb_list[0]["feedback_type"] == "ADOPTED"
+    assert fb_list[0]["actor_role"] == "REVIEW_L1"
+    assert "`" not in fb_list[0]["reason"]
+    assert "<" not in fb_list[0]["reason"]
+    assert "13912345678" not in fb_list[0]["reason"]
+    few_shot = lex_store.select_few_shot_feedback(limit=5)
+    assert any(item["quote"] == "创新能耐" for item in few_shot)
+
+    # 模拟点击「同步到词库」：首次写入 WORDING -> 201；重复写入 -> 409 去重保护
+    sync1 = client.post(
+        "/api/lexicon",
+        headers=reviewer,
+        json={
+            "word": "创新能耐",
+            "suggestion": "创新能力",
+            "replacement": "创新能力",
+            "note": "审稿采纳同步词库",
+            "category": "WORDING",
+            "level": "LOW",
+        },
+    )
+    assert sync1.status_code == 201, sync1.text
+    sync_dup = client.post(
+        "/api/lexicon",
+        headers=reviewer,
+        json={
+            "word": "创新能耐",
+            "suggestion": "创新能力",
+            "replacement": "创新能力",
+            "note": "重复同步",
+            "category": "WORDING",
+            "level": "LOW",
+        },
+    )
+    assert sync_dup.status_code == 409
+
+    # 验证词库分类统计、筛选与维护日志
+    lex = client.get("/api/lexicon", headers=reviewer).json()
+    assert lex["feedback_count"] >= 1
+    wording_entries = [e for e in lex["entries"] if e["category"] == "WORDING" and e["word"] == "创新能耐"]
+    assert len(wording_entries) == 1
+    wording_cat = next(c for c in lex["categories"] if c["key"] == "WORDING")
+    assert wording_cat["count"] == sum(1 for e in lex["entries"] if e["category"] == "WORDING")
+
+    log = client.get("/api/lexicon/log", headers=reviewer).json()["log"]
+    assert log[0]["action"] == "CREATE"
+    assert log[0]["word"] == "创新能耐"
+    assert "新增词条" in log[0]["detail"]
+
+
+def test_cross_article_consensus_auto_promotion_guardrails(env, monkeypatch):
+    """跨不同稿件共识（>= 2 篇不同 article_id）自动沉淀词库与白名单，严格覆盖 4 个边界场景。"""
+    client, tokens, _ = env
+    writer = tokens["WRITER"]
+    reviewer = tokens["REVIEW_L1"]
+
+    def _create_and_submit(title: str, body: str, ai_issues: list[dict]) -> tuple[str, list[dict]]:
+        monkeypatch.setattr(server_main, "review_docx_files", lambda *a, **kw: {"issues": ai_issues})
+        created = client.post("/api/manuscripts/text", headers=writer, json={"title": title, "paragraphs": [body]})
+        aid = created.json()["article_id"]
+        chk = client.post(f"/api/manuscripts/{aid}/check", headers=writer)
+        assert chk.status_code == 200, chk.text
+        issues = chk.json()["issues"]
+        assert client.post(
+            f"/api/manuscripts/{aid}/actions",
+            headers=writer,
+            json={"action": "SUBMIT", "version": 1, "next_reviewer": "沈佳"},
+        ).status_code == 200
+        return aid, issues
+
+    def _lex_entries() -> list[dict]:
+        return client.get("/api/lexicon", headers=reviewer).json()["entries"]
+
+    # ---- 场景 1 & 2：单篇稿件忽略/采纳 + 同篇反复撤销重做多次 -> 均绝不入全局词库 ----
+    a1_issues_raw = [
+        {
+            "paragraph_id": "P1",
+            "quote": "岳麓书院讲坛",
+            "category": "LOCATION",
+            "title": "专名待核实",
+            "reason": "本单位常用品牌栏目名",
+            "evidence": [],
+            "suggestion": "核对名称",
+            "replacement": None,
+        },
+        {
+            "paragraph_id": "P1",
+            "quote": "实干巧劲",
+            "category": "WORDING",
+            "title": "口语化词组",
+            "reason": "建议用书面表达",
+            "evidence": [],
+            "suggestion": "务实举措",
+            "replacement": "务实举措",
+        },
+        {
+            "paragraph_id": "P1",
+            "quote": "笔误错辞",
+            "category": "TYPO",
+            "title": "疑似错别字",
+            "reason": "应写作笔误错词",
+            "evidence": [],
+            "suggestion": "笔误错词",
+            "replacement": "笔误错词",
+        },
+        {
+            "paragraph_id": "P1",
+            "quote": "450名师生",
+            "category": "COUNT",
+            "title": "人数待核实",
+            "reason": "核对签到人数",
+            "evidence": [],
+            "suggestion": "460名师生",
+            "replacement": "460名师生",
+        },
+        {
+            "paragraph_id": "P1",
+            "quote": "这是一段超过十二个字的长句改写测试表述",
+            "category": "WORDING",
+            "title": "长句偏口语",
+            "reason": "建议精简",
+            "evidence": [],
+            "suggestion": "这是一段精简后的规范书面语表达测试",
+            "replacement": "这是一段精简后的规范书面语表达测试",
+        },
+    ]
+    body_text = (
+        "岳麓书院讲坛围绕实干巧劲展开，避免笔误错辞，共有450名师生参加，"
+        "这是一段超过十二个字的长句改写测试表述。"
+    )
+    a1_id, a1_issues = _create_and_submit("稿件A", body_text, a1_issues_raw)
+    iss_wl_1 = next(i for i in a1_issues if i["quote"] == "岳麓书院讲坛")
+    iss_wd_1 = next(i for i in a1_issues if i["quote"] == "实干巧劲")
+    iss_tp_1 = next(i for i in a1_issues if i["quote"] == "笔误错辞")
+    iss_cnt_1 = next(i for i in a1_issues if i["quote"] == "450名师生")
+    iss_long_1 = next(i for i in a1_issues if i["quote"] == "这是一段超过十二个字的长句改写测试表述")
+
+    # 同篇反复忽略 -> 取消 -> 再忽略多次：按 article_id 去重，绝不入白名单
+    for _ in range(3):
+        r_ign = client.post(
+            f"/api/manuscripts/{a1_id}/issues/{iss_wl_1['issue_id']}/disposition",
+            headers=reviewer,
+            json={"state": "IGNORED"},
+        )
+        assert r_ign.status_code == 200 and r_ign.json()["lexicon_promoted"] is None
+        assert client.post(
+            f"/api/manuscripts/{a1_id}/issues/{iss_wl_1['issue_id']}/disposition",
+            headers=reviewer,
+            json={"state": "OPEN"},
+        ).status_code == 200
+    assert not any(e["word"] == "岳麓书院讲坛" for e in _lex_entries())
+
+    # 同篇反复采纳 -> 撤销 -> 再采纳：按 article_id 去重，绝不入 TYPO / WORDING
+    for _ in range(2):
+        r_ad = client.post(
+            f"/api/manuscripts/{a1_id}/adoptions",
+            headers=reviewer,
+            json={
+                "version": 1,
+                "action": "ADOPT",
+                "issue_id": iss_wd_1["issue_id"],
+                "paragraph_id": "P1",
+                "quote": "实干巧劲",
+                "suggestion": "务实举措",
+                "apply": True,
+                "replacement": "务实举措",
+            },
+        )
+        assert r_ad.status_code == 200 and r_ad.json()["lexicon_promoted"] is None
+        assert client.post(
+            f"/api/manuscripts/{a1_id}/adoptions",
+            headers=reviewer,
+            json={"version": 1, "action": "UNDO", "issue_id": iss_wd_1["issue_id"], "apply": True},
+        ).status_code == 200
+    assert not any(e["word"] == "实干巧劲" for e in _lex_entries())
+
+    # 单篇采纳 TYPO、COUNT、长句 -> 都不入词库
+    for iss_obj, rep in (
+        (iss_tp_1, "笔误错词"),
+        (iss_cnt_1, "460名师生"),
+        (iss_long_1, "这是一段精简后的规范书面语表达测试"),
+    ):
+        resp = client.post(
+            f"/api/manuscripts/{a1_id}/adoptions",
+            headers=reviewer,
+            json={
+                "version": 1,
+                "action": "ADOPT",
+                "issue_id": iss_obj["issue_id"],
+                "paragraph_id": "P1",
+                "quote": iss_obj["quote"],
+                "suggestion": rep,
+                "apply": True,
+                "replacement": rep,
+            },
+        )
+        assert resp.status_code == 200 and resp.json()["lexicon_promoted"] is None
+    assert not any(e["word"] in ("笔误错辞", "450名师生", "这是一段超过十二个字的长句改写测试表述") for e in _lex_entries())
+
+    # ---- 场景 3 & 4：第 2 篇不同稿件一致操作 ----
+    a2_id, a2_issues = _create_and_submit("稿件B", body_text, a1_issues_raw)
+    iss_wl_2 = next(i for i in a2_issues if i["quote"] == "岳麓书院讲坛")
+    iss_wd_2 = next(i for i in a2_issues if i["quote"] == "实干巧劲")
+    iss_tp_2 = next(i for i in a2_issues if i["quote"] == "笔误错辞")
+    iss_cnt_2 = next(i for i in a2_issues if i["quote"] == "450名师生")
+    iss_long_2 = next(i for i in a2_issues if i["quote"] == "这是一段超过十二个字的长句改写测试表述")
+
+    # 跨 2 篇一致忽略短词 -> 自动写入 WHITELIST
+    r_wl2 = client.post(
+        f"/api/manuscripts/{a2_id}/issues/{iss_wl_2['issue_id']}/disposition",
+        headers=reviewer,
+        json={"state": "IGNORED"},
+    )
+    assert r_wl2.status_code == 200
+    assert r_wl2.json()["lexicon_promoted"]["category"] == "WHITELIST"
+    assert r_wl2.json()["lexicon_promoted"]["word"] == "岳麓书院讲坛"
+
+    # 跨 2 篇审稿人一致采纳 WORDING / TYPO 短词 -> 自动写入 WORDING / TYPO
+    r_wd2 = client.post(
+        f"/api/manuscripts/{a2_id}/adoptions",
+        headers=reviewer,
+        json={
+            "version": 1,
+            "action": "ADOPT",
+            "issue_id": iss_wd_2["issue_id"],
+            "paragraph_id": "P1",
+            "quote": "实干巧劲",
+            "suggestion": "务实举措",
+            "apply": True,
+            "replacement": "务实举措",
+        },
+    )
+    assert r_wd2.status_code == 200
+    assert r_wd2.json()["lexicon_promoted"]["category"] == "WORDING"
+
+    r_tp2 = client.post(
+        f"/api/manuscripts/{a2_id}/adoptions",
+        headers=reviewer,
+        json={
+            "version": 1,
+            "action": "ADOPT",
+            "issue_id": iss_tp_2["issue_id"],
+            "paragraph_id": "P1",
+            "quote": "笔误错辞",
+            "suggestion": "笔误错词",
+            "apply": True,
+            "replacement": "笔误错词",
+        },
+    )
+    assert r_tp2.status_code == 200
+    assert r_tp2.json()["lexicon_promoted"]["category"] == "TYPO"
+
+    # 场景 4：跨 2 篇但属于事实/数字（COUNT）或长句（>12 字） -> 严格拦截不入词库
+    for iss_obj, rep in (
+        (iss_cnt_2, "460名师生"),
+        (iss_long_2, "这是一段精简后的规范书面语表达测试"),
+    ):
+        r_blocked = client.post(
+            f"/api/manuscripts/{a2_id}/adoptions",
+            headers=reviewer,
+            json={
+                "version": 1,
+                "action": "ADOPT",
+                "issue_id": iss_obj["issue_id"],
+                "paragraph_id": "P1",
+                "quote": iss_obj["quote"],
+                "suggestion": rep,
+                "apply": True,
+                "replacement": rep,
+            },
+        )
+        assert r_blocked.status_code == 200
+        assert r_blocked.json()["lexicon_promoted"] is None
+
+    # 校验词库内容与留痕日志
+    entries = _lex_entries()
+    wl_e = next(e for e in entries if e["category"] == "WHITELIST" and e["word"] == "岳麓书院讲坛")
+    wd_e = next(e for e in entries if e["category"] == "WORDING" and e["word"] == "实干巧劲")
+    tp_e = next(e for e in entries if e["category"] == "TYPO" and e["word"] == "笔误错辞")
+    assert wl_e["note"] == "跨多篇稿件一致忽略自动沉淀"
+    assert wd_e["note"] == "跨多篇稿件一致采纳自动沉淀" and wd_e["replacement"] == "务实举措"
+    assert tp_e["note"] == "跨多篇稿件一致采纳自动沉淀" and tp_e["replacement"] == "笔误错词"
+    assert not any(e["word"] in ("450名师生", "这是一段超过十二个字的长句改写测试表述") for e in entries)
+
+    logs = client.get("/api/lexicon/log", headers=reviewer).json()["log"]
+    details = [item["detail"] for item in logs[:3]]
+    assert any("跨多篇稿件一致采纳自动沉淀" in d and "笔误错辞" in d for d in details)
+    assert any("跨多篇稿件一致采纳自动沉淀" in d and "实干巧劲" in d for d in details)
+    assert any("跨多篇稿件一致忽略自动沉淀" in d and "岳麓书院讲坛" in d for d in details)

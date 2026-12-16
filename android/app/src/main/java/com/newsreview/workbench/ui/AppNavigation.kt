@@ -354,6 +354,7 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
                         vm = vm,
                         articleId = id,
                         onBack = { navController.popScreen(entry) },
+                        onEdit = { navController.navigate(Routes.edit(id)) },
                         onSent = {
                             navController.navigate(Routes.article(id)) {
                                 popUpTo(Routes.HOME)

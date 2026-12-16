@@ -17,11 +17,18 @@ data class WordUpload(val name: String, val open: () -> InputStream)
 /** 送审选人名单项。 */
 data class ReviewerOption(val role: String, val name: String)
 
-/** 词库响应（含权限与分类统计）。 */
+/** 词库响应（含权限、分类统计与已学习反馈条数）。 */
 data class LexiconPayload(
     val entries: List<LexiconEntry>,
     val canEdit: Boolean,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val feedbackCount: Int = 0
+)
+
+/** 批注处置 / 采纳写操作响应（附带后端是否触发跨多篇共识自动沉淀词库标记）。 */
+data class ArticleMutationResult(
+    val article: Article,
+    val lexiconPromoted: Boolean = false
 )
 
 /** 健康检查结果。 */
@@ -221,10 +228,21 @@ class WorkbenchApi(private val baseUrl: String) {
         json("/api/manuscripts/${article.id}/versions/$version/check", JSONObject())
     }
 
-    fun setDisposition(articleId: String, issueId: String, state: String, note: String = ""): Article {
+    fun setDisposition(
+        articleId: String,
+        issueId: String,
+        state: String,
+        note: String = "",
+        addToWhitelist: Boolean = false
+    ): ArticleMutationResult {
         val body = JSONObject().put("state", state)
         if (note.isNotBlank()) body.put("note", note)
-        return readArticle(json("/api/manuscripts/$articleId/issues/$issueId/disposition", body))
+        if (addToWhitelist) body.put("add_to_whitelist", true)
+        val resp = json("/api/manuscripts/$articleId/issues/$issueId/disposition", body)
+        return ArticleMutationResult(
+            article = readArticle(resp),
+            lexiconPromoted = resp.optJSONObject("lexicon_promoted") != null
+        )
     }
 
     fun action(
@@ -254,7 +272,7 @@ class WorkbenchApi(private val baseUrl: String) {
         suggestion: String? = null,
         apply: Boolean = false,
         replacement: String? = null
-    ): Article {
+    ): ArticleMutationResult {
         val body = JSONObject()
             .put("version", article.latestVersionNo ?: 1)
             .put("action", mode)
@@ -266,7 +284,11 @@ class WorkbenchApi(private val baseUrl: String) {
         if (replacement != null) body.put("replacement", replacement)
         val resp = json("/api/manuscripts/${article.id}/adoptions", body)
         val embedded = resp.optJSONObject("article")
-        return if (embedded != null) readArticle(embedded) else article(article.id)
+        val updated = if (embedded != null) readArticle(embedded) else article(article.id)
+        return ArticleMutationResult(
+            article = updated,
+            lexiconPromoted = resp.optJSONObject("lexicon_promoted") != null
+        )
     }
 
     fun deleteDraft(articleId: String) {
@@ -284,14 +306,22 @@ class WorkbenchApi(private val baseUrl: String) {
                 }
             )
         }
+        val addedChars = paragraphs.sumOf { para ->
+            para.ops.filter { it.op == "insert" }.sumOf { it.text.length }
+        }
+        val removedChars = paragraphs.sumOf { para ->
+            para.ops.filter { it.op == "delete" }.sumOf { it.text.length }
+        }
+        val changedParagraphs = paragraphs.count { it.type != "same" }.takeIf { it > 0 }
+            ?: (stats?.optInt("changed", 0) ?: 0)
         return VersionDiff(
             fromVersion = data.optInt("from_version", fromVersion),
             toVersion = data.optInt("to_version", toVersion),
             fromLabel = data.optString("from_label", "第 $fromVersion 版"),
             toLabel = data.optString("to_label", "第 $toVersion 版"),
-            addedChars = stats?.optInt("added", 0) ?: 0,
-            removedChars = stats?.optInt("removed", 0) ?: 0,
-            changedParagraphs = stats?.optInt("changed", 0) ?: 0,
+            addedChars = addedChars,
+            removedChars = removedChars,
+            changedParagraphs = changedParagraphs,
             paragraphs = paragraphs
         )
     }
@@ -302,7 +332,8 @@ class WorkbenchApi(private val baseUrl: String) {
         return LexiconPayload(
             entries = entries,
             canEdit = data.optBoolean("can_edit", false),
-            updatedAt = data.timestamp("updated_at")
+            updatedAt = data.timestamp("updated_at"),
+            feedbackCount = data.optInt("feedback_count", 0)
         )
     }
 
@@ -321,7 +352,8 @@ class WorkbenchApi(private val baseUrl: String) {
             .put("category", category)
             .put("level", level)
         if (!replacement.isNullOrBlank()) body.put("replacement", replacement)
-        return parseLexiconEntry(json("/api/lexicon", body))
+        val resp = json("/api/lexicon", body)
+        return parseLexiconEntry(resp.optJSONObject("entry") ?: resp)
     }
 
     fun updateLexicon(
@@ -342,7 +374,8 @@ class WorkbenchApi(private val baseUrl: String) {
         category?.let { body.put("category", it) }
         level?.let { body.put("level", it) }
         enabled?.let { body.put("enabled", it) }
-        return parseLexiconEntry(jsonPut("/api/lexicon/$entryId", body))
+        val resp = jsonPut("/api/lexicon/$entryId", body)
+        return parseLexiconEntry(resp.optJSONObject("entry") ?: resp)
     }
 
     fun deleteLexicon(entryId: String) {
@@ -355,10 +388,10 @@ class WorkbenchApi(private val baseUrl: String) {
                 at = item.timestamp("at"),
                 actor = item.optString("actor"),
                 role = item.optString("role"),
-                op = item.optString("op"),
+                op = item.optString("op").ifBlank { item.optString("action") },
                 word = item.optString("word"),
                 before = item.text("before"),
-                after = item.text("after")
+                after = item.text("after") ?: item.text("detail")
             )
         }
 

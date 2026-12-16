@@ -214,4 +214,45 @@ class TeamContactFlowTest {
         assertTrue(afterRemove.signedLine.orEmpty().contains("陈默"))
         assertTrue(afterRemove.chain.any { it.name == "陈默" })
     }
+
+    @Test
+    fun offlineSelfPassBlockedAndReturnedAdoptionCreatesNewDraftForResubmit() {
+        val repo = WorkbenchRepository()
+        repo.login(Role.WRITER)
+        val id = repo.importFromDocx(
+            title = "退回改稿与防自转闭环",
+            paragraphs = listOf("本次活动将再接再励，各单位师生热烈参与。"),
+            runInitialCheck = true
+        )
+        repo.submit(id, nextReviewer = "沈佳")
+
+        // 1. 审稿人沈佳不能将稿件转交给自己
+        repo.login(Role.REVIEW_L1)
+        assertFalse(repo.passToNext(id, nextReviewer = "沈佳"))
+        assertEquals("沈佳", repo.state.value.article(id)!!.handlerName)
+
+        // 2. 退回给写稿人
+        repo.returnToWriter(id, note = "修正错别字后再提交")
+        repo.login(Role.WRITER)
+        val returned = repo.state.value.article(id)!!
+        assertEquals(ArticleStatus.RETURNED, returned.status)
+        assertTrue(returned.needsRevisionBeforeResubmit)
+
+        // 3. 通过一键采纳直接改入正文 -> 自动生成未封存新版并标记核验过时
+        val typo = returned.findings.first { it.quote.contains("再接再励") }
+        repo.recordAdoption(id, typo.id, "ADOPT", replacementOverride = "再接再厉")
+        val afterAdopt = repo.state.value.article(id)!!
+        assertEquals(2, afterAdopt.versions.size)
+        assertFalse(afterAdopt.needsRevisionBeforeResubmit)
+        assertTrue(afterAdopt.isCheckStale)
+
+        // 4. 复检最新正文后核验恢复新鲜，可直接重新送审
+        repo.recheckLocal(id)
+        val rechecked = repo.state.value.article(id)!!
+        assertFalse(rechecked.isCheckStale)
+        assertFalse(rechecked.needsFreshCheckForSubmit)
+
+        repo.submit(id, nextReviewer = "沈佳")
+        assertEquals(ArticleStatus.IN_REVIEW, repo.state.value.article(id)!!.status)
+    }
 }

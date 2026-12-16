@@ -56,6 +56,45 @@ fun EditScreen(
         return
     }
 
+    if (article.status == ArticleStatus.SIGNED) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AppColors.PageBg)
+        ) {
+            ScreenTopBar(title = "稿件已签发锁定", subtitle = metaLine(article.title), onBack = onBack)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(AppSpacing.xl),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(AppRadius.card),
+                    color = AppColors.CardBg,
+                    border = BorderStroke(1.dp, AppColors.Line)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(AppSpacing.xl),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md)
+                    ) {
+                        Text("终稿已锁定，不可再编辑", style = AppType.h2, color = AppColors.Ink)
+                        Text(
+                            "本稿已完成终审签发并生成动态署名行，如需查看或导出请返回稿件详情页。",
+                            style = AppType.meta,
+                            color = AppColors.InkSoft
+                        )
+                        Button(onClick = onBack, shape = RoundedCornerShape(AppRadius.btn)) {
+                            Text("返回稿件详情")
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
     val isReviewerEdit = when (article.editMode) {
         "OWNER" -> false
         "REVIEWER" -> true
@@ -113,9 +152,9 @@ fun EditScreen(
             vm.notify("正文至少需要一段内容")
             return
         }
-        // 新建本地空白稿如果已连后端且还没在后端落盘，直接走 createFromText
+        // 新建本地空白稿如果已连后端且还没在后端落盘，直接走 createFromText 并清理临时占位稿
         if (state.connected && article.id.startsWith("a-local-")) {
-            vm.createFromText(title.trim(), paragraphs) { newId ->
+            vm.createFromText(title.trim(), paragraphs, replaceLocalId = article.id) { newId ->
                 vm.clearDraftCache(cacheKey)
                 afterSave(newId)
             }

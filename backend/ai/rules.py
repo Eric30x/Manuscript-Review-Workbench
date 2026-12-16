@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import date, datetime
 from typing import Any
 
@@ -17,6 +18,7 @@ LEXICON_CATEGORIES: tuple[tuple[str, str], ...] = (
     ("SENSITIVE", "错敏与禁用词"),
     ("WORDING", "规范用语"),
     ("ANONYMIZE", "匿名化提示"),
+    ("WHITELIST", "单位白名单"),
 )
 LEXICON_CATEGORY_KEYS: set[str] = {key for key, _ in LEXICON_CATEGORIES}
 VALID_LEVELS: set[str] = {"HIGH", "MEDIUM", "LOW"}
@@ -78,10 +80,10 @@ def default_lexicon_entries() -> list[dict[str, Any]]:
         _entry("lex-sens-06", "机密", "删去", None, "不宜出现在公开稿件中", "SENSITIVE", "HIGH"),
         _entry("lex-sens-07", "史上最", "改为具体表述", None, "宣传绝对化用语，新闻稿不宜使用", "SENSITIVE", "HIGH"),
         _entry("lex-sens-08", "世界领先", "改为可核查的表述并注明依据", None, "绝对化表述，需有依据", "SENSITIVE", "HIGH"),
-        _entry("lex-sens-09", "最佳", "改为具体评价", None, "绝对化表述，需有依据", "SENSITIVE", "MEDIUM"),
+        _entry("lex-sens-09", "最佳", "改为具体评价", None, "绝对化表述，需有依据（正常奖项名如“最佳组织奖”除外，默认关闭，按需开启）", "SENSITIVE", "MEDIUM", enabled=False),
         _entry("lex-sens-10", "独一无二", "改为具体表述", None, "绝对化表述，需有依据", "SENSITIVE", "MEDIUM"),
-        _entry("lex-sens-11", "国家级", "注明具体批复或依据", None, "需有明确依据，否则不宜使用", "SENSITIVE", "MEDIUM"),
-        _entry("lex-sens-12", "绝对", "改为具体表述", None, "绝对化表述，需有依据", "SENSITIVE", "MEDIUM"),
+        _entry("lex-sens-11", "国家级", "注明具体批复或依据", None, "常规荣誉/项目层级称谓易误报，默认关闭，按需开启", "SENSITIVE", "MEDIUM", enabled=False),
+        _entry("lex-sens-12", "绝对", "改为具体表述", None, "易命中“绝对值”等正常词，默认关闭，按需开启", "SENSITIVE", "MEDIUM", enabled=False),
         # ---- 新增错敏/新华社规范禁用词（8 条）----
         _entry("lex-sens-13", "台湾总统", "台湾地区领导人", "台湾地区领导人", "新华社涉台报道禁用表述", "SENSITIVE", "HIGH"),
         _entry("lex-sens-14", "北韩", "朝鲜", "朝鲜", "新华社规范称谓，正式稿件应使用“朝鲜”", "SENSITIVE", "HIGH"),
@@ -95,10 +97,10 @@ def default_lexicon_entries() -> list[dict[str, Any]]:
         _entry("lex-word-01", "亲自", "删去", "", "“领导亲自出席”等表述宜精简为“出席”", "WORDING", "LOW"),
         _entry("lex-word-02", "莅临", "出席 / 到访", "出席", "平级或校内活动通常用“出席”", "WORDING", "MEDIUM"),
         _entry("lex-word-03", "圆满成功", "顺利举行", "顺利举行", "活动类稿件宜用中性表述", "WORDING", "LOW"),
-        _entry("lex-word-04", "喜讯", "消息", "消息", "正式稿件宜用中性词", "WORDING", "LOW"),
-        _entry("lex-word-05", "同学们", "学生 / 与会学生", "学生", "正式稿件避免口语化称呼", "WORDING", "LOW"),
-        _entry("lex-word-06", "搞", "开展", "开展", "口语词，书面稿宜用“开展”", "WORDING", "LOW"),
-        _entry("lex-word-07", "抓", "推进", "推进", "口语词，书面稿宜用“推进”", "WORDING", "LOW"),
+        _entry("lex-word-04", "喜讯", "消息", "消息", "正式稿件宜用中性词（默认关闭，按需开启）", "WORDING", "LOW", enabled=False),
+        _entry("lex-word-05", "同学们", "学生 / 与会学生", "学生", "校园讲话与报道中属常见称呼，默认关闭，按需开启", "WORDING", "LOW", enabled=False),
+        _entry("lex-word-06", "搞", "开展", "开展", "单字子串易误伤正常词，默认关闭，按需开启", "WORDING", "LOW", enabled=False),
+        _entry("lex-word-07", "抓", "推进", "推进", "单字子串易误伤“抓好/抓住/抓手”等正式词，默认关闭，按需开启", "WORDING", "LOW", enabled=False),
         _entry("lex-word-08", "贵校", "本校", "本校", "校内稿件不宜自称“贵校”", "WORDING", "MEDIUM"),
         # ---- 新增规范用语（7 条）----
         _entry("lex-word-09", "圆满落幕", "顺利闭幕", "顺利闭幕", "活动收尾宜用客观中性表述", "WORDING", "LOW"),
@@ -108,11 +110,11 @@ def default_lexicon_entries() -> list[dict[str, Any]]:
         _entry("lex-word-13", "干货满满", "内容充实 / 针对性强", None, "网络口语，正式稿件宜改写", "WORDING", "LOW"),
         _entry("lex-word-14", "点赞", "肯定 / 好评", None, "口语化表述，正式报道宜改为客观评价", "WORDING", "LOW"),
         _entry("lex-word-15", "出圈", "广泛关注 / 受到好评", None, "网络流行语，正式新闻稿慎用", "WORDING", "LOW"),
-        # ---- 原 WordLists.kt：匿名化提示（4 条）----
-        _entry("lex-anon-01", "学院", "改为“本校”或经确认可公开的单位全称", None, "点名具体院系存在匿名化风险，需人工确认", "ANONYMIZE", "MEDIUM"),
-        _entry("lex-anon-02", "实验室", "改为“校内教学科研场所”等通用表述", None, "实验室名称易指向具体单位，需人工确认", "ANONYMIZE", "MEDIUM"),
-        _entry("lex-anon-03", "实验中心", "改为通用表述", None, "实验中心名称易指向具体单位，需人工确认", "ANONYMIZE", "MEDIUM"),
-        _entry("lex-anon-04", "创客中心", "改为通用表述", None, "创客中心名称易指向具体单位，需人工确认", "ANONYMIZE", "MEDIUM"),
+        # ---- 原 WordLists.kt：匿名化提示（4 条，默认关闭，仅盲审/脱敏专项开启，避免常规新闻刷屏误报）----
+        _entry("lex-anon-01", "学院", "改为“本校”或经确认可公开的单位全称", None, "点名具体院系存在匿名化风险，盲审场景可按需开启", "ANONYMIZE", "MEDIUM", enabled=False),
+        _entry("lex-anon-02", "实验室", "改为“校内教学科研场所”等通用表述", None, "实验室名称易指向具体单位，盲审场景可按需开启", "ANONYMIZE", "MEDIUM", enabled=False),
+        _entry("lex-anon-03", "实验中心", "改为通用表述", None, "实验中心名称易指向具体单位，盲审场景可按需开启", "ANONYMIZE", "MEDIUM", enabled=False),
+        _entry("lex-anon-04", "创客中心", "改为通用表述", None, "创客中心名称易指向具体单位，盲审场景可按需开启", "ANONYMIZE", "MEDIUM", enabled=False),
     ]
     return entries
 
@@ -127,7 +129,15 @@ _ASCII_PUNCT_MAP: dict[str, str] = {
     "!": "！",
 }
 _ASCII_PUNCT_RE = re.compile(r"(?<=[\u4e00-\u9fff])([,;:\?!])(?=[\u4e00-\u9fff])")
+_FULLWIDTH_DIGIT_RE = re.compile(r"[\uFF10-\uFF19]+")
 _DOUBLE_CN_PUNCT_RE = re.compile(r"(，，|。。|；；|：：|？？|！！)")
+_ORG_FULL_UNI_RE = re.compile(
+    r"([\u4e00-\u9fff]{2,6}(?:理工|科技|师范|农业|农林|医科|工业|财经|政法|交通|航空航天|海洋|邮电|石油|矿业|建筑|外国语|中医药|民族|传媒))大学"
+)
+_ORG_SAFE_FOLLOW: tuple[str, ...] = (
+    "大学", "学院", "附属", "附中", "附小", "医院", "新闻", "校报", "出版",
+    "学子", "校园", "师生", "学生", "教师", "精神", "文化", "杯", "网", "人",
+)
 _DUP_FUNC_WORD_RE = re.compile(r"(的的|了了|是是|在在|和和)")
 _DATE_WEEKDAY_RE = re.compile(
     r"(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]\s*([（(])\s*(星期|周|礼拜)([一二三四五六日天])\s*([）)])"
@@ -189,7 +199,10 @@ def _scan_lexicon(
     """词库最长优先非重叠扫描。"""
     active = [
         item for item in entries
-        if item.get("enabled", True) and isinstance(item.get("word"), str) and item["word"]
+        if item.get("enabled", True)
+        and (item.get("category") or "").strip().upper() != "WHITELIST"
+        and isinstance(item.get("word"), str)
+        and item["word"]
     ]
     if not active:
         return
@@ -464,6 +477,116 @@ def _scan_counts(paragraphs: dict[str, str], issues: list[dict[str, Any]]) -> No
                 )
 
 
+def _scan_fullwidth_digits(paragraphs: dict[str, str], issues: list[dict[str, Any]]) -> None:
+    """扫描中文正文中误用的全角阿拉伯数字（０-９），统一规范为半角数字。"""
+    for pid, text in paragraphs.items():
+        for match in _FULLWIDTH_DIGIT_RE.finditer(text):
+            quote = match.group(0)
+            replacement = unicodedata.normalize("NFKC", quote)
+            issues.append(
+                _make_rule_issue(
+                    index=len(issues) + 1,
+                    paragraph_id=pid,
+                    quote=quote,
+                    char_start=match.start(),
+                    category="PUNCT",
+                    title="全角数字应改为半角",
+                    reason=f"正文中误用了全角数字“{quote}”，中文出版与新闻稿件应统一使用半角阿拉伯数字“{replacement}”。",
+                    suggestion=f"改为半角数字“{replacement}”。",
+                    risk="MEDIUM",
+                    replacement=replacement,
+                )
+            )
+
+
+def _scan_org_name_consistency(paragraphs: dict[str, str], issues: list[dict[str, Any]]) -> None:
+    """扫描同一稿件中高校/机构全称与截断简称混用问题（如全文多处用完整校名，个别处截去“大学”）。"""
+    full_counts: dict[str, int] = {}
+    for text in paragraphs.values():
+        for match in _ORG_FULL_UNI_RE.finditer(text):
+            full_name = match.group(0)
+            full_counts[full_name] = full_counts.get(full_name, 0) + 1
+
+    for full_name, count in full_counts.items():
+        if count < 1:
+            continue
+        stem = full_name[:-2]
+        # 若稿件已显式声明“简称”，则允许后续使用该简称
+        if any(("简称" in txt and stem in txt) for txt in paragraphs.values()):
+            continue
+        for pid, text in paragraphs.items():
+            pos = 0
+            while True:
+                idx = text.find(stem, pos)
+                if idx < 0:
+                    break
+                after = text[idx + len(stem):]
+                if not any(after.startswith(sf) for sf in _ORG_SAFE_FOLLOW):
+                    issues.append(
+                        _make_rule_issue(
+                            index=len(issues) + 1,
+                            paragraph_id=pid,
+                            quote=stem,
+                            char_start=idx,
+                            category="WORDING",
+                            title="单位全简称前后不统一",
+                            reason=f"全文已多处使用完整全称“{full_name}”且未声明简称，此处单独使用简称“{stem}”导致称谓不统一。",
+                            suggestion=f"建议统一为全称“{full_name}”。",
+                            risk="MEDIUM",
+                            replacement=full_name,
+                        )
+                    )
+                pos = idx + len(stem)
+
+
+def extract_whitelist_words(entries: list[dict[str, Any]] | None) -> list[str]:
+    """提取已启用的单位白名单词条（去重保序）。"""
+    if not entries:
+        return []
+    words: list[str] = []
+    seen: set[str] = set()
+    for item in entries:
+        if not isinstance(item, dict) or not item.get("enabled", True):
+            continue
+        if (item.get("category") or "").strip().upper() != "WHITELIST":
+            continue
+        raw_word = item.get("word")
+        word = raw_word.strip() if isinstance(raw_word, str) else ""
+        if word and word not in seen:
+            seen.add(word)
+            words.append(word)
+    return words
+
+
+def is_whitelisted_quote(quote: str | None, whitelist_words: list[str]) -> bool:
+    """判定批注原句是否命中单位白名单（单字仅精确匹配，2 字及以上支持精确或子串命中）。"""
+    if not whitelist_words or not isinstance(quote, str):
+        return False
+    clean_quote = quote.strip()
+    if not clean_quote:
+        return False
+    for word in whitelist_words:
+        if clean_quote == word:
+            return True
+        if len(word) >= 2 and word in clean_quote:
+            return True
+    return False
+
+
+def filter_whitelisted_issues(
+    issues: list[dict[str, Any]],
+    entries: list[dict[str, Any]] | None,
+) -> list[dict[str, Any]]:
+    """过滤 quote 命中已启用单位白名单的批注。"""
+    whitelist_words = extract_whitelist_words(entries)
+    if not whitelist_words:
+        return list(issues)
+    return [
+        item for item in issues
+        if not (isinstance(item, dict) and is_whitelisted_quote(item.get("quote"), whitelist_words))
+    ]
+
+
 def scan_manuscript(
     paragraphs: dict[str, str], entries: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
@@ -472,7 +595,9 @@ def scan_manuscript(
     issues: list[dict[str, Any]] = []
     _scan_lexicon(paragraphs, lexicon, issues)
     _scan_punctuation(paragraphs, issues)
+    _scan_fullwidth_digits(paragraphs, issues)
+    _scan_org_name_consistency(paragraphs, issues)
     _scan_duplicated_words(paragraphs, issues)
     _scan_dates(paragraphs, issues)
     _scan_counts(paragraphs, issues)
-    return issues
+    return filter_whitelisted_issues(issues, lexicon)
