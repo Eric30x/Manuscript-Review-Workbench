@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 private const val KEY_DOCUMENT_FONT = "document_font_index"
+private const val CLOUD_URL = "https://moke-test.tailf0820d.ts.net"
 private const val KEY_SERVER_ADDRESS = "server_address"
 private const val KEY_SERVER_PASSWORD = "server_password"
 
@@ -39,15 +40,19 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
     val state: StateFlow<WorkbenchState> = repo.state
     private val settings = app.getSharedPreferences("workbench", 0)
     private var server: WorkbenchApi? = null
-    private var savedPassword: String = settings.getString(KEY_SERVER_PASSWORD, "").orEmpty()
+    // Only reuse a demo password saved for this exact service.
+    private var savedPassword: String = if (settings.getString(KEY_SERVER_ADDRESS, null) == CLOUD_URL) {
+        settings.getString(KEY_SERVER_PASSWORD, "").orEmpty()
+    } else {
+        settings.edit().remove(KEY_SERVER_PASSWORD).remove(KEY_SERVER_ADDRESS).apply()
+        ""
+    }
     private var checkPollJob: Job? = null
 
     init {
         repo.setTeamMembers(localContacts.getTeamMembers())
     }
 
-    val serverAddress: String
-        get() = settings.getString(KEY_SERVER_ADDRESS, "http://10.0.2.2:8000").orEmpty()
     val serverPasswordSaved: String
         get() = savedPassword
 
@@ -79,16 +84,11 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun loginServer(
         role: Role?,
-        address: String,
         password: String,
         account: String? = null,
         onReady: () -> Unit = {}
     ) {
-        val url = address.trim().trimEnd('/')
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
-            notify("请输入完整的后端地址，例如 http://10.0.2.2:8000")
-            return
-        }
+        val url = CLOUD_URL
         val api = WorkbenchApi(url)
         runNetwork(
             call = {
@@ -142,7 +142,7 @@ class WorkbenchViewModel(private val app: Application) : AndroidViewModel(app) {
             notify("请退出当前账号后重新登录")
             return
         }
-        loginServer(role, state.value.serverUrl, savedPassword, onReady = onSwitched)
+        loginServer(role, savedPassword, onReady = onSwitched)
     }
 
     /**

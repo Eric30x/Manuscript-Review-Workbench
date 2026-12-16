@@ -112,8 +112,8 @@ fun WorkbenchApp(vm: WorkbenchViewModel) {
         LoginScreen(
             vm = vm,
             onEnter = { role -> vm.login(role) },
-            onServerEnter = { role, address, password, account ->
-                vm.loginServer(role, address, password, account)
+            onServerEnter = { role, password, account ->
+                vm.loginServer(role, password, account)
             }
         )
         return

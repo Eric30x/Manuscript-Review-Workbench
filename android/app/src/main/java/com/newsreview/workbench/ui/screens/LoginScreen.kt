@@ -36,18 +36,17 @@ import com.newsreview.workbench.ui.theme.AppType
  * 入口页：
  * - 原创 AI 小搭档「小墨」带鲜活待机动画迎宾
  * - 支持直接选择进入身份（写稿人 / 编辑 / 指导老师 / 负责人），进应用后也可随时一键切换
- * - 支持「连接后端（实时 DeepSeek + 动态流转）」与「本地演示（零配置开箱体验）」双模式
+ * - 联机演示与成员登录统一使用墨核云端，保留本地演示
  */
 @Composable
 fun LoginScreen(
     vm: WorkbenchViewModel,
     onEnter: (Role) -> Unit,
-    onServerEnter: (Role?, String, String, String?) -> Unit
+    onServerEnter: (Role?, String, String?) -> Unit
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     var mode by remember { mutableIntStateOf(0) }
     var selectedRole by remember { mutableStateOf(Role.WRITER) }
-    var address by remember { mutableStateOf(vm.serverAddress.ifBlank { "http://10.0.2.2:8000" }) }
     var password by remember { mutableStateOf(vm.serverPasswordSaved) }
 
     var memberAccount by remember { mutableStateOf("") }
@@ -55,16 +54,16 @@ fun LoginScreen(
     val memberMode = mode == 1
     val connectedMode = mode != 2
     val missingConfig = connectedMode && (
-        address.isBlank() || if (memberMode) memberAccount.isBlank() || memberPassword.isBlank() else password.isBlank()
+        if (memberMode) memberAccount.isBlank() || memberPassword.isBlank() else password.isBlank()
     )
 
     fun enter() {
         vm.consumeNotice()
         when {
             !connectedMode -> onEnter(selectedRole)
-            missingConfig -> vm.notify("请填写服务地址和登录信息")
-            memberMode -> onServerEnter(null, address.trim(), memberPassword, memberAccount.trim())
-            else -> onServerEnter(selectedRole, address.trim(), password, null)
+            missingConfig -> vm.notify("请填写登录信息")
+            memberMode -> onServerEnter(null, memberPassword, memberAccount.trim())
+            else -> onServerEnter(selectedRole, password, null)
         }
     }
 
@@ -189,16 +188,6 @@ fun LoginScreen(
                     modifier = Modifier.padding(AppSpacing.md),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                 ) {
-                    OutlinedTextField(
-                        value = address,
-                        onValueChange = { address = it },
-                        label = { Text("后端服务地址") },
-                        placeholder = { Text("http://10.0.2.2:8000") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(AppRadius.btn),
-                        enabled = !state.busy
-                    )
                     if (memberMode) {
                         OutlinedTextField(
                             value = memberAccount,
@@ -280,7 +269,7 @@ fun LoginScreen(
         if (missingConfig) {
             Spacer(Modifier.height(AppSpacing.xs))
             Text(
-                text = "请填写服务地址及当前登录方式所需的信息。",
+                text = "请填写当前登录方式所需的信息。",
                 style = AppType.meta,
                 color = AppColors.Warn
             )

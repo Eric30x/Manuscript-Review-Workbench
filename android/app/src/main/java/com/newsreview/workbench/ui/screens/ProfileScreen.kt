@@ -258,7 +258,7 @@ fun ProfileScreen(
             onClick = onLogout,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("退出登录 / 更换服务地址", color = AppColors.Danger, fontWeight = FontWeight.Medium)
+            Text("退出登录", color = AppColors.Danger, fontWeight = FontWeight.Medium)
         }
     }
 
