@@ -87,15 +87,20 @@ fun HomeScreen(
     }
 
     val todoList = state.pendingForMe
-    val aiRiskArticles = state.articles.filter {
-        it.status != ArticleStatus.SIGNED && (!it.hasChecked || it.openFindingCount > 0)
+    // 首页指标口径按当前角色对齐：写稿人统计本人未签发稿件，审稿人统计轮到自己把关的待审稿件
+    val roleScopeArticles = if (isWriter) {
+        state.articles.filter { it.status != ArticleStatus.SIGNED }
+    } else {
+        todoList
     }
-    val totalOpenIssues = state.articles
-        .filter { it.status != ArticleStatus.SIGNED }
-        .sumOf { it.openFindingCount }
-    val aiSpotlight = todoList.firstOrNull { !it.hasChecked || it.openFindingCount > 0 }
+    val aiRiskArticles = roleScopeArticles.filter {
+        !it.hasChecked || it.isCheckStale || it.openFindingCount > 0
+    }
+    val totalOpenIssues = roleScopeArticles.sumOf { it.openFindingCount }
+    val aiSpotlight = todoList.firstOrNull { !it.hasChecked || it.isCheckStale || it.openFindingCount > 0 }
         ?: aiRiskArticles.firstOrNull()
-        ?: state.articles.firstOrNull()
+        ?: todoList.firstOrNull()
+        ?: if (isWriter) state.articles.firstOrNull() else state.mineOrParticipated.firstOrNull()
 
     Column(
         modifier = Modifier
@@ -276,7 +281,7 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onOpenTodo(TODO_SCOPE_ALL, TODO_STATUS_ALL, true) }
+                        .clickable { onOpenTodo(if (isWriter) TODO_SCOPE_ALL else TODO_SCOPE_TODO, TODO_STATUS_ALL, true) }
                         .padding(horizontal = 22.dp, vertical = 4.dp)
                 ) {
                     Text(

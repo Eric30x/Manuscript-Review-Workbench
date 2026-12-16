@@ -340,80 +340,64 @@ private fun DrawScope.drawXiaoMoExpression(
 
     when (mood) {
         MascotMood.IDLE -> {
-            // 不定期自然眨眼（0.21..0.245）+ 俏皮快速双眨（0.69..0.715 & 0.73..0.755）
+            // 自然眨眼（0.21..0.245）+ 俏皮双眨（0.69..0.715 & 0.73..0.755）
             val blinking = (idleCycle in 0.21f..0.245f) ||
                 (idleCycle in 0.69f..0.715f) ||
                 (idleCycle in 0.73f..0.755f)
-            // 好奇歪头时眼球微偏、轻盈灵动
-            val gazeX = curiousEnvelope * visorW * 0.048f + sin(idleCycle * 2f * PI.toFloat()) * visorW * 0.018f
-            val gazeY = -curiousEnvelope * visorH * 0.025f
-            val warmGoldEye = Color(0xFFFFE082)
+            // 轻微灵动视线偏移
+            val gazeX = curiousEnvelope * visorW * 0.032f + sin(idleCycle * 2f * PI.toFloat()) * visorW * 0.016f
+            val gazeY = -curiousEnvelope * visorH * 0.018f
+            val idleEyeColor = Color(0xFFFFE58F)
 
             if (blinking) {
-                // 弯弯的可爱闭眼小弧线（比生硬横线更有亲和力）
                 listOf(leftEyeX, rightEyeX).forEach { cx ->
                     val blinkArc = Path().apply {
-                        moveTo(cx - visorW * 0.088f, eyeY + visorH * 0.02f)
-                        quadraticTo(cx, eyeY - visorH * 0.09f, cx + visorW * 0.088f, eyeY + visorH * 0.02f)
+                        moveTo(cx - visorW * 0.082f, eyeY + visorH * 0.02f)
+                        quadraticTo(cx, eyeY - visorH * 0.085f, cx + visorW * 0.082f, eyeY + visorH * 0.02f)
                     }
-                    drawPath(blinkArc, warmGoldEye, style = Stroke(width = w * 0.032f, cap = StrokeCap.Round))
+                    drawPath(blinkArc, idleEyeColor, style = Stroke(width = w * 0.032f, cap = StrokeCap.Round))
                 }
             } else {
-                // 标志性圆润大眼（参考图温暖灵动风：柔和暖金光晕圆眼 + 灵动瞳孔 + 双高光星点）
-                val leftR = visorW * (0.092f + 0.010f * curiousEnvelope)
-                val rightR = visorW * 0.086f
-                listOf(leftEyeX to leftR, rightEyeX to rightR).forEach { (cx, r) ->
-                    val center = Offset(cx + gazeX * 0.45f, eyeY + gazeY * 0.45f)
-                    drawCircle(color = warmGoldEye, radius = r, center = center)
-                    // 深邃小瞳孔（随视线微移）
-                    val pupilCenter = Offset(center.x + gazeX * 0.55f, center.y + gazeY * 0.55f)
-                    drawCircle(color = AppColors.AiVisor, radius = r * 0.46f, center = pupilCenter)
-                    // 灵动白色高光点，瞬间赋予生命力
+                val eyeW = visorW * 0.118f
+                val eyeH = visorH * 0.24f
+                val eyeRadius = eyeW * 0.5f
+                listOf(leftEyeX, rightEyeX).forEach { cx ->
+                    val ex = cx + gazeX
+                    val ey = eyeY + gazeY
+                    // 统一的精致实心暖金胶囊眼（告别空心圈、大小眼与斜挑眉）
+                    drawRoundRect(
+                        color = idleEyeColor,
+                        topLeft = Offset(ex - eyeW * 0.5f, ey - eyeH * 0.5f),
+                        size = Size(eyeW, eyeH),
+                        cornerRadius = CornerRadius(eyeRadius, eyeRadius)
+                    )
+                    // 左上角单高光点
                     drawCircle(
-                        color = Color.White,
-                        radius = r * 0.24f,
-                        center = Offset(pupilCenter.x - r * 0.22f, pupilCenter.y - r * 0.24f)
-                    )
-                }
-                // 好奇歪头时右眼轻轻挑起一点小眉弧
-                if (curiousEnvelope > 0.15f) {
-                    drawLine(
-                        color = warmGoldEye.copy(alpha = curiousEnvelope * 0.92f),
-                        start = Offset(rightEyeX - visorW * 0.075f, eyeY - visorH * 0.23f),
-                        end = Offset(rightEyeX + visorW * 0.075f, eyeY - visorH * 0.17f),
-                        strokeWidth = w * 0.024f,
-                        cap = StrokeCap.Round
+                        color = Color.White.copy(alpha = 0.92f),
+                        radius = eyeW * 0.20f,
+                        center = Offset(ex - eyeW * 0.14f, ey - eyeH * 0.17f)
                     )
                 }
             }
 
-            // 淡粉可爱腮红
+            // 淡粉小巧腮红（与 ALERT 状态保持一致，克制不突兀）
             drawOval(
-                color = AppColors.AiBlush.copy(alpha = 0.52f),
-                topLeft = Offset(visorLeft + visorW * 0.09f, eyeY + visorH * 0.15f),
-                size = Size(visorW * 0.13f, visorH * 0.11f)
+                color = AppColors.AiBlush.copy(alpha = 0.24f),
+                topLeft = Offset(visorLeft + visorW * 0.135f, eyeY + visorH * 0.15f),
+                size = Size(visorW * 0.085f, visorH * 0.065f)
             )
             drawOval(
-                color = AppColors.AiBlush.copy(alpha = 0.52f),
+                color = AppColors.AiBlush.copy(alpha = 0.24f),
                 topLeft = Offset(visorLeft + visorW * 0.78f, eyeY + visorH * 0.15f),
-                size = Size(visorW * 0.13f, visorH * 0.11f)
+                size = Size(visorW * 0.085f, visorH * 0.065f)
             )
 
-            // 平时温柔甜笑，好奇歪头峰值时变成可爱小圆嘴 'o'
-            if (curiousEnvelope > 0.55f) {
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.94f),
-                    radius = visorW * 0.044f,
-                    center = Offset(mouthCenterX, mouthY),
-                    style = Stroke(width = w * 0.025f)
-                )
-            } else {
-                val smile = Path().apply {
-                    moveTo(mouthCenterX - visorW * 0.105f, mouthY - visorH * 0.02f)
-                    quadraticTo(mouthCenterX, mouthY + visorH * 0.12f, mouthCenterX + visorW * 0.105f, mouthY - visorH * 0.02f)
-                }
-                drawPath(smile, Color.White.copy(alpha = 0.94f), style = Stroke(width = w * 0.028f, cap = StrokeCap.Round))
+            // 温和亲切的小微笑
+            val smile = Path().apply {
+                moveTo(mouthCenterX - visorW * 0.095f, mouthY - visorH * 0.015f)
+                quadraticTo(mouthCenterX, mouthY + visorH * 0.105f, mouthCenterX + visorW * 0.095f, mouthY - visorH * 0.015f)
             }
+            drawPath(smile, Color.White.copy(alpha = 0.94f), style = Stroke(width = w * 0.028f, cap = StrokeCap.Round))
         }
 
         MascotMood.SCANNING -> {
@@ -458,43 +442,56 @@ private fun DrawScope.drawXiaoMoExpression(
         }
 
         MascotMood.ALERT -> {
-            // 标志性机灵提醒表情（对齐参考图：圆润大眼 + 右侧俏皮挑眉 + 可爱惊讶小圆嘴）
-            val alertBlink = idleCycle in 0.88f..0.91f
-            val alertEyeColor = Color(0xFFFFD166)
+            // 柔和可爱的机灵提醒表情：对称饱满的实心发光胶囊眼 + 亮白星点高光 + 淡粉腮红 + 轻微笑
+            val alertBlink = idleCycle in 0.88f..0.915f
+            val alertEyeColor = Color(0xFFFFE58F)
+            val gazeX = sin(activePhase * 2f * PI.toFloat()) * visorW * 0.022f
             if (alertBlink) {
                 listOf(leftEyeX, rightEyeX).forEach { cx ->
-                    drawLine(
-                        color = alertEyeColor,
-                        start = Offset(cx - visorW * 0.075f, eyeY),
-                        end = Offset(cx + visorW * 0.075f, eyeY),
-                        strokeWidth = w * 0.03f,
-                        cap = StrokeCap.Round
-                    )
+                    val blinkArc = Path().apply {
+                        moveTo(cx - visorW * 0.082f, eyeY + visorH * 0.02f)
+                        quadraticTo(cx, eyeY - visorH * 0.085f, cx + visorW * 0.082f, eyeY + visorH * 0.02f)
+                    }
+                    drawPath(blinkArc, alertEyeColor, style = Stroke(width = w * 0.032f, cap = StrokeCap.Round))
                 }
             } else {
-                drawCircle(color = alertEyeColor, radius = visorW * 0.092f, center = Offset(leftEyeX, eyeY))
-                drawCircle(color = AppColors.AiVisor, radius = visorW * 0.038f, center = Offset(leftEyeX + visorW * 0.016f, eyeY))
-                drawCircle(color = Color.White, radius = visorW * 0.018f, center = Offset(leftEyeX - visorW * 0.024f, eyeY - visorH * 0.04f))
-
-                drawCircle(color = alertEyeColor, radius = visorW * 0.078f, center = Offset(rightEyeX, eyeY + visorH * 0.02f))
-                drawCircle(color = AppColors.AiVisor, radius = visorW * 0.032f, center = Offset(rightEyeX + visorW * 0.014f, eyeY + visorH * 0.02f))
-                drawCircle(color = Color.White, radius = visorW * 0.015f, center = Offset(rightEyeX - visorW * 0.02f, eyeY - visorH * 0.015f))
+                val eyeW = visorW * 0.118f
+                val eyeH = visorH * 0.24f
+                val eyeRadius = eyeW * 0.5f
+                listOf(leftEyeX, rightEyeX).forEach { cx ->
+                    val ex = cx + gazeX
+                    // 精致克制的实心暖金胶囊眼（比例秀气、不显大）
+                    drawRoundRect(
+                        color = alertEyeColor,
+                        topLeft = Offset(ex - eyeW * 0.5f, eyeY - eyeH * 0.5f),
+                        size = Size(eyeW, eyeH),
+                        cornerRadius = CornerRadius(eyeRadius, eyeRadius)
+                    )
+                    // 左上角清透高光点
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.92f),
+                        radius = eyeW * 0.20f,
+                        center = Offset(ex - eyeW * 0.14f, eyeY - eyeH * 0.17f)
+                    )
+                }
             }
-            // 俏皮挑起的小眉毛
-            drawLine(
-                color = alertEyeColor,
-                start = Offset(rightEyeX - visorW * 0.085f, eyeY - visorH * 0.22f),
-                end = Offset(rightEyeX + visorW * 0.085f, eyeY - visorH * 0.14f),
-                strokeWidth = w * 0.028f,
-                cap = StrokeCap.Round
+            // 极淡小巧腮红（低透明度不突兀）
+            drawOval(
+                color = AppColors.AiBlush.copy(alpha = 0.24f),
+                topLeft = Offset(visorLeft + visorW * 0.135f, eyeY + visorH * 0.15f),
+                size = Size(visorW * 0.085f, visorH * 0.065f)
             )
-            // 可爱小圆嘴
-            drawCircle(
-                color = Color.White,
-                radius = visorW * 0.052f,
-                center = Offset(mouthCenterX, mouthY),
-                style = Stroke(width = w * 0.028f)
+            drawOval(
+                color = AppColors.AiBlush.copy(alpha = 0.24f),
+                topLeft = Offset(visorLeft + visorW * 0.78f, eyeY + visorH * 0.15f),
+                size = Size(visorW * 0.085f, visorH * 0.065f)
             )
+            // 温和亲切的小弯嘴（告别呆滞大圆嘴）
+            val gentleSmile = Path().apply {
+                moveTo(mouthCenterX - visorW * 0.085f, mouthY - visorH * 0.01f)
+                quadraticTo(mouthCenterX, mouthY + visorH * 0.095f, mouthCenterX + visorW * 0.085f, mouthY - visorH * 0.01f)
+            }
+            drawPath(gentleSmile, Color.White.copy(alpha = 0.94f), style = Stroke(width = w * 0.028f, cap = StrokeCap.Round))
         }
 
         MascotMood.SUCCESS -> {

@@ -49,7 +49,7 @@ fun ChainBand(
     /** 链为空时的兜底文案（老数据没有 chain 字段）。 */
     fallbackText: String? = null
 ) {
-    if (members.isEmpty()) {
+    if (members.isEmpty() || (members.none { !it.isOwner } && fallbackText != null)) {
         if (fallbackText != null) {
             Text(
                 fallbackText,

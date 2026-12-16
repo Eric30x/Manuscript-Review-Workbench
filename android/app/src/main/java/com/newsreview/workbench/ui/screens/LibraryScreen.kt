@@ -37,7 +37,8 @@ private val LEX_CATS = listOf(
     "TYPO" to "错别字",
     "SENSITIVE" to "错敏禁用",
     "WORDING" to "规范表述",
-    "ANONYMIZE" to "匿名化"
+    "ANONYMIZE" to "匿名化",
+    "WHITELIST" to "单位白名单"
 )
 
 /**
@@ -85,7 +86,7 @@ fun LibraryScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("词库规范", style = AppType.page, color = AppColors.Ink)
                 Text(
-                    "共 ${state.lexicon.size} 条 · " + if (canEdit) "审稿人可维护" else "只读参考（切审稿人可维护）",
+                    "共 ${state.lexicon.size} 条 · 已学习 ${state.lexiconFeedbackCount} 条反馈 · " + if (canEdit) "可维护" else "只读",
                     style = AppType.ledger,
                     color = AppColors.InkFaint
                 )
@@ -240,9 +241,10 @@ fun LibraryScreen(vm: WorkbenchViewModel, onBack: () -> Unit) {
                             ) {
                                 Column(Modifier.padding(10.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        val (bg, fg, lbl) = when (log.op) {
-                                            "ADD" -> Triple(AppColors.SuccessBg, AppColors.Success, "新增")
+                                        val (bg, fg, lbl) = when (log.op.uppercase()) {
+                                            "ADD", "CREATE" -> Triple(AppColors.SuccessBg, AppColors.Success, "新增")
                                             "DELETE" -> Triple(AppColors.DangerBg, AppColors.Danger, "删除")
+                                            "UPDATE" -> Triple(AppColors.PrimaryContainer, AppColors.Primary, "修改")
                                             else -> Triple(AppColors.PrimaryContainer, AppColors.Primary, "修改")
                                         }
                                         Tag(lbl, bg, fg)
@@ -277,6 +279,7 @@ private fun LexiconEntryCard(
         "TYPO" -> Triple(AppColors.DangerBg, AppColors.Danger, "错别字")
         "SENSITIVE" -> Triple(AppColors.WarnBg, AppColors.Warn, "错敏禁用")
         "WORDING" -> Triple(AppColors.PrimaryContainer, AppColors.Primary, "规范表述")
+        "WHITELIST" -> Triple(AppColors.SuccessBg, AppColors.Success, "单位白名单")
         else -> Triple(AppColors.AiBg, AppColors.Ai, "匿名化")
     }
     Surface(
@@ -294,10 +297,15 @@ private fun LexiconEntryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(entry.word, style = AppType.rowTitle, color = fg)
-                    Text("→", color = AppColors.InkFaint)
-                    Text(entry.suggestion, style = AppType.rowTitle, color = AppColors.Ink, modifier = Modifier.weight(1f, fill = false))
-                    Tag(catLabel, bg, fg)
+                    if (entry.category == "WHITELIST") {
+                        Text(entry.word, style = AppType.rowTitle, color = AppColors.Ink, modifier = Modifier.weight(1f, fill = false))
+                        Tag(catLabel, bg, fg)
+                    } else {
+                        Text(entry.word, style = AppType.rowTitle, color = fg)
+                        Text("→", color = AppColors.InkFaint)
+                        Text(entry.suggestion, style = AppType.rowTitle, color = AppColors.Ink, modifier = Modifier.weight(1f, fill = false))
+                        Tag(catLabel, bg, fg)
+                    }
                 }
                 if (entry.note.isNotBlank() && entry.note != "常见错别字") {
                     Spacer(Modifier.height(4.dp))
@@ -328,7 +336,14 @@ private fun AddLexiconDialog(
     var replacement by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var catIdx by remember { mutableIntStateOf(0) }
-    val cats = listOf("TYPO" to "错别字", "SENSITIVE" to "错敏禁用", "WORDING" to "规范表述", "ANONYMIZE" to "匿名化")
+    val cats = listOf(
+        "TYPO" to "错别字",
+        "SENSITIVE" to "错敏禁用",
+        "WORDING" to "规范表述",
+        "ANONYMIZE" to "匿名化",
+        "WHITELIST" to "单位白名单"
+    )
+    val isWhitelist = cats[catIdx].first == "WHITELIST"
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -339,28 +354,30 @@ private fun AddLexiconDialog(
                 OutlinedTextField(
                     value = word,
                     onValueChange = { word = it },
-                    label = { Text("命中原词 *") },
+                    label = { Text(if (isWhitelist) "白名单词条 *" else "命中原词 *") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    value = suggestion,
-                    onValueChange = { suggestion = it },
-                    label = { Text("建议表述 *") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = replacement,
-                    onValueChange = { replacement = it },
-                    label = { Text("一键替换词（选填，留空仅提示）") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!isWhitelist) {
+                    OutlinedTextField(
+                        value = suggestion,
+                        onValueChange = { suggestion = it },
+                        label = { Text("建议表述 *") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = replacement,
+                        onValueChange = { replacement = it },
+                        label = { Text("一键替换词（选填，留空仅提示）") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("规范说明（选填）") },
+                    label = { Text(if (isWhitelist) "备注说明（选填）" else "规范说明（选填）") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -381,9 +398,16 @@ private fun AddLexiconDialog(
                         "TYPO", "ANONYMIZE" -> "MEDIUM"
                         else -> "LOW"
                     }
-                    onConfirm(word.trim(), suggestion.trim(), replacement.trim().ifBlank { null }, note.trim(), cat, lvl)
+                    onConfirm(
+                        word.trim(),
+                        if (cat == "WHITELIST") "" else suggestion.trim(),
+                        if (cat == "WHITELIST") null else replacement.trim().ifBlank { null },
+                        note.trim(),
+                        cat,
+                        lvl
+                    )
                 },
-                enabled = word.isNotBlank() && suggestion.isNotBlank()
+                enabled = word.isNotBlank() && (isWhitelist || suggestion.isNotBlank())
             ) {
                 Text("保存词条")
             }

@@ -17,10 +17,12 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
 import secrets
 import shutil
+import time
 from datetime import datetime
 from pathlib import Path
 from threading import RLock
@@ -79,13 +81,32 @@ def docx_metrics(path: Path) -> tuple[str, int]:
     try:
         from docx import Document
 
-        doc = Document(str(path))
+        doc = Document(io.BytesIO(path.read_bytes()))
         non_empty = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
     except Exception:  # noqa: BLE001
         return "", 0
     excerpt = " ".join(non_empty)[:80]
     word_count = sum(len(re.sub(r"\s+", "", text)) for text in non_empty)
     return excerpt, word_count
+
+
+def _safe_replace_bytes(target: Path, data: bytes, temp_name: str) -> None:
+    """Windows 兼容的安全覆盖写：先尝试同目录原子替换，遇短暂占用时退避重试并兜底覆盖。"""
+    temporary = target.with_name(temp_name)
+    temporary.write_bytes(data)
+    for attempt in range(5):
+        try:
+            temporary.replace(target)
+            return
+        except PermissionError:
+            if attempt == 4:
+                break
+            time.sleep(0.04 * (attempt + 1))
+    target.write_bytes(data)
+    try:
+        temporary.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 class ArticleStore:
@@ -247,14 +268,10 @@ class ArticleStore:
             path = self.manuscript_path(article_id, version)
             previous_bytes = path.read_bytes()
             original = self.version_dir(article_id, version) / "original.docx"
-            temporary = original.with_name("manuscript-edit.tmp")
             if previous_bytes != manuscript_bytes:
                 if not original.exists():
-                    backup = original.with_suffix(".tmp")
-                    backup.write_bytes(previous_bytes)
-                    backup.replace(original)
-                temporary.write_bytes(manuscript_bytes)
-                temporary.replace(path)
+                    _safe_replace_bytes(original, previous_bytes, "original.tmp")
+                _safe_replace_bytes(path, manuscript_bytes, f".{path.name}.edit.tmp")
             stamp = edited_at or now_iso()
             excerpt, word_count = docx_metrics(path)
             if title and title.strip():
@@ -273,8 +290,7 @@ class ArticleStore:
                 self._write_record(record)
             except Exception:
                 if previous_bytes != manuscript_bytes:
-                    temporary.write_bytes(previous_bytes)
-                    temporary.replace(path)
+                    _safe_replace_bytes(path, previous_bytes, f".{path.name}.rollback.tmp")
                 raise
             return record
 

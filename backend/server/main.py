@@ -119,6 +119,7 @@ class UpdateContentRequest(BaseModel):
 class DispositionRequest(BaseModel):
     state: str = Field(max_length=32)
     note: str = Field(default="", max_length=1000)
+    add_to_whitelist: bool = False
 
 
 class LexiconCreateRequest(BaseModel):
@@ -154,7 +155,19 @@ def build_client() -> Any:
         )
     from openai import OpenAI
 
-    return OpenAI(api_key=api_key, base_url=config.base_url(), timeout=config.timeout())
+    try:
+        return OpenAI(api_key=api_key, base_url=config.base_url(), timeout=config.timeout())
+    except ImportError as exc:
+        if "socksio" in str(exc).lower():
+            import httpx
+
+            return OpenAI(
+                api_key=api_key,
+                base_url=config.base_url(),
+                timeout=config.timeout(),
+                http_client=httpx.Client(trust_env=False, timeout=config.timeout()),
+            )
+        raise
 
 
 def _read_upload(upload: UploadFile) -> bytes:
@@ -553,6 +566,9 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
          if event["action"] == "RETURN" and event["version"] < version),
         None,
     )
+    lexicon_store = _lexicon_store()
+    lexicon_entries = lexicon_store.enabled_entries()
+    unit_feedback = lexicon_store.select_few_shot_feedback(limit=5)
     client = build_client()
 
     started = time.perf_counter()
@@ -560,6 +576,7 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
         result = _invoke_review(
             review_docx_files, client, manuscript_path, material_paths, paragraphs,
             previous_return["note"] if previous_return else None,
+            unit_feedback=unit_feedback,
         )
     except ValueError as exc:
         # ai_review 的严格校验没过：模型返回的引用定位不到原文/材料。
@@ -578,10 +595,13 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
     elapsed_ms = int((time.perf_counter() - started) * 1000)
 
     raw_issues = result.get("issues", []) if isinstance(result, dict) else []
-    ai_issues = verification.normalize_issues(raw_issues, paragraphs)
+    ai_issues = rules.filter_whitelisted_issues(
+        verification.normalize_issues(raw_issues, paragraphs),
+        lexicon_entries,
+    )
 
     # 确定性规则扫描：同步检查与异步检查一致，同样带上词库/标点/日期/人数发现。
-    raw_rule_issues = rules.scan_manuscript(paragraphs, _lexicon_store().enabled_entries())
+    raw_rule_issues = rules.scan_manuscript(paragraphs, lexicon_entries)
     rule_issues: list[dict[str, Any]] = []
     rule_seen: set[tuple[Any, ...]] = set()
     for item in raw_rule_issues:
@@ -602,7 +622,10 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
         ):
             raise HTTPException(409, "稿件状态或版本已变化，请刷新后重试")
         prior_issues, round_no = _load_prior_issues(store, article_id, version)
-        issues = _merge_issues(prior_issues, rule_issues, ai_issues, round_no)
+        issues = rules.filter_whitelisted_issues(
+            _merge_issues(prior_issues, rule_issues, ai_issues, round_no),
+            lexicon_entries,
+        )
         payload: dict[str, Any] = {
             "article_id": article_id,
             "version": version,
@@ -618,7 +641,7 @@ def _run_check(article_id: str, version: int, role: str | None) -> dict[str, Any
             "issue_count": len(issues),
             "issues": issues,
             "check_round": round_no,
-            "new_issue_count": len(issues) - len(prior_issues),
+            "new_issue_count": max(0, len(issues) - len(prior_issues)),
             "disclaimer": DISCLAIMER,
             "reviewed_return": previous_return,
             "content_sha": seed.content_sha(paragraphs),
@@ -635,9 +658,21 @@ def _public_job(job: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in job.items() if not k.startswith("_")}
 
 
+def _feedback_actor_role(role: str | None) -> str:
+    """将演示角色或成员 ID 归类为审稿人/写稿人角色标识，供反馈护栏判定可信度。"""
+    if not role:
+        return "WRITER"
+    if role.startswith(workflow.MEMBER_PREFIX):
+        profile = workflow.contact_profile(role)
+        if profile and profile.get("can_review"):
+            return "REVIEWER"
+        return "WRITER"
+    return role.strip().upper()
+
+
 def _invoke_review(
     review_fn, client, manuscript_path, material_paths, paragraphs, review_note: str | None,
-    *, strict: bool = True,
+    *, strict: bool = True, unit_feedback: list[dict[str, Any]] | None = None,
 ) -> dict:
     """核验读取时的正文快照，同时兼容只接收文件参数的调用方。"""
     kwargs: dict[str, Any] = {}
@@ -650,6 +685,8 @@ def _invoke_review(
             kwargs["paragraphs"] = paragraphs
         if review_note and (has_var_kw or "review_note" in sig.parameters):
             kwargs["review_note"] = review_note
+        if unit_feedback and (has_var_kw or "unit_feedback" in sig.parameters):
+            kwargs["unit_feedback"] = unit_feedback
     except (TypeError, ValueError):
         if review_note:
             kwargs["review_note"] = review_note
@@ -724,6 +761,7 @@ def _execute_check_job(
         degraded = False
         ai_error: str | None = None
         ai_raw: list[dict[str, Any]] = []
+        unit_feedback = target_lexicon.select_few_shot_feedback(limit=5)
         client = None
         try:
             client = client_factory()
@@ -735,6 +773,7 @@ def _execute_check_job(
                 paragraphs,
                 previous_return["note"] if previous_return else None,
                 strict=False,
+                unit_feedback=unit_feedback,
             )
             if isinstance(ai_res, dict) and isinstance(ai_res.get("issues"), list):
                 ai_raw = ai_res["issues"]
@@ -752,9 +791,12 @@ def _execute_check_job(
                 except Exception:  # noqa: BLE001
                     pass
 
-        # 阶段 4：证据回溯定位与标准化
+        # 阶段 4：证据回溯定位与标准化（同步过滤已启用单位白名单）
         _update(stage="EVIDENCE", stage_label="证据回溯定位", progress=0.95, degraded=degraded, ai_error=ai_error)
-        ai_issues = verification.normalize_issues(ai_raw, paragraphs)
+        ai_issues = rules.filter_whitelisted_issues(
+            verification.normalize_issues(ai_raw, paragraphs),
+            lexicon_entries,
+        )
         ai_count = len(ai_issues)
         _update(ai_count=ai_count, found=rule_count + ai_count)
 
@@ -773,7 +815,10 @@ def _execute_check_job(
             ):
                 raise RuntimeError("稿件正文已变化，请重新核验")
             prior_issues, round_no = _load_prior_issues(target_store, article_id, version)
-            merged = _merge_issues(prior_issues, rule_issues, ai_issues, round_no)
+            merged = rules.filter_whitelisted_issues(
+                _merge_issues(prior_issues, rule_issues, ai_issues, round_no),
+                lexicon_entries,
+            )
 
             payload: dict[str, Any] = {
                 "article_id": article_id,
@@ -790,7 +835,7 @@ def _execute_check_job(
                 "issue_count": len(merged),
                 "issues": merged,
                 "check_round": round_no,
-                "new_issue_count": len(merged) - len(prior_issues),
+                "new_issue_count": max(0, len(merged) - len(prior_issues)),
                 "disclaimer": DISCLAIMER,
                 "reviewed_return": previous_return,
                 "content_sha": c_sha,
@@ -1347,7 +1392,44 @@ def mark_issue_disposition(
         })
         record["updated_at"] = stamp
         store.save_record(record)
-        return get_manuscript(article_id, role)
+        lex_store = _lexicon_store()
+        promoted: dict[str, Any] | None = None
+        if state in ("CONFIRMED", "FIXED", "IGNORED"):
+            fb = lex_store.record_feedback(
+                quote=target_issue.get("quote"),
+                suggestion=target_issue.get("replacement") or target_issue.get("suggestion") or "",
+                category=target_issue.get("category"),
+                feedback_type="IGNORED" if state == "IGNORED" else "ADOPTED",
+                actor_role=_feedback_actor_role(role),
+                reason=note or target_issue.get("reason") or "",
+                at=stamp,
+                article_id=article_id,
+                action=state,
+                replacement="",
+            )
+            if state == "IGNORED" and not request.add_to_whitelist:
+                promoted = lex_store.maybe_promote_from_feedback(
+                    fb,
+                    actor=workflow.account_name(role) or "用户",
+                    role=role,
+                    raw_quote=target_issue.get("quote"),
+                )
+        if request.add_to_whitelist:
+            wl_word = (target_issue.get("quote") or "").strip()
+            if wl_word:
+                res = lex_store.ensure_whitelist(
+                    word=wl_word,
+                    note=note or f"忽略批注加入单位白名单（{target_issue.get('title') or issue_id}）",
+                    actor=workflow.account_name(role) or "用户",
+                    role=role,
+                )
+                promoted = {
+                    "category": "WHITELIST",
+                    "word": wl_word,
+                    "replacement": None,
+                    "entry": res["entry"],
+                }
+        return {**get_manuscript(article_id, role), "lexicon_promoted": promoted}
 
 
 @app.post("/api/manuscripts/{article_id}/adoptions", summary="登记 AI 建议的复制／采纳／撤销（可选自动替换正文）")
@@ -1364,10 +1446,39 @@ def record_adoption(
         if not request.apply:
             entry = workflow.record_adoption(record, role, request, stamp)
             store.save_record(record)
+            promoted: dict[str, Any] | None = None
+            if mode == "ADOPT":
+                preserved = store.load_check(article_id, store.latest_version(record))
+                matched_issue = next(
+                    (item for item in (preserved or {}).get("issues", []) if item.get("issue_id") == request.issue_id),
+                    None,
+                )
+                raw_q = request.quote or (matched_issue or {}).get("quote")
+                lex_store = _lexicon_store()
+                fb = lex_store.record_feedback(
+                    quote=raw_q,
+                    suggestion=request.replacement or request.suggestion or (matched_issue or {}).get("suggestion") or "",
+                    category=(matched_issue or {}).get("category") or "OTHER",
+                    feedback_type="ADOPTED",
+                    actor_role=_feedback_actor_role(role),
+                    reason=(matched_issue or {}).get("reason") or "已采纳建议",
+                    at=stamp,
+                    article_id=article_id,
+                    action="ADOPT",
+                    replacement=request.replacement,
+                )
+                promoted = lex_store.maybe_promote_from_feedback(
+                    fb,
+                    actor=workflow.account_name(role) or "用户",
+                    role=role,
+                    raw_quote=raw_q,
+                    raw_replacement=request.replacement,
+                )
             return {
                 "adoption": entry,
                 "adoptions": record.get("adoptions", []),
                 "article": get_manuscript(article_id, role),
+                "lexicon_promoted": promoted,
             }
 
         # apply=True：需要编辑权限，并同步修改正文内容
@@ -1431,10 +1542,37 @@ def record_adoption(
                 }
             record["updated_at"] = stamp
             store.save_record(record)
+            preserved = store.load_check(article_id, applied_version)
+            matched_issue = next(
+                (item for item in (preserved or {}).get("issues", []) if item.get("issue_id") == request.issue_id),
+                None,
+            )
+            raw_q = request.quote or (matched_issue or {}).get("quote")
+            lex_store = _lexicon_store()
+            fb = lex_store.record_feedback(
+                quote=raw_q,
+                suggestion=request.replacement or request.suggestion or (matched_issue or {}).get("suggestion") or "",
+                category=(matched_issue or {}).get("category") or "OTHER",
+                feedback_type="ADOPTED",
+                actor_role=_feedback_actor_role(role),
+                reason=(matched_issue or {}).get("reason") or "一键替换采纳",
+                at=stamp,
+                article_id=article_id,
+                action="ADOPT",
+                replacement=request.replacement,
+            )
+            promoted = lex_store.maybe_promote_from_feedback(
+                fb,
+                actor=workflow.account_name(role) or "用户",
+                role=role,
+                raw_quote=raw_q,
+                raw_replacement=request.replacement,
+            )
             return {
                 "adoption": entry,
                 "adoptions": record.get("adoptions", []),
                 "article": get_manuscript(article_id, role),
+                "lexicon_promoted": promoted,
             }
 
         if mode == "UNDO":

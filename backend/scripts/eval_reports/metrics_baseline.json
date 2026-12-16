@@ -1,0 +1,4384 @@
+{
+  "tag": "baseline",
+  "generated_at": "2026-12-14T23:07:35.930205",
+  "model": "deepseek-flash",
+  "on": {
+    "enable_dual_backtrack": true,
+    "enable_rules": true,
+    "summary": {
+      "positive_docs": 21,
+      "negative_docs": 5,
+      "total_gt": 106,
+      "total_tp_gt": 88,
+      "rule_tp_gt": 3,
+      "ai_tp_gt": 85,
+      "total_pred_pos": 324,
+      "total_pred_all": 416,
+      "total_pred_tp": 93,
+      "total_fp_pos": 231,
+      "total_fp_neg": 92,
+      "total_fp_all": 323,
+      "recall": 0.8302,
+      "precision_overall": 0.2236,
+      "precision_pos_only": 0.287,
+      "f1_overall": 0.3523,
+      "f1_pos_only": 0.4266,
+      "neg_docs_with_fp": 5,
+      "neg_doc_fpr": 1.0,
+      "neg_fp_avg_per_doc": 18.4,
+      "neg_fp_rule": 25,
+      "neg_fp_ai": 67,
+      "clean_para_total": 253,
+      "clean_para_with_fp": 133,
+      "clean_para_fpr": 0.5257,
+      "avg_latency_s": 21.65
+    },
+    "per_type": {
+      "事实（数据）": {
+        "gt": 20,
+        "tp": 18,
+        "fn": 2,
+        "recall": 0.9
+      },
+      "事实（时间）": {
+        "gt": 20,
+        "tp": 14,
+        "fn": 6,
+        "recall": 0.7
+      },
+      "格式（数字用法）": {
+        "gt": 18,
+        "tp": 18,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "格式（标点）": {
+        "gt": 3,
+        "tp": 3,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "格式（繁简）": {
+        "gt": 1,
+        "tp": 1,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "规范用语": {
+        "gt": 22,
+        "tp": 12,
+        "fn": 10,
+        "recall": 0.5455
+      },
+      "错别字": {
+        "gt": 22,
+        "tp": 22,
+        "fn": 0,
+        "recall": 1.0
+      }
+    },
+    "per_difficulty": {
+      "中": {
+        "gt": 57,
+        "tp": 40,
+        "recall": 0.7018
+      },
+      "低": {
+        "gt": 44,
+        "tp": 44,
+        "recall": 1.0
+      },
+      "高": {
+        "gt": 5,
+        "tp": 4,
+        "recall": 0.8
+      }
+    },
+    "backtrack_stats": {
+      "raw_total": 315,
+      "kept": 314,
+      "dropped_total": 1,
+      "dropped_bad_schema": 0,
+      "dropped_quote_unlocatable": 1,
+      "dropped_bad_category": 0,
+      "dropped_missing_evidence": 0,
+      "dropped_evidence_unlocatable": 0,
+      "raw_evidence_items": 0,
+      "verified_evidence_items": 0,
+      "stripped_fabricated_evidence": 0
+    },
+    "fp_by_source_cat": {
+      "RULE:ANONYMIZE": 75,
+      "AI:TYPO": 35,
+      "AI:WORDING": 31,
+      "AI:COUNT": 30,
+      "AI:SUPPORT": 27,
+      "AI:STRUCTURE": 21,
+      "AI:SENSITIVE": 21,
+      "AI:OTHER": 19,
+      "RULE:WORDING": 16,
+      "AI:PERSON": 13,
+      "AI:TIME": 12,
+      "RULE:SENSITIVE": 12,
+      "AI:LOCATION": 6,
+      "AI:QUOTE": 4,
+      "RULE:PUNCT": 1
+    },
+    "fp_top_titles": [
+      {
+        "source": "RULE",
+        "title": "匿名化提示：学院",
+        "count": 68
+      },
+      {
+        "source": "RULE",
+        "title": "规范表述：同学们",
+        "count": 9
+      },
+      {
+        "source": "RULE",
+        "title": "匿名化提示：实验室",
+        "count": 7
+      },
+      {
+        "source": "RULE",
+        "title": "错敏与禁用表述：国家级",
+        "count": 7
+      },
+      {
+        "source": "RULE",
+        "title": "规范表述：抓",
+        "count": 5
+      },
+      {
+        "source": "RULE",
+        "title": "错敏与禁用表述：最佳",
+        "count": 5
+      },
+      {
+        "source": "RULE",
+        "title": "规范表述：亲自",
+        "count": 2
+      },
+      {
+        "source": "AI",
+        "title": "小标题标点体例不统一",
+        "count": 2
+      },
+      {
+        "source": "AI",
+        "title": "结论性表述无材料支撑",
+        "count": 2
+      },
+      {
+        "source": "AI",
+        "title": "只写报名数，未说明实际到场",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“本网讯”与来源标注并存",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "引语含“最”字绝对化表述",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“宣讲了……报告”搭配不当",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“国家工程院”称谓不规范",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“全部高考直招”与后文冲突",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“大幅缩短”缺乏依据",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“录取其中一项”口语且遗漏限定",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“世界级前沿赛道”用语失当",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“极致优化”“极致精简”绝对化",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "智慧创新班方向名称前后不一",
+        "count": 1
+      }
+    ],
+    "missed_gts": [
+      {
+        "doc": "01_校园开放日",
+        "paragraph_id": "P5",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "02_校园读书会",
+        "paragraph_id": "P16",
+        "error_type": "事实（数据）",
+        "difficulty": "中",
+        "correct": "2023",
+        "wrong": "2024",
+        "explanation": "同一数据前文为“2023”，此处误作“2024”，前后矛盾"
+      },
+      {
+        "doc": "02_校园读书会",
+        "paragraph_id": "P6",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "10月23日",
+        "wrong": "10月28日",
+        "explanation": "稿件发布于2026年10月25日，正文称会议10月28日开幕，晚于见报时间"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "paragraph_id": "P5",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "paragraph_id": "P4",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "近日",
+        "wrong": "9月8日",
+        "explanation": "稿件发布于2026年6月5日，正文称决赛9月8日举办，晚于见报时间3个月"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "paragraph_id": "P8",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "paragraph_id": "P5",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "7月17日-23日",
+        "wrong": "7月17日-30日",
+        "explanation": "稿件发布于2026年7月26日，正文称赛事持续至7月30日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "paragraph_id": "P8",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "11_春季双选会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "3月15日",
+        "wrong": "3月28日",
+        "explanation": "稿件发布于2026年3月17日，正文称双选会3月28日举办，晚于见报时间"
+      },
+      {
+        "doc": "13_职业规划大赛",
+        "paragraph_id": "P4",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "17_科技活动周",
+        "paragraph_id": "P4",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "12月6日-9日",
+        "wrong": "12月6日-20日",
+        "explanation": "稿件发布于2024年12月17日，正文称大赛持续至12月20日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "paragraph_id": "P7",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "20_情景思政课",
+        "paragraph_id": "P5",
+        "error_type": "事实（数据）",
+        "difficulty": "中",
+        "correct": "90岁仍坚守科研一线",
+        "wrong": "95岁仍坚守科研一线",
+        "explanation": "同一人的年龄写错：第1段已写“钟某院士九十年的人生岁月”，第3段又写“95岁”，前后矛盾"
+      },
+      {
+        "doc": "21_校史会议",
+        "paragraph_id": "P4",
+        "error_type": "事实（时间）",
+        "difficulty": "高",
+        "correct": "在11月12日召开的校长办公会议上",
+        "wrong": "在12月2日召开的校长办公会议上",
+        "explanation": "时间倒置：校长办公会（12月2日）晚于第3段的专家研讨会（11月30日），而研讨会是在“会后成立专班”之后才开的"
+      }
+    ],
+    "neg_fp_details": [
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P5",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P14",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P16",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P23",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "亲自",
+        "title": "规范表述：亲自",
+        "reason": "“领导亲自出席”等表述宜精简为“出席”"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P26",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P36",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P38",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "全国23个省市区648所高中的4730名学生、家长报名参加",
+        "title": "报名人数口径不清",
+        "reason": "“4730名学生、家长”未说明是学生与家长合计还是仅学生数；且这是报名数，后文没有给出签到或实际到场的统计，读者可能把报名数当作到场人数。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "SENSITIVE",
+        "quote": "接受高等教育是人生中最核心、最关键的阶段",
+        "title": "绝对化表述“最核心最关键”",
+        "reason": "“最核心、最关键”属于绝对化表述，用在校领导讲话的转述中有宣传化的风险；如果原话确实如此，需核实引语是否忠实于现场。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "WORDING",
+        "quote": "围绕一流学科建设、一流人才培养、硬核科研产出等方面",
+        "title": "“硬核”为网络化口语",
+        "reason": "“硬核科研产出”偏网络口语，校园或政务新闻体例中通常用“高水平科研成果”“科研攻关成效”等；同段“深情回顾”也带有较强主观色彩，宜核实是否属客观转述。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "TYPO",
+        "quote": "培养出对学习的兴趣、亲近自然、增强体质锻炼，磨炼出坚强的意志",
+        "title": "并列成分不齐，语句有语病",
+        "reason": "“培养出对学习的兴趣”与“亲近自然”“增强体质锻炼”动宾结构不一致，“增强体质锻炼”也属搭配不当，整句读起来不通顺。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "PERSON",
+        "quote": "首任院长由国家工程院院士、校长周允之担任",
+        "title": "“国家工程院院士”表述不规范",
+        "reason": "我国工程院全称为“中国工程院”，院士称谓应为“中国工程院院士”；P24“首任院长由国家工程院院士、校长周允之亲自担任”也存在同样问题，需统一核实。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "WORDING",
+        "quote": "“卓越班、强基班、国家基础学科拔尖基地班、升华科创班、智慧创新班”等金牌班型",
+        "title": "“金牌班型”宣传化用语",
+        "reason": "“金牌班型”属招生宣传色彩较浓的说法，正式新闻稿中宜用中性表述；且这一并称到底包含哪几类班型，需与后文逐条核对。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "OTHER",
+        "quote": "全部实行高考直招",
+        "title": "与后文升华科创班选拔方式矛盾",
+        "reason": "此处称上述班型“全部实行高考直招”，但P33写明“2个升华科创班（人工智能、智慧医学）校内二次选拔”，P38又称“非高考直招卓越班校内二次选拔”，前后矛盾，需确"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "OTHER",
+        "quote": "首次在院校专业组的高考改革省份普通类实施“六保一”政策",
+        "title": "“院校专业组的高考改革省份”表述含混",
+        "reason": "该定语成分堆叠、语义不清，且与P28“在22个高考改革省份普通类实施”口径不同：一处未给省数，一处给22个，而P3提到“全国23个省市区”，需明确适用省份范围。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "SUPPORT",
+        "quote": "100%录取其中一项",
+        "title": "招生承诺性表述需核实",
+        "reason": "“100%录取”属承诺性、绝对化表述，稿件没有附招生章程或政策原文；后文P28还补充了“若组内专业数不足6个，填满不重复”的例外，此处未体现，承诺与例外条件可能"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "SUPPORT",
+        "quote": "其中江州省历史类保第一志愿（卓越班录满为止），物理类符合条件保前三志愿",
+        "title": "“保第一志愿”与“录满为止”自相矛盾",
+        "reason": "括号中“卓越班录满为止”实际构成对“保第一志愿”的限制，但写法上像是无条件承诺，需核实具体规则及适用范围；此处“江州省”与P28的22个省份口径也需衔接。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P14",
+        "category": "OTHER",
+        "quote": "“智慧创新班的选拔条件是什么？能不能二次调剂？”",
+        "title": "现场提问与“全部高考直招”矛盾",
+        "reason": "若智慧创新班“全部实行高考直招”（P11、P30），现场家长问“选拔条件”“二次调剂”即与之不符，需确认是家长理解有误，还是稿件对班型选拔方式的描述有疏漏。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P15",
+        "category": "LOCATION",
+        "quote": "来自临州的一位同学重点咨询了计算机、遥感、新能源专业后表示",
+        "title": "“临州”地名需核实",
+        "reason": "全文其他段落均为“江州省”“江州本地家长”，此处突然出现“临州”，疑为“江州”之误或另一地名，无法从稿件自身判断。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P29",
+        "category": "TYPO",
+        "quote": "亮点五： 特色培养“强”",
+        "title": "小标题冒号后多空格",
+        "reason": "该行冒号后多出一个空格，与其余“亮点X：”小标题格式不一致。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P30",
+        "category": "TYPO",
+        "quote": "新设5个智慧创新班（新材料类、新材料类大飞机班、新能源类、AI类、生物医药类），",
+        "title": "成分残缺且“新材料类”重复",
+        "reason": "“，国家‘急需人才培养周期缩短路径’改革试点班型”缺少谓语，句子不完整；括号内“新材料类、新材料类大飞机班”并列出现，疑为重复或漏字；“AI类”与P11的“人工"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P32",
+        "category": "TYPO",
+        "quote": "其中计算机科学与技术实施本校长周期培养",
+        "title": "“本校长周期培养”疑漏字",
+        "reason": "“本校长周期培养”读作“本校 长周期培养”语义不明，疑为“本硕博长周期培养”之类表述漏字。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "OTHER",
+        "quote": "增量重点向计算机、电子信息、自动化、人工智能、新能源、新材料等基础学科、新兴学科",
+        "title": "列举专业与“基础学科”归类不符",
+        "reason": "所列举的计算机、电子信息、自动化等通常归为工学类或新兴交叉学科，直接并入“基础学科”易引起误读，需核对招生口径。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "WORDING",
+        "quote": "抓",
+        "title": "规范表述：抓",
+        "reason": "口语词，书面稿宜用“推进”"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P8",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "实验室",
+        "title": "匿名化提示：实验室",
+        "reason": "实验室名称易指向具体单位，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "WORDING",
+        "quote": "2025科技创新与产业创新深度融合大会暨启明理工大学校企联理事会会议举行",
+        "title": "标题使用简称，全称未交代",
+        "reason": "标题中的“校企联理事会”是简称，正文全文中没有出现“校企联”所对应的完整机构名称：P4、P7都称“启明理工大学校友企业家联谊会”。标题使用简称，读者难以确认是什"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "WORDING",
+        "quote": "11月1日-3日",
+        "title": "日期区间写法不规范",
+        "reason": "正式校园新闻稿的日期区间通常写成“11月1日至3日”；“1日-3日”用连接号属于口语化或不规范写法。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "校企联理事成员、地方校友会会长代表等约200名校友企业家出席大会",
+        "title": "“约200名”的统计范围不清",
+        "reason": "无法判断“约200名校友企业家”是否包含前面提到的校领导、理事成员和地方校友会会长代表，也无法判断这些人是报名人数、签到人数还是实际到场人数；“理事成员”的说法"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "PERSON",
+        "quote": "校领导谷雨、周允之、黄健陵、晋怀安、钟岳、徐怀瑾、何旭辉、黎观澜",
+        "title": "校领导名单未标注职务",
+        "reason": "名单只列出姓名，没有标注职务；后文只单独点出“校党委副书记钟岳”和“校长周允之”，谷雨的身份始终没有交代，读者无法确认其职务层级。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "TIME",
+        "quote": "自2023年启明理工大学校友企业家联谊会成立以来，学校举办的科技创新与产业创新深",
+        "title": "成立年份与大会届次关系不明",
+        "reason": "这句话把联谊会成立于2023年与“大会已成为重要平台”并列，但没有说明大会从哪一年开始举办、此前举办过几届，因此时间关系不清楚。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "OTHER",
+        "quote": "大会以江州省“校友回湘”“湘商回归”“湘智兴湘”战略为牵引",
+        "title": "省名与“湘”字号战略表述不一致",
+        "reason": "稿件中省名写作“江州省”，而所引战略名称和P11的“回湘恳谈会”都含有“湘”字；需要核实这些战略名称的规范表述，以及它们与本省名称是否相符。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "WORDING",
+        "quote": "在人才培养、科技创新、医学医疗等若干领域都需要进行重点突破",
+        "title": "“进行重点突破”搭配不当",
+        "reason": "“进行重点突破”搭配不符合正式新闻体例，属于口语化或搭配不当的表述，宜写作“实现重点突破”。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "COUNT",
+        "quote": "为24名新增会员、42名新增理事颁发聘书",
+        "title": "新增会员和新增理事的人数与名目需核实",
+        "reason": "“24名新增会员”“42名新增理事”这两个具体数字没有说明来源；同一批人是否可能同时计入两类，以及“会员”是否也颁发“聘书”，这些统计口径和用词都需要核实。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "PERSON",
+        "quote": "谷雨表示，希望理事会要始终坚持正确办会方向",
+        "title": "发言人的姓名与职务不对应",
+        "reason": "这句话只写“谷雨表示”，没有说明职务，而前文校领导名单中也没有交代其身份，读者无法判断这是哪一级领导的讲话，因此不符合规范的人物介绍要求。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "COUNT",
+        "quote": "六场平行会议与多轮项目路演同步开展",
+        "title": "平行会议场次与后文列举不对应",
+        "reason": "稿件称“六场平行会议”“多轮项目路演”，但后文只具体写到P9两个分会场和P10一个平行会议，其余场次和路演轮次没有交代，因此场次和轮次的统计口径需要核实。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "OTHER",
+        "quote": "签署2800万元合作协议",
+        "title": "签约金额与合作方名称需要核实",
+        "reason": "本段集中出现2800万元、1500万元、500万元等多个签约金额，还出现“重庆市秀山高新区管委会”“重庆三七新材料有限公司”“秀山县新金属材料产业技术研究院”等"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "COUNT",
+        "quote": "启明理工大学智慧交通实验室与多个企业签订框架合作协议",
+        "title": "“多个企业”表述含糊",
+        "reason": "没有写明有多少家企业、分别是哪些企业、协议内容如何，与其他条款给出具体企业名称的写法不一致，属于要素缺失。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "SENSITIVE",
+        "quote": "上海合作组织、美国天空塔公司等机构分别与江州新能源创新研究院签署战略合作协议",
+        "title": "国际组织的签约主体需核实",
+        "reason": "上海合作组织属于政府间国际组织，稿件写它与一家研究院“签署战略合作协议”，这一签约主体和名称表述是否准确，涉及国际组织表述的规范性，需要核实。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "WORDING",
+        "quote": "聚焦东盟、非洲、欧美等“一带一路”全球市场",
+        "title": "“欧美”与“一带一路”搭配不严谨",
+        "reason": "把“欧美”和东盟、非洲一起列为“一带一路”全球市场，这里的搭配不够严谨；““一带一路”全球市场”的说法也比较生硬。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "STRUCTURE",
+        "quote": "江州省委常委、江州市委书记燕云，市领导骆川、彭华松、邹特、郑平出席相关活动",
+        "title": "出席领导与活动对应关系不明",
+        "reason": "“出席相关活动”指代模糊，没有写明对应的是恳谈会还是“知行湘约·链动未来”对接活动；并且省、市两级名称都以“江州”开头，人物职务的写法需要核对，避免重复或混淆。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "LOCATION",
+        "quote": "与会校友企业家分赴三一智联重卡、三诺生物、巴斯夫杉杉等高新企业考察",
+        "title": "考察企业所在地与会议地点需核对",
+        "reason": "稿件称大会“在江州举行”，但考察企业需要核实是否位于江州；这些企业的名称也与P8提到的“三一集团”一并出现，因此要确认考察路线和地点是否与会议举办地一致。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P3",
+        "category": "SENSITIVE",
+        "quote": "最佳",
+        "title": "错敏与禁用表述：最佳",
+        "reason": "绝对化表述，需有依据"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "SENSITIVE",
+        "quote": "国家级",
+        "title": "错敏与禁用表述：国家级",
+        "reason": "需有明确依据，否则不宜使用"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P8",
+        "category": "SENSITIVE",
+        "quote": "最佳",
+        "title": "错敏与禁用表述：最佳",
+        "reason": "绝对化表述，需有依据"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "SENSITIVE",
+        "quote": "国家级",
+        "title": "错敏与禁用表述：国家级",
+        "reason": "需有明确依据，否则不宜使用"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "COUNT",
+        "quote": "蝉联全国高校第一！启明理工大学在第十二届全国大学生医学创新大赛暨“一带一路”国际",
+        "title": "标题“全国第一”口径未限定",
+        "reason": "正文 P3、P9 的表述均限定为“金奖总数蝉联全国高校第一”“继续稳居全国金奖数榜首”，标题省略“金奖总数”，容易被读成综合成绩或获奖总数量全国第一，与正文口径"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "1支金奖团队夺得全国亚军及“最佳学术奖”，另有5支金奖团队获“最佳学术奖”“最佳",
+        "title": "单项奖团队数口径不清",
+        "reason": "亚军团队已获“最佳学术奖”，后句又出现“另有5支金奖团队获‘最佳学术奖’……等单项奖”，5支是否包含该亚军团队、10项金奖中有几支获单项奖、每个奖项对应几支团队"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "TIME",
+        "quote": "第十二届全国大学生医学创新大赛暨2026“一带一路”国际竞赛",
+        "title": "赛事年份仅在图注出现",
+        "reason": "正文 P3 只写“8月14日—8月18日”，标题亦未标年份，仅此图注出现“2026”，且 P1 赛事全称不含年份。需核实本届赛事规范全称及年份，避免正文与图注不"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "STRUCTURE",
+        "quote": "启明理工大学获奖名单",
+        "title": "“获奖名单”要素缺失",
+        "reason": "该处小标题为“获奖名单”，但稿件正文未列出任何获奖项目、团队或奖项清单；若仅为图片说明，需核实所配图表确有名单，避免标题承诺的内容缺失。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SENSITIVE",
+        "quote": "目前国内参赛规模最大、影响力最广的全国性医学基础研究学科竞赛",
+        "title": "“最大”“最广”属绝对化表述",
+        "reason": "“参赛规模最大、影响力最广”是最高级表述，无人提供依据，也不宜出自学校新闻稿；如无第三方权威认定，易构成绝对化宣传。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SUPPORT",
+        "quote": "参赛规模、高校覆盖面、学术阵容再创新高",
+        "title": "“再创新高”无材料支撑",
+        "reason": "没有任何材料支持“参赛规模、高校覆盖面、学术阵容再创新高”这一比较性结论；本段只给出本届的规模数据，未与往届对比。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "COUNT",
+        "quote": "四千余名青年医学创新者",
+        "title": "四千余与4500余口径待核",
+        "reason": "同段先写“四千余名青年医学创新者”，后写“4500余名师生”。若前者仅指学生、后者含教师，则可并存；但稿件未交代口径，两个相近数字并列易被视为前后不一致。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "TYPO",
+        "quote": "张翰墨、罗钧舰、刘文婕、周敏、宋华晓峰等学生",
+        "title": "“宋华晓峰”疑为两人姓名连写",
+        "reason": "“宋华晓峰”为四字连写，与前几人姓名并列形式不一致，疑为“宋华、晓峰”二人漏写顿号。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "WORDING",
+        "quote": "在万众瞩目的冠军争夺赛舞台上",
+        "title": "“万众瞩目”口语化、夸张",
+        "reason": "“万众瞩目”带有渲染色彩，不符合校园新闻的平实体例，也与全文其余叙述风格不统一。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "SUPPORT",
+        "quote": "在去年第十一届大赛上，启明理工大学取得9金9银1铜的亮眼答卷，金奖、银奖、获奖总",
+        "title": "上届三项“全国首位”无材料支撑",
+        "reason": "没有任何材料支持上届“9金9银1铜”及“金奖、银奖、获奖总数量均位列全国首位”的表述；该段又是“蝉联”“继续稳居”等结论的前提，需有据可查。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "SUPPORT",
+        "quote": "金奖数量增至10项，实现历史性突破，继续稳居全国金奖数榜首",
+        "title": "“历史性突破”“稳居榜首”缺依据",
+        "reason": "没有任何材料支持“全国金奖数榜首”的排名结论；同时上届银奖9项、本届5项，稿件只强调金奖增长而称“历史性突破”，前后叙述有选择性呈现之嫌。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "TYPO",
+        "quote": "展现出启明理工大学启明医学教育的过硬质量",
+        "title": "“启明”重复，语句不通",
+        "reason": "“启明理工大学启明医学教育”中“启明”重复出现，属明显重字语病。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "TYPO",
+        "quote": "一体推进教育科技人才发展，推进新医科改革落地",
+        "title": "漏顿号且“推进”重复",
+        "reason": "“教育科技人才”缺顿号，易生歧义；“推进……，推进……”连用同一动词，句子重复累赘。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "OTHER",
+        "quote": "由启明理工大学第一医学院牵头、启明基础医学院具体承办",
+        "title": "学院名称表述不一致",
+        "reason": "同一句中前称“启明理工大学第一医学院”，后称“启明基础医学院”，省略“启明理工大学”的写法前后不统一，需核实两学院规范全称。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "RULE",
+        "paragraph_id": "P4",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "RULE",
+        "paragraph_id": "P12",
+        "category": "WORDING",
+        "quote": "抓",
+        "title": "规范表述：抓",
+        "reason": "口语词，书面稿宜用“推进”"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "STRUCTURE",
+        "quote": "启明理工大学举办2027届秋季首场大型综合双选会 1016家用人单位进校揽才",
+        "title": "标题与正文活动全称不一致",
+        "reason": "正文把这场活动写成“2027届秋季首场大型综合双选会暨‘千行万业人才招聘会’交通运输与邮政快递行业专场招聘会”，标题只保留了“大型综合双选会”，因此读者可能把活"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "TIME",
+        "quote": "9月23日，启明理工大学2027届秋季首场大型综合双选会暨“千行万业人才招聘会”",
+        "title": "时间缺年份，易与届别混淆",
+        "reason": "稿件只说“9月23日”，没有写明年份，却与“2027届”“2027届毕业生就业工作启动以来”并列出现。读者容易把届别年份误当成活动年份，因此建议补充完整日期。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "SUPPORT",
+        "quote": "1016家用人单位携4万余个优质岗位进校揽才",
+        "title": "“优质岗位”缺乏判定依据",
+        "reason": "稿件没有说明这些岗位按什么标准算“优质”，例如学历层次、薪酬、行业分布等，因此这一评价性表述缺少依据；而“4万余个岗位”的平均岗位数由每家约39个推算，也建议说"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "PERSON",
+        "quote": "校党委副书记晋怀安深入招聘展区与用人单位和毕业生代表交流",
+        "title": "校领导姓名与职务需核对",
+        "reason": "“晋怀安”这一姓名及其“校党委副书记”职务在本文中没有其他内容可以相互印证，也没有参考材料可用于核对，因此按人名和职务的报道要求应逐一核对。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SENSITIVE",
+        "quote": "本次双选会规模空前，行业特色鲜明",
+        "title": "“规模空前”属绝对化宣传用语",
+        "reason": "“空前”是绝对化、最高级表述，没有历年数据支撑，也不符合校园、政务新闻的稳妥用语要求。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "COUNT",
+        "quote": "中核集团、中国中铁、中国铝业、中国恩菲、中国有研等320家国央企重点单位，蓝湾汽",
+        "title": "两类单位统计标准可能交叉重叠",
+        "reason": "“320家国央企重点单位”与“206家世界500强企业及附属单位”是两套分类，稿件没有说明二者是否互不重叠；如果把两者相加，会得到526家，而总数只有1016家"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SUPPORT",
+        "quote": "体现了学校人才培养与国家重点产业、重点领域人才需求的高度契合",
+        "title": "结论性评价缺少材料支撑",
+        "reason": "“高度契合”是总结性判断，但前文只列出参会单位数量和行业分布，没有任何材料支持这一结论；没有任何材料支持该表述。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "WORDING",
+        "quote": "320家国央企重点单位",
+        "title": "“国央企”为口语化缩略简称",
+        "reason": "“国央企”是口语中的合并简称，在正式新闻稿体例中不宜使用；而且稿件对单位的称谓不统一，例如“中核集团”“中国中铁”“中国铝业”用全称，“小米”“博世”“中铝”“"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "COUNT",
+        "quote": "特设江州、广西、贵州、北京海淀、深圳坪山、浙江绍兴、江苏南通、福建厦门、湖北荆门",
+        "title": "组团数与所列地区数不符",
+        "reason": "稿件说“17个地区组团”，但明确列出的只有9个。“等”字虽然表示还有省略，但所举地区的行政层级也不统一：广西、贵州是省级，其余为市、区；再加上“江州”未注明层级"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "SUPPORT",
+        "quote": "其中江州区域汇聚了中车时代电动汽车、德赛电池、临州冶炼集团、九典制药等111家本",
+        "title": "“本土”与“优质”定性缺依据",
+        "reason": "稿件把这些企业统称为“江州本土优质企业”，但没有说明“本土”指注册地、生产基地还是纳税归属，也没有说明“优质”的评价标准；前文其他地区还出现了“高校、科研院所、"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "TYPO",
+        "quote": "强化校企协同 凝聚育人合力",
+        "title": "小标题标点体例不统一",
+        "reason": "同级小标题有的用逗号（P5“千企万岗汇聚，高质量资源集中”、P7“深化区域联动，拓展就业空间”），有的用空格（P9），体例前后不一致。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "STRUCTURE",
+        "quote": "从“走出去”访企拓岗，到“请进来”集中揽才，学校持续推动就业资源拓展成果落地见效",
+        "title": "“走出去”与“走进校园”逻辑错位",
+        "reason": "第一句还用“走出去”来界定访企拓岗，下一句却在“访企拓岗活动”这一主语下写“对接企业走进校园”。这会让读者难以分清走访企业发生在暑期，还是进入校园发生在本次双选"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "COUNT",
+        "quote": "自2027届毕业生就业工作启动以来，学校已举办700余场专场宣讲会",
+        "title": "宣讲会场次的统计起止时间不明",
+        "reason": "稿件没有写明“就业工作启动”的具体时点，也没有说明“700余场”是否包含线上宣讲、行业专场、组团招聘等活动，读者无法核验这一累计数与其统计范围。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "TIME",
+        "quote": "某高校于近日启动校史修编工作",
+        "title": "“近日”所指时间含糊",
+        "reason": "后文写明11月12日召开校长办公会议专题研究部署、11月30日召开部署推进暨首场专家研讨会，稿件以“近日启动”概括，既未说明启动的具体时间，也与11月12日已“"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "STRUCTURE",
+        "quote": "在11月12日召开的校长办公会议上，专题研究部署校史编修工作。",
+        "title": "句子缺主语",
+        "reason": "“在……会议上，专题研究部署……”缺少主语，未交代是哪个主体研究部署，且与全文“校史修编”的提法不一致。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "PERSON",
+        "quote": "付某、何某、黎某、何某等校领导任副组长",
+        "title": "副组长名单中“何某”重复",
+        "reason": "同一名单中“何某”出现两次；后文P5又出现“副校长何某”。需核实是重复列名，还是另一位同姓领导姓名未补全。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "WORDING",
+        "quote": "深度挖掘校史作用",
+        "title": "“挖掘……作用”搭配不当",
+        "reason": "“挖掘”通常与“资源”“史料”“内涵”搭配，“作用”一般用“发挥”；现表述搭配失当，不符合正式新闻用语。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "SUPPORT",
+        "quote": "面向“十五五”，学校明确了综合实力进入世界一流大学行列的战略目标。",
+        "title": "战略目标表述无材料出处",
+        "reason": "该句是对学校规划目标的结论性表述，稿件未说明出处（如学校规划文件、会议材料），在无参考材料的情况下无法核验其准确表述。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "WORDING",
+        "quote": "某高校启动校史修编工作",
+        "title": "“修编”“编修”“编撰”混用",
+        "reason": "P1、P3用“校史修编”，P4用“校史编修工作”，P7先“修编成果”“编撰工作”；同一事项名称在一篇稿件中出现三种说法。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SENSITIVE",
+        "quote": "某高校的发展始终与国家重大需求紧密相连",
+        "title": "“始终”属绝对化表述",
+        "reason": "“始终”为绝对化用语，用于概括学校全部发展历程，缺少材料支撑，也与专家研讨“力争形成共识成果”的审慎态度不相称。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "WORDING",
+        "quote": "从学校发展起源及机构史、党史、学科史、红色史等方面建言献策",
+        "title": "“红色史”表述不规范",
+        "reason": "“红色史”与“机构史”“党史”“学科史”并列，含义指向不明，正式新闻中较少单独使用，需核实专家原话所指。"
+      }
+    ],
+    "pos_fp_details": [
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P5",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P14",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P16",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P23",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "亲自",
+        "title": "规范表述：亲自",
+        "reason": "“领导亲自出席”等表述宜精简为“出席”"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P26",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P36",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P38",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "全国23个省市区648所高中的4730名学生、家长报名参加",
+        "title": "只写报名数，未说明实际到场",
+        "reason": "此处只给出“报名参加”的4730人，未交代实际到校人数；后文P18又描述“来访者在志愿者的引导下，分批参观”，容易让读者把报名数当作到场人数。报名、签到与实际到"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P2",
+        "category": "STRUCTURE",
+        "quote": "（来源：启明理工大学新闻网）",
+        "title": "“本网讯”与来源标注并存",
+        "reason": "P2标注“来源：启明理工大学新闻网”，P3开头又冠以“本网讯”，两处来源标识重复且存在矛盾：若稿件为本网原创，不必再标本网来源。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "SENSITIVE",
+        "quote": "接受高等教育是人生中最核心、最关键的阶段",
+        "title": "引语含“最”字绝对化表述",
+        "reason": "“最核心、最关键”属绝对化宣传用语，即便是领导讲话引语，也需确认转写原话是否确有该表述，以及是否适合在校园新闻稿中直接引用。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "TYPO",
+        "quote": "学校宣讲了启明理工大学创新发展与人才培养报告",
+        "title": "“宣讲了……报告”搭配不当",
+        "reason": "“宣讲报告”动宾搭配不规范，校园新闻稿通常表述为“作……报告”或“围绕……进行宣讲”，此处属明显语病。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "TYPO",
+        "quote": "首任院长由国家工程院院士、校长周允之担任",
+        "title": "“国家工程院”称谓不规范",
+        "reason": "“国家工程院”不是规范机构名称，中国工程院为规范称谓；P24也出现同样表述，需核实院士所属机构全称。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "SUPPORT",
+        "quote": "全部实行高考直招",
+        "title": "“全部高考直招”与后文冲突",
+        "reason": "该句承接“卓越班、强基班、国家基础学科拔尖基地班、升华科创班、智慧创新班”等班型，称“全部实行高考直招”，但P33写“2个升华科创班（人工智能、智慧医学）校内二"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "SUPPORT",
+        "quote": "大幅缩短高层次紧缺人才培养周期",
+        "title": "“大幅缩短”缺乏依据",
+        "reason": "稿件未给出培养周期缩短的具体年限或试点依据，P30仅提及“国家‘急需人才培养周期缩短路径’改革试点班型”，本身也未见材料佐证，结论性表述偏强。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "WORDING",
+        "quote": "即填满专业组内六个专业志愿不重复且体检合格，100%录取其中一项",
+        "title": "“录取其中一项”口语且遗漏限定",
+        "reason": "“录取其中一项”表述口语化且不严谨，应指“录取到其中1个专业志愿”；同时该句遗漏了P28所列“若组内专业数不足6个，填满不重复”的限定条件，两处政策口径不一致。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "瞄准通用世界模型、智能体、具身智能、脑机接口、AI for Science等世界",
+        "title": "“世界级前沿赛道”用语失当",
+        "reason": "“赛道”属互联网口语化表达，“世界级”为放大性修饰，不符合校园/政务新闻体例，且无材料支撑。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P26",
+        "category": "SENSITIVE",
+        "quote": "招生专业组极致优化",
+        "title": "“极致优化”“极致精简”绝对化",
+        "reason": "“极致优化”“极致精简”属绝对化宣传用语，招生宣传类稿件中使用存在导向风险。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P30",
+        "category": "COUNT",
+        "quote": "新设5个智慧创新班（新材料类、新材料类大飞机班、新能源类、AI类、生物医药类）",
+        "title": "智慧创新班方向名称前后不一",
+        "reason": "P11写智慧创新班“开设新材料、大飞机、新能源、人工智能、生物医药5个方向”，此处写“新材料类、新材料类大飞机班、新能源类、AI类、生物医药类”，两处方向名称和"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P29",
+        "category": "TYPO",
+        "quote": "亮点五： 特色培养“强”",
+        "title": "冒号后多余空格",
+        "reason": "“亮点五：”后多一个空格，与“亮点一：招生规模‘扩’”等其他条目格式不一致。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P5",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P11",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P11",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P14",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P15",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P16",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P19",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P20",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P21",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P23",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "TIME",
+        "quote": "六年来，袁书白也常有坚持不下去的时刻",
+        "title": "“六年来”与2025年创立不吻合",
+        "reason": "若按P5“自2025年创立”，至报道时不可能已有六年。两处时间口径相互冲突，需核定具体创办时间。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "TIME",
+        "quote": "今年是中文系研究生蒋念同学参加真源读书会的第四年",
+        "title": "“第四年”与读书会创立年份不符",
+        "reason": "P5称读书会2025年创立，P7却称蒋念已参加“第四年”，两者无法同时成立；另“今年”缺少明确年份锚点。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P17",
+        "category": "COUNT",
+        "quote": "课堂外，两场读书会打破了“教与学”的边界",
+        "title": "“两场读书会”计数与前文不符",
+        "reason": "前文实际介绍了文法学院袁书白老师的真源读书会、公共事务学院杜若老师举办的读书会、文法学院贺鸣老师举办的《荀子》读书会，共三场，此处“两场”与所述数量不一致，且指"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P19",
+        "category": "LOCATION",
+        "quote": "在材料科学研究院的“一站式”学生社区里，2023级研究生韩沐格外关注读书会的信息",
+        "title": "机构名称“研究院”与前文“工程学院”不一致",
+        "reason": "同段先说韩沐在“材料科学研究院”的“一站式”学生社区，随后又说“材料工程学院和文法学院一起举办”的读书会，而P22图注又出现“粉冶·人文读书会”。同一单位出现多"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P13",
+        "category": "TYPO",
+        "quote": "他坦言到：“每一届学生都有不同的特点",
+        "title": "“坦言到”用词有误",
+        "reason": "“坦言到”搭配不当，规范写法应为“他坦言：”或“他坦言道：”。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "TYPO",
+        "quote": "曾经看到师兄师姐侃侃而谈的状态下既兴奋又自卑的“小萌新”们，在参加一次次读书会后",
+        "title": "长句成分残缺、搭配不当",
+        "reason": "句首“曾经看到……的状态下”缺少介词搭配，应作“在曾经看到……的状态下”；“从读不懂……再进阶到……”缺少“到……”的对应成分，句子层次不清，属明显语病。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P17",
+        "category": "TYPO",
+        "quote": "教育不再是知识的简单搬运而成为了思想的共生",
+        "title": "并列分句之间缺逗号",
+        "reason": "“而”连接两个分句，前面应加逗号，且“而成为”比“而成为了”更符合书面语。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "TYPO",
+        "quote": "在人文学科‘润物细无声'中",
+        "title": "引号前后不配对",
+        "reason": "前引号为全角单引号“ ‘ ”，后引号为半角直引号“ ' ”，标点不配对。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "STRUCTURE",
+        "quote": "真源读书会",
+        "title": "孤立段落疑为图注残留",
+        "reason": "该段仅有一个读书会名称，上下段均无图片说明或衔接语，疑为图注残存或标题残留，属结构要素不完整。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P23",
+        "category": "STRUCTURE",
+        "quote": "右下：书香启明读书会",
+        "title": "图注提及正文未出现的读书会",
+        "reason": "全文正文只介绍了真源读书会、杜若老师读书会、贺鸣老师《荀子》读书会、“阅疗悦心”读书会及寝室读书活动等，未见“书香启明读书会”的相关介绍，图文不对应。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "SUPPORT",
+        "quote": "还有同学被激发出对学术的热爱，踏上了学术之路",
+        "title": "结论性表述缺少具体支撑",
+        "reason": "稿件未给出具体学生姓名、去向或案例，“踏上了学术之路”属结论性说法，没有任何材料支持该表述，建议补充可核实的事例或改为更稳妥的说法。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SUPPORT",
+        "quote": "此外，读书会还不定期邀请海内外学者与同学们交流",
+        "title": "“不定期邀请海内外学者”缺少依据",
+        "reason": "稿件未说明邀请过哪些学者、何时开展，也没有任何材料支持该表述，属无法核实的补充说明。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P16",
+        "category": "TIME",
+        "quote": "贺鸣将读书会的精读经验融入下学期新课的课程设计中",
+        "title": "“下学期新课”指向不明",
+        "reason": "未说明“下学期”相对哪个学期而言，时间指向含糊，且与P15所述读书会举办时间无衔接。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "RULE",
+        "paragraph_id": "P12",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "来自海内外高校、科研院所的科研工作者与青年学子等6000余人共话物理学未来发展",
+        "title": "参会人数口径不明",
+        "reason": "“6000余人”未说明是报名人数、注册人数还是实际到场人数，也未说明是否含学生志愿者、媒体与工作人员，读者无法判断该数字的统计口径。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "SENSITIVE",
+        "quote": "已成为中国物理学界规模最大、综合性最强、影响力最广的学术会议",
+        "title": "绝对化宣传用语",
+        "reason": "“规模最大、综合性最强、影响力最广”属绝对化表述，稿件未给出评比依据或数据来源，作为校园新闻的结论性说法存在宣传失当风险。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "LOCATION",
+        "quote": "把更多前沿理念、科技成果和优秀人才引向三湘大地",
+        "title": "地名表述前后不统一",
+        "reason": "段落前文用“江州”指代主办地，同段却出现实指性地域称谓“三湘大地”，并与“三高四新”“省委、省政府”等表述并存，人名、地名、机构名的地域指向不统一，需统一为同一"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "QUOTE",
+        "quote": "勉励学界同仁赓续前辈精神，敢于质疑、敢于挑战、敢于在无人涉足的道路上开辟新天地",
+        "title": "讲话内容转述缺少核对依据",
+        "reason": "P5至P8大段转述致辞内容，均未使用引号、未标注出自开幕致辞稿或采访转写，审核时无法核对是否忠实原意、是否删减了原话中的限定条件。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "WORDING",
+        "quote": "来自国内10名专家学者获奖",
+        "title": "表述语病且人数对应关系不明",
+        "reason": "“来自国内10名专家学者获奖”句式杂糅；且五大系列奖项共表彰10人的分配情况未说明，读者无法判断“10名”是总人数还是某一奖项人数。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "SUPPORT",
+        "quote": "该系列奖项坚持多元学术评价导向，引领学科前沿探索、激励青年科研人才，为我国物理学",
+        "title": "奖项意义结论无材料支撑",
+        "reason": "该评价性结论（评价导向、引领作用、凝聚力量）为记者概括，稿件与所给材料中均没有任何依据支持这些判断。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "OTHER",
+        "quote": "荷兰北欧理工大学Leo Kouwenhoven院士",
+        "title": "机构名称疑似有误",
+        "reason": "“荷兰北欧理工大学”这一机构名称与“荷兰”的国别指向存在疑点，需核对专家的准确供职机构；同一句中“顾维桢院士、许清和院士”未标注所在机构。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "STRUCTURE",
+        "quote": "顾维桢院士、许清和院士围绕黑洞观测、量子前沿、基础物理与材料科学等重大科学问题分",
+        "title": "人物要素缺失机构信息",
+        "reason": "同段其他报告人标注了机构与国别，这两位院士缺少所在单位，要素不统一；且四位报告人与四个主题的对应关系不清晰。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "COUNT",
+        "quote": "设立6个专题会议、22个分会场",
+        "title": "专题会议数与所列方向数不符",
+        "reason": "该段随后列举了粒子物理、场论与宇宙学、核物理与加速器物理、量子信息、软凝聚态物理、等离子体物理、光物理、半导体物理、超快物理、AI物理等10个方向，与“6个专题"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "COUNT",
+        "quote": "会议同期举办了全国物理科学学院院长/系主任联席会议、青年报告专场、女物理工作者圆",
+        "title": "“专题活动”口径含工作会议",
+        "reason": "所列6项中“院长/系主任联席会议”属工作会议，“女物理工作者圆桌会议”属会议，其余为报告会，统一计为“专题活动”的分类口径不明确，需核实是否确为6场及是否同一口"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "RULE",
+        "paragraph_id": "P3",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "WORDING",
+        "quote": "抓",
+        "title": "规范表述：抓",
+        "reason": "口语词，书面稿宜用“推进”"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "STRUCTURE",
+        "quote": "全体在校领导，校友总会，各校友分会会长、秘书长，各学院校友工作负责人及各地校友代",
+        "title": "出席人员列“校友总会”表述不完整",
+        "reason": "名单中其余各项均为具体人员或职务，“校友总会”是机构名称，与前后的“校友分会会长、秘书长”等并非同一层级，缺少具体出席人（如会长、秘书长等），可能导致出席人员口"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "COUNT",
+        "quote": "数十万校友在各个领域辛勤耕耘、建功立业",
+        "title": "“数十万校友”数量口径含糊",
+        "reason": "“数十万”是模糊概数，稿件未给出校友总数的统计口径（累计毕业人数、在册校友数等），审校时难以核实。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "COUNT",
+        "quote": "校友捐赠占比达53%",
+        "title": "“捐赠占比53%”统计口径不明",
+        "reason": "未说明该比例的分母是学校办学经费总收入、校友捐赠总额，还是其他统计范围，也未交代统计年度，属于口径不清的统计表述。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "STRUCTURE",
+        "quote": "会上正式启动启明理工大学第二届校友创新创业大赛，并发布配套基金",
+        "title": "“配套基金”要素缺失",
+        "reason": "“配套基金”的名称、规模、用途和管理方均未说明，读者无法了解发布的具体内容，属于要素缺失。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "STRUCTURE",
+        "quote": "增补1980级校友闻少卿为理事、副会长，1980级校友季文渊为副会长，1985级",
+        "title": "增补职务表述层级不清",
+        "reason": "三人的职务表述体例不一致：闻少卿同时列为“理事、副会长”，季文渊仅列“副会长”，是否同时担任理事未说明，容易造成理事会成员名单口径混乱。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "TYPO",
+        "quote": "重点围绕推进大湾区办学战略布局、紧扣产业链布局专业链、深化校企产学研合作、加强创",
+        "title": "句子成分杂糅、明显语病",
+        "reason": "“围绕……等议题，如何……等深入交流”把两套句式杂糅在一起，缺少谓语搭配（如“围绕……等议题深入交流”），句子不通。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P13",
+        "category": "PERSON",
+        "quote": "周允之、钟岳、卫华诚等为获奖队伍颁奖",
+        "title": "“卫华诚”身份未交代",
+        "reason": "全文此前未出现“卫华诚”，也未说明其职务或身份（是否在校领导、校友代表或其他人员），与并列出现的周允之、钟岳（校长、党委副书记）不同层级，读者无从判断。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P13",
+        "category": "COUNT",
+        "quote": "深圳队、临州队、益阳队获精英组冠军，海南队、香港队获传奇组冠军",
+        "title": "同一组别产生三支冠军队",
+        "reason": "精英组列出三支冠军队伍、传奇组列出两支冠军队伍，与通常“一个组别一支冠军”的赛制不符，疑为多个名次或其他奖项被统称为“冠军”，需核实奖项设置。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "WORDING",
+        "quote": "抓",
+        "title": "规范表述：抓",
+        "reason": "口语词，书面稿宜用“推进”"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P8",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "实验室",
+        "title": "匿名化提示：实验室",
+        "reason": "实验室名称易指向具体单位，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "校企联理事成员、地方校友会会长代表等约200名校友企业家出席大会",
+        "title": "参会人数口径含糊",
+        "reason": "“约200名”同时包含“校企联理事成员”“地方校友会会长代表”，未区分报名、签到与实际到场的口径，数字也以约数给出，审核时需确认准确人数及统计口径。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "PERSON",
+        "quote": "谷雨表示，希望理事会要始终坚持正确办会方向",
+        "title": "发言人职务未标注",
+        "reason": "P3只罗列校领导姓名，除“校党委副书记钟岳”“校长周允之”外未给职务；P7“谷雨表示”也未注明身份，读者难以确认发言人职务与排序是否恰当。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "OTHER",
+        "quote": "大会以江州省“校友回湘”“湘商回归”“湘智兴湘”战略为牵引",
+        "title": "省名与“湘”字表述不一致",
+        "reason": "稿件通篇使用“江州省”，此处战略名及后文“知行湘约·链动未来”“回湘恳谈会”均用“湘”字，省名与简称指向不一致，需核实是否统一。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "QUOTE",
+        "quote": "校长周允之表示，“十五五”时期是学校全力冲刺、加快建成世界一流大学的关键时期",
+        "title": "长段引语无采访材料可核",
+        "reason": "P5引号内为一段连续的长篇讲话内容，未提供采访转写材料，无法核对是否忠实于原话、是否删去原话中的限定条件。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "TYPO",
+        "quote": "为更好服务校友企业发展、支持广大校友事业发展和母校“双一流”建设，为行业和地方经",
+        "title": "句子成分杂糅",
+        "reason": "两个“为……”结构连用，前一个“为更好服务……”缺谓语中心，与后一个“为……做出新的更大贡献”搭配关系不清，属明显语病。"
+      }
+    ],
+    "per_doc": [
+      {
+        "doc": "01_校园开放日",
+        "gt": 5,
+        "tp": 4,
+        "fp": 24,
+        "rule_cnt": 13,
+        "ai_cnt": 16,
+        "elapsed_ms": 26137
+      },
+      {
+        "doc": "02_校园读书会",
+        "gt": 5,
+        "tp": 3,
+        "fp": 25,
+        "rule_cnt": 15,
+        "ai_cnt": 16,
+        "elapsed_ms": 20539
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "gt": 5,
+        "tp": 4,
+        "fp": 11,
+        "rule_cnt": 1,
+        "ai_cnt": 14,
+        "elapsed_ms": 20966
+      },
+      {
+        "doc": "04_校友工作会议",
+        "gt": 5,
+        "tp": 4,
+        "fp": 10,
+        "rule_cnt": 3,
+        "ai_cnt": 11,
+        "elapsed_ms": 17175
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 12,
+        "rule_cnt": 6,
+        "ai_cnt": 11,
+        "elapsed_ms": 21252
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "gt": 5,
+        "tp": 3,
+        "fp": 17,
+        "rule_cnt": 7,
+        "ai_cnt": 15,
+        "elapsed_ms": 22630
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 16,
+        "rule_cnt": 7,
+        "ai_cnt": 14,
+        "elapsed_ms": 21170
+      },
+      {
+        "doc": "08_第九届运动会",
+        "gt": 5,
+        "tp": 5,
+        "fp": 9,
+        "rule_cnt": 14,
+        "ai_cnt": 11,
+        "elapsed_ms": 28238
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "gt": 5,
+        "tp": 3,
+        "fp": 4,
+        "rule_cnt": 1,
+        "ai_cnt": 6,
+        "elapsed_ms": 15548
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "gt": 5,
+        "tp": 5,
+        "fp": 11,
+        "rule_cnt": 10,
+        "ai_cnt": 12,
+        "elapsed_ms": 23138
+      },
+      {
+        "doc": "11_春季双选会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 8,
+        "rule_cnt": 4,
+        "ai_cnt": 8,
+        "elapsed_ms": 13904
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "gt": 5,
+        "tp": 5,
+        "fp": 12,
+        "rule_cnt": 2,
+        "ai_cnt": 16,
+        "elapsed_ms": 25247
+      },
+      {
+        "doc": "13_职业规划大赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 7,
+        "rule_cnt": 3,
+        "ai_cnt": 9,
+        "elapsed_ms": 16156
+      },
+      {
+        "doc": "14_智慧创新班",
+        "gt": 5,
+        "tp": 5,
+        "fp": 10,
+        "rule_cnt": 6,
+        "ai_cnt": 13,
+        "elapsed_ms": 22688
+      },
+      {
+        "doc": "15_秋季双选会",
+        "gt": 5,
+        "tp": 5,
+        "fp": 6,
+        "rule_cnt": 4,
+        "ai_cnt": 9,
+        "elapsed_ms": 15213
+      },
+      {
+        "doc": "16_恒泰集团签约",
+        "gt": 5,
+        "tp": 5,
+        "fp": 5,
+        "rule_cnt": 3,
+        "ai_cnt": 7,
+        "elapsed_ms": 9690
+      },
+      {
+        "doc": "17_科技活动周",
+        "gt": 5,
+        "tp": 4,
+        "fp": 10,
+        "rule_cnt": 12,
+        "ai_cnt": 11,
+        "elapsed_ms": 18354
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "gt": 5,
+        "tp": 5,
+        "fp": 6,
+        "rule_cnt": 4,
+        "ai_cnt": 10,
+        "elapsed_ms": 10828
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "gt": 5,
+        "tp": 3,
+        "fp": 7,
+        "rule_cnt": 4,
+        "ai_cnt": 10,
+        "elapsed_ms": 31433
+      },
+      {
+        "doc": "20_情景思政课",
+        "gt": 6,
+        "tp": 5,
+        "fp": 12,
+        "rule_cnt": 7,
+        "ai_cnt": 14,
+        "elapsed_ms": 23467
+      },
+      {
+        "doc": "21_校史会议",
+        "gt": 5,
+        "tp": 4,
+        "fp": 9,
+        "rule_cnt": 0,
+        "ai_cnt": 13,
+        "elapsed_ms": 15081
+      },
+      {
+        "doc": "01_校园开放日 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 28,
+        "rule_cnt": 13,
+        "ai_cnt": 17,
+        "elapsed_ms": 26481
+      },
+      {
+        "doc": "05_科创产业融合大会 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 21,
+        "rule_cnt": 6,
+        "ai_cnt": 16,
+        "elapsed_ms": 27312
+      },
+      {
+        "doc": "10_医学创新大赛 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 19,
+        "rule_cnt": 10,
+        "ai_cnt": 14,
+        "elapsed_ms": 34843
+      },
+      {
+        "doc": "15_秋季双选会 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 16,
+        "rule_cnt": 4,
+        "ai_cnt": 13,
+        "elapsed_ms": 38513
+      },
+      {
+        "doc": "21_校史会议 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 8,
+        "rule_cnt": 0,
+        "ai_cnt": 8,
+        "elapsed_ms": 16992
+      }
+    ]
+  },
+  "off": {
+    "enable_dual_backtrack": false,
+    "enable_rules": true,
+    "summary": {
+      "positive_docs": 21,
+      "negative_docs": 5,
+      "total_gt": 106,
+      "total_tp_gt": 88,
+      "rule_tp_gt": 3,
+      "ai_tp_gt": 85,
+      "total_pred_pos": 324,
+      "total_pred_all": 417,
+      "total_pred_tp": 93,
+      "total_fp_pos": 231,
+      "total_fp_neg": 93,
+      "total_fp_all": 324,
+      "recall": 0.8302,
+      "precision_overall": 0.223,
+      "precision_pos_only": 0.287,
+      "f1_overall": 0.3516,
+      "f1_pos_only": 0.4266,
+      "neg_docs_with_fp": 5,
+      "neg_doc_fpr": 1.0,
+      "neg_fp_avg_per_doc": 18.6,
+      "neg_fp_rule": 25,
+      "neg_fp_ai": 68,
+      "clean_para_total": 253,
+      "clean_para_with_fp": 133,
+      "clean_para_fpr": 0.5257,
+      "avg_latency_s": 21.65
+    },
+    "per_type": {
+      "事实（数据）": {
+        "gt": 20,
+        "tp": 18,
+        "fn": 2,
+        "recall": 0.9
+      },
+      "事实（时间）": {
+        "gt": 20,
+        "tp": 14,
+        "fn": 6,
+        "recall": 0.7
+      },
+      "格式（数字用法）": {
+        "gt": 18,
+        "tp": 18,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "格式（标点）": {
+        "gt": 3,
+        "tp": 3,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "格式（繁简）": {
+        "gt": 1,
+        "tp": 1,
+        "fn": 0,
+        "recall": 1.0
+      },
+      "规范用语": {
+        "gt": 22,
+        "tp": 12,
+        "fn": 10,
+        "recall": 0.5455
+      },
+      "错别字": {
+        "gt": 22,
+        "tp": 22,
+        "fn": 0,
+        "recall": 1.0
+      }
+    },
+    "per_difficulty": {
+      "中": {
+        "gt": 57,
+        "tp": 40,
+        "recall": 0.7018
+      },
+      "低": {
+        "gt": 44,
+        "tp": 44,
+        "recall": 1.0
+      },
+      "高": {
+        "gt": 5,
+        "tp": 4,
+        "recall": 0.8
+      }
+    },
+    "backtrack_stats": {
+      "raw_total": 315,
+      "kept": 314,
+      "dropped_total": 1,
+      "dropped_bad_schema": 0,
+      "dropped_quote_unlocatable": 1,
+      "dropped_bad_category": 0,
+      "dropped_missing_evidence": 0,
+      "dropped_evidence_unlocatable": 0,
+      "raw_evidence_items": 0,
+      "verified_evidence_items": 0,
+      "stripped_fabricated_evidence": 0
+    },
+    "fp_by_source_cat": {
+      "RULE:ANONYMIZE": 75,
+      "AI:TYPO": 35,
+      "AI:WORDING": 31,
+      "AI:COUNT": 30,
+      "AI:SUPPORT": 28,
+      "AI:STRUCTURE": 21,
+      "AI:SENSITIVE": 21,
+      "AI:OTHER": 19,
+      "RULE:WORDING": 16,
+      "AI:PERSON": 13,
+      "AI:TIME": 12,
+      "RULE:SENSITIVE": 12,
+      "AI:LOCATION": 6,
+      "AI:QUOTE": 4,
+      "RULE:PUNCT": 1
+    },
+    "fp_top_titles": [
+      {
+        "source": "RULE",
+        "title": "匿名化提示：学院",
+        "count": 68
+      },
+      {
+        "source": "RULE",
+        "title": "规范表述：同学们",
+        "count": 9
+      },
+      {
+        "source": "RULE",
+        "title": "匿名化提示：实验室",
+        "count": 7
+      },
+      {
+        "source": "RULE",
+        "title": "错敏与禁用表述：国家级",
+        "count": 7
+      },
+      {
+        "source": "RULE",
+        "title": "规范表述：抓",
+        "count": 5
+      },
+      {
+        "source": "RULE",
+        "title": "错敏与禁用表述：最佳",
+        "count": 5
+      },
+      {
+        "source": "RULE",
+        "title": "规范表述：亲自",
+        "count": 2
+      },
+      {
+        "source": "AI",
+        "title": "小标题标点体例不统一",
+        "count": 2
+      },
+      {
+        "source": "AI",
+        "title": "结论性表述无材料支撑",
+        "count": 2
+      },
+      {
+        "source": "AI",
+        "title": "只写报名数，未说明实际到场",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“本网讯”与来源标注并存",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "引语含“最”字绝对化表述",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“宣讲了……报告”搭配不当",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“国家工程院”称谓不规范",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“全部高考直招”与后文冲突",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“大幅缩短”缺乏依据",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“录取其中一项”口语且遗漏限定",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“世界级前沿赛道”用语失当",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "“极致优化”“极致精简”绝对化",
+        "count": 1
+      },
+      {
+        "source": "AI",
+        "title": "智慧创新班方向名称前后不一",
+        "count": 1
+      }
+    ],
+    "missed_gts": [
+      {
+        "doc": "01_校园开放日",
+        "paragraph_id": "P5",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "02_校园读书会",
+        "paragraph_id": "P16",
+        "error_type": "事实（数据）",
+        "difficulty": "中",
+        "correct": "2023",
+        "wrong": "2024",
+        "explanation": "同一数据前文为“2023”，此处误作“2024”，前后矛盾"
+      },
+      {
+        "doc": "02_校园读书会",
+        "paragraph_id": "P6",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "10月23日",
+        "wrong": "10月28日",
+        "explanation": "稿件发布于2026年10月25日，正文称会议10月28日开幕，晚于见报时间"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "paragraph_id": "P5",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "paragraph_id": "P4",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "近日",
+        "wrong": "9月8日",
+        "explanation": "稿件发布于2026年6月5日，正文称决赛9月8日举办，晚于见报时间3个月"
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "paragraph_id": "P8",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "paragraph_id": "P5",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "7月17日-23日",
+        "wrong": "7月17日-30日",
+        "explanation": "稿件发布于2026年7月26日，正文称赛事持续至7月30日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "paragraph_id": "P8",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "11_春季双选会",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "3月15日",
+        "wrong": "3月28日",
+        "explanation": "稿件发布于2026年3月17日，正文称双选会3月28日举办，晚于见报时间"
+      },
+      {
+        "doc": "13_职业规划大赛",
+        "paragraph_id": "P4",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "17_科技活动周",
+        "paragraph_id": "P4",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "paragraph_id": "P3",
+        "error_type": "事实（时间）",
+        "difficulty": "中",
+        "correct": "12月6日-9日",
+        "wrong": "12月6日-20日",
+        "explanation": "稿件发布于2024年12月17日，正文称大赛持续至12月20日，闭幕时间晚于见报时间"
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "paragraph_id": "P7",
+        "error_type": "规范用语",
+        "difficulty": "中",
+        "correct": "启明理工大学",
+        "wrong": "启明理工",
+        "explanation": "同一稿件中单位/院系名称应统一使用全称，此处误用简称"
+      },
+      {
+        "doc": "20_情景思政课",
+        "paragraph_id": "P5",
+        "error_type": "事实（数据）",
+        "difficulty": "中",
+        "correct": "90岁仍坚守科研一线",
+        "wrong": "95岁仍坚守科研一线",
+        "explanation": "同一人的年龄写错：第1段已写“钟某院士九十年的人生岁月”，第3段又写“95岁”，前后矛盾"
+      },
+      {
+        "doc": "21_校史会议",
+        "paragraph_id": "P4",
+        "error_type": "事实（时间）",
+        "difficulty": "高",
+        "correct": "在11月12日召开的校长办公会议上",
+        "wrong": "在12月2日召开的校长办公会议上",
+        "explanation": "时间倒置：校长办公会（12月2日）晚于第3段的专家研讨会（11月30日），而研讨会是在“会后成立专班”之后才开的"
+      }
+    ],
+    "neg_fp_details": [
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P5",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P14",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P16",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P23",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "亲自",
+        "title": "规范表述：亲自",
+        "reason": "“领导亲自出席”等表述宜精简为“出席”"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P26",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P36",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P38",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "全国23个省市区648所高中的4730名学生、家长报名参加",
+        "title": "报名人数口径不清",
+        "reason": "“4730名学生、家长”未说明是学生与家长合计还是仅学生数；且这是报名数，后文没有给出签到或实际到场的统计，读者可能把报名数当作到场人数。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "SENSITIVE",
+        "quote": "接受高等教育是人生中最核心、最关键的阶段",
+        "title": "绝对化表述“最核心最关键”",
+        "reason": "“最核心、最关键”属于绝对化表述，用在校领导讲话的转述中有宣传化的风险；如果原话确实如此，需核实引语是否忠实于现场。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "WORDING",
+        "quote": "围绕一流学科建设、一流人才培养、硬核科研产出等方面",
+        "title": "“硬核”为网络化口语",
+        "reason": "“硬核科研产出”偏网络口语，校园或政务新闻体例中通常用“高水平科研成果”“科研攻关成效”等；同段“深情回顾”也带有较强主观色彩，宜核实是否属客观转述。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "TYPO",
+        "quote": "培养出对学习的兴趣、亲近自然、增强体质锻炼，磨炼出坚强的意志",
+        "title": "并列成分不齐，语句有语病",
+        "reason": "“培养出对学习的兴趣”与“亲近自然”“增强体质锻炼”动宾结构不一致，“增强体质锻炼”也属搭配不当，整句读起来不通顺。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "PERSON",
+        "quote": "首任院长由国家工程院院士、校长周允之担任",
+        "title": "“国家工程院院士”表述不规范",
+        "reason": "我国工程院全称为“中国工程院”，院士称谓应为“中国工程院院士”；P24“首任院长由国家工程院院士、校长周允之亲自担任”也存在同样问题，需统一核实。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "WORDING",
+        "quote": "“卓越班、强基班、国家基础学科拔尖基地班、升华科创班、智慧创新班”等金牌班型",
+        "title": "“金牌班型”宣传化用语",
+        "reason": "“金牌班型”属招生宣传色彩较浓的说法，正式新闻稿中宜用中性表述；且这一并称到底包含哪几类班型，需与后文逐条核对。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "OTHER",
+        "quote": "全部实行高考直招",
+        "title": "与后文升华科创班选拔方式矛盾",
+        "reason": "此处称上述班型“全部实行高考直招”，但P33写明“2个升华科创班（人工智能、智慧医学）校内二次选拔”，P38又称“非高考直招卓越班校内二次选拔”，前后矛盾，需确"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "OTHER",
+        "quote": "首次在院校专业组的高考改革省份普通类实施“六保一”政策",
+        "title": "“院校专业组的高考改革省份”表述含混",
+        "reason": "该定语成分堆叠、语义不清，且与P28“在22个高考改革省份普通类实施”口径不同：一处未给省数，一处给22个，而P3提到“全国23个省市区”，需明确适用省份范围。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "SUPPORT",
+        "quote": "100%录取其中一项",
+        "title": "招生承诺性表述需核实",
+        "reason": "“100%录取”属承诺性、绝对化表述，稿件没有附招生章程或政策原文；后文P28还补充了“若组内专业数不足6个，填满不重复”的例外，此处未体现，承诺与例外条件可能"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "SUPPORT",
+        "quote": "其中江州省历史类保第一志愿（卓越班录满为止），物理类符合条件保前三志愿",
+        "title": "“保第一志愿”与“录满为止”自相矛盾",
+        "reason": "括号中“卓越班录满为止”实际构成对“保第一志愿”的限制，但写法上像是无条件承诺，需核实具体规则及适用范围；此处“江州省”与P28的22个省份口径也需衔接。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P14",
+        "category": "OTHER",
+        "quote": "“智慧创新班的选拔条件是什么？能不能二次调剂？”",
+        "title": "现场提问与“全部高考直招”矛盾",
+        "reason": "若智慧创新班“全部实行高考直招”（P11、P30），现场家长问“选拔条件”“二次调剂”即与之不符，需确认是家长理解有误，还是稿件对班型选拔方式的描述有疏漏。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P15",
+        "category": "LOCATION",
+        "quote": "来自临州的一位同学重点咨询了计算机、遥感、新能源专业后表示",
+        "title": "“临州”地名需核实",
+        "reason": "全文其他段落均为“江州省”“江州本地家长”，此处突然出现“临州”，疑为“江州”之误或另一地名，无法从稿件自身判断。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P29",
+        "category": "TYPO",
+        "quote": "亮点五： 特色培养“强”",
+        "title": "小标题冒号后多空格",
+        "reason": "该行冒号后多出一个空格，与其余“亮点X：”小标题格式不一致。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P30",
+        "category": "TYPO",
+        "quote": "新设5个智慧创新班（新材料类、新材料类大飞机班、新能源类、AI类、生物医药类），",
+        "title": "成分残缺且“新材料类”重复",
+        "reason": "“，国家‘急需人才培养周期缩短路径’改革试点班型”缺少谓语，句子不完整；括号内“新材料类、新材料类大飞机班”并列出现，疑为重复或漏字；“AI类”与P11的“人工"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P32",
+        "category": "TYPO",
+        "quote": "其中计算机科学与技术实施本校长周期培养",
+        "title": "“本校长周期培养”疑漏字",
+        "reason": "“本校长周期培养”读作“本校 长周期培养”语义不明，疑为“本硕博长周期培养”之类表述漏字。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "OTHER",
+        "quote": "增量重点向计算机、电子信息、自动化、人工智能、新能源、新材料等基础学科、新兴学科",
+        "title": "列举专业与“基础学科”归类不符",
+        "reason": "所列举的计算机、电子信息、自动化等通常归为工学类或新兴交叉学科，直接并入“基础学科”易引起误读，需核对招生口径。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "WORDING",
+        "quote": "抓",
+        "title": "规范表述：抓",
+        "reason": "口语词，书面稿宜用“推进”"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P8",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "实验室",
+        "title": "匿名化提示：实验室",
+        "reason": "实验室名称易指向具体单位，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "WORDING",
+        "quote": "2025科技创新与产业创新深度融合大会暨启明理工大学校企联理事会会议举行",
+        "title": "标题使用简称，全称未交代",
+        "reason": "标题中的“校企联理事会”是简称，正文全文中没有出现“校企联”所对应的完整机构名称：P4、P7都称“启明理工大学校友企业家联谊会”。标题使用简称，读者难以确认是什"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "WORDING",
+        "quote": "11月1日-3日",
+        "title": "日期区间写法不规范",
+        "reason": "正式校园新闻稿的日期区间通常写成“11月1日至3日”；“1日-3日”用连接号属于口语化或不规范写法。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "校企联理事成员、地方校友会会长代表等约200名校友企业家出席大会",
+        "title": "“约200名”的统计范围不清",
+        "reason": "无法判断“约200名校友企业家”是否包含前面提到的校领导、理事成员和地方校友会会长代表，也无法判断这些人是报名人数、签到人数还是实际到场人数；“理事成员”的说法"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "PERSON",
+        "quote": "校领导谷雨、周允之、黄健陵、晋怀安、钟岳、徐怀瑾、何旭辉、黎观澜",
+        "title": "校领导名单未标注职务",
+        "reason": "名单只列出姓名，没有标注职务；后文只单独点出“校党委副书记钟岳”和“校长周允之”，谷雨的身份始终没有交代，读者无法确认其职务层级。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "TIME",
+        "quote": "自2023年启明理工大学校友企业家联谊会成立以来，学校举办的科技创新与产业创新深",
+        "title": "成立年份与大会届次关系不明",
+        "reason": "这句话把联谊会成立于2023年与“大会已成为重要平台”并列，但没有说明大会从哪一年开始举办、此前举办过几届，因此时间关系不清楚。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "OTHER",
+        "quote": "大会以江州省“校友回湘”“湘商回归”“湘智兴湘”战略为牵引",
+        "title": "省名与“湘”字号战略表述不一致",
+        "reason": "稿件中省名写作“江州省”，而所引战略名称和P11的“回湘恳谈会”都含有“湘”字；需要核实这些战略名称的规范表述，以及它们与本省名称是否相符。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "WORDING",
+        "quote": "在人才培养、科技创新、医学医疗等若干领域都需要进行重点突破",
+        "title": "“进行重点突破”搭配不当",
+        "reason": "“进行重点突破”搭配不符合正式新闻体例，属于口语化或搭配不当的表述，宜写作“实现重点突破”。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "COUNT",
+        "quote": "为24名新增会员、42名新增理事颁发聘书",
+        "title": "新增会员和新增理事的人数与名目需核实",
+        "reason": "“24名新增会员”“42名新增理事”这两个具体数字没有说明来源；同一批人是否可能同时计入两类，以及“会员”是否也颁发“聘书”，这些统计口径和用词都需要核实。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "PERSON",
+        "quote": "谷雨表示，希望理事会要始终坚持正确办会方向",
+        "title": "发言人的姓名与职务不对应",
+        "reason": "这句话只写“谷雨表示”，没有说明职务，而前文校领导名单中也没有交代其身份，读者无法判断这是哪一级领导的讲话，因此不符合规范的人物介绍要求。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "COUNT",
+        "quote": "六场平行会议与多轮项目路演同步开展",
+        "title": "平行会议场次与后文列举不对应",
+        "reason": "稿件称“六场平行会议”“多轮项目路演”，但后文只具体写到P9两个分会场和P10一个平行会议，其余场次和路演轮次没有交代，因此场次和轮次的统计口径需要核实。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "OTHER",
+        "quote": "签署2800万元合作协议",
+        "title": "签约金额与合作方名称需要核实",
+        "reason": "本段集中出现2800万元、1500万元、500万元等多个签约金额，还出现“重庆市秀山高新区管委会”“重庆三七新材料有限公司”“秀山县新金属材料产业技术研究院”等"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "COUNT",
+        "quote": "启明理工大学智慧交通实验室与多个企业签订框架合作协议",
+        "title": "“多个企业”表述含糊",
+        "reason": "没有写明有多少家企业、分别是哪些企业、协议内容如何，与其他条款给出具体企业名称的写法不一致，属于要素缺失。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "SENSITIVE",
+        "quote": "上海合作组织、美国天空塔公司等机构分别与江州新能源创新研究院签署战略合作协议",
+        "title": "国际组织的签约主体需核实",
+        "reason": "上海合作组织属于政府间国际组织，稿件写它与一家研究院“签署战略合作协议”，这一签约主体和名称表述是否准确，涉及国际组织表述的规范性，需要核实。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "WORDING",
+        "quote": "聚焦东盟、非洲、欧美等“一带一路”全球市场",
+        "title": "“欧美”与“一带一路”搭配不严谨",
+        "reason": "把“欧美”和东盟、非洲一起列为“一带一路”全球市场，这里的搭配不够严谨；““一带一路”全球市场”的说法也比较生硬。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "STRUCTURE",
+        "quote": "江州省委常委、江州市委书记燕云，市领导骆川、彭华松、邹特、郑平出席相关活动",
+        "title": "出席领导与活动对应关系不明",
+        "reason": "“出席相关活动”指代模糊，没有写明对应的是恳谈会还是“知行湘约·链动未来”对接活动；并且省、市两级名称都以“江州”开头，人物职务的写法需要核对，避免重复或混淆。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "LOCATION",
+        "quote": "与会校友企业家分赴三一智联重卡、三诺生物、巴斯夫杉杉等高新企业考察",
+        "title": "考察企业所在地与会议地点需核对",
+        "reason": "稿件称大会“在江州举行”，但考察企业需要核实是否位于江州；这些企业的名称也与P8提到的“三一集团”一并出现，因此要确认考察路线和地点是否与会议举办地一致。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P3",
+        "category": "SENSITIVE",
+        "quote": "最佳",
+        "title": "错敏与禁用表述：最佳",
+        "reason": "绝对化表述，需有依据"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "SENSITIVE",
+        "quote": "国家级",
+        "title": "错敏与禁用表述：国家级",
+        "reason": "需有明确依据，否则不宜使用"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P8",
+        "category": "SENSITIVE",
+        "quote": "最佳",
+        "title": "错敏与禁用表述：最佳",
+        "reason": "绝对化表述，需有依据"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "SENSITIVE",
+        "quote": "国家级",
+        "title": "错敏与禁用表述：国家级",
+        "reason": "需有明确依据，否则不宜使用"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "COUNT",
+        "quote": "蝉联全国高校第一！启明理工大学在第十二届全国大学生医学创新大赛暨“一带一路”国际",
+        "title": "标题“全国第一”口径未限定",
+        "reason": "正文 P3、P9 的表述均限定为“金奖总数蝉联全国高校第一”“继续稳居全国金奖数榜首”，标题省略“金奖总数”，容易被读成综合成绩或获奖总数量全国第一，与正文口径"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "1支金奖团队夺得全国亚军及“最佳学术奖”，另有5支金奖团队获“最佳学术奖”“最佳",
+        "title": "单项奖团队数口径不清",
+        "reason": "亚军团队已获“最佳学术奖”，后句又出现“另有5支金奖团队获‘最佳学术奖’……等单项奖”，5支是否包含该亚军团队、10项金奖中有几支获单项奖、每个奖项对应几支团队"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "TIME",
+        "quote": "第十二届全国大学生医学创新大赛暨2026“一带一路”国际竞赛",
+        "title": "赛事年份仅在图注出现",
+        "reason": "正文 P3 只写“8月14日—8月18日”，标题亦未标年份，仅此图注出现“2026”，且 P1 赛事全称不含年份。需核实本届赛事规范全称及年份，避免正文与图注不"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "STRUCTURE",
+        "quote": "启明理工大学获奖名单",
+        "title": "“获奖名单”要素缺失",
+        "reason": "该处小标题为“获奖名单”，但稿件正文未列出任何获奖项目、团队或奖项清单；若仅为图片说明，需核实所配图表确有名单，避免标题承诺的内容缺失。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SENSITIVE",
+        "quote": "目前国内参赛规模最大、影响力最广的全国性医学基础研究学科竞赛",
+        "title": "“最大”“最广”属绝对化表述",
+        "reason": "“参赛规模最大、影响力最广”是最高级表述，无人提供依据，也不宜出自学校新闻稿；如无第三方权威认定，易构成绝对化宣传。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SUPPORT",
+        "quote": "参赛规模、高校覆盖面、学术阵容再创新高",
+        "title": "“再创新高”无材料支撑",
+        "reason": "没有任何材料支持“参赛规模、高校覆盖面、学术阵容再创新高”这一比较性结论；本段只给出本届的规模数据，未与往届对比。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "COUNT",
+        "quote": "四千余名青年医学创新者",
+        "title": "四千余与4500余口径待核",
+        "reason": "同段先写“四千余名青年医学创新者”，后写“4500余名师生”。若前者仅指学生、后者含教师，则可并存；但稿件未交代口径，两个相近数字并列易被视为前后不一致。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "TYPO",
+        "quote": "张翰墨、罗钧舰、刘文婕、周敏、宋华晓峰等学生",
+        "title": "“宋华晓峰”疑为两人姓名连写",
+        "reason": "“宋华晓峰”为四字连写，与前几人姓名并列形式不一致，疑为“宋华、晓峰”二人漏写顿号。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "WORDING",
+        "quote": "在万众瞩目的冠军争夺赛舞台上",
+        "title": "“万众瞩目”口语化、夸张",
+        "reason": "“万众瞩目”带有渲染色彩，不符合校园新闻的平实体例，也与全文其余叙述风格不统一。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "SUPPORT",
+        "quote": "在去年第十一届大赛上，启明理工大学取得9金9银1铜的亮眼答卷，金奖、银奖、获奖总",
+        "title": "上届三项“全国首位”无材料支撑",
+        "reason": "没有任何材料支持上届“9金9银1铜”及“金奖、银奖、获奖总数量均位列全国首位”的表述；该段又是“蝉联”“继续稳居”等结论的前提，需有据可查。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "SUPPORT",
+        "quote": "金奖数量增至10项，实现历史性突破，继续稳居全国金奖数榜首",
+        "title": "“历史性突破”“稳居榜首”缺依据",
+        "reason": "没有任何材料支持“全国金奖数榜首”的排名结论；同时上届银奖9项、本届5项，稿件只强调金奖增长而称“历史性突破”，前后叙述有选择性呈现之嫌。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "SUPPORT",
+        "quote": "也是国内医学领域极具影响力的国家级A类学科竞赛",
+        "title": "“国家级A类”与P6表述不一致",
+        "reason": "P6 称其为“中国高等教育学会竞赛目录中的医学创新类国家级赛事”，P10 又表述为“国家级A类学科竞赛”；“A类”的认定主体未交代，两处定位表述不统一。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "TYPO",
+        "quote": "展现出启明理工大学启明医学教育的过硬质量",
+        "title": "“启明”重复，语句不通",
+        "reason": "“启明理工大学启明医学教育”中“启明”重复出现，属明显重字语病。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "TYPO",
+        "quote": "一体推进教育科技人才发展，推进新医科改革落地",
+        "title": "漏顿号且“推进”重复",
+        "reason": "“教育科技人才”缺顿号，易生歧义；“推进……，推进……”连用同一动词，句子重复累赘。"
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "OTHER",
+        "quote": "由启明理工大学第一医学院牵头、启明基础医学院具体承办",
+        "title": "学院名称表述不一致",
+        "reason": "同一句中前称“启明理工大学第一医学院”，后称“启明基础医学院”，省略“启明理工大学”的写法前后不统一，需核实两学院规范全称。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "RULE",
+        "paragraph_id": "P4",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "RULE",
+        "paragraph_id": "P12",
+        "category": "WORDING",
+        "quote": "抓",
+        "title": "规范表述：抓",
+        "reason": "口语词，书面稿宜用“推进”"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "STRUCTURE",
+        "quote": "启明理工大学举办2027届秋季首场大型综合双选会 1016家用人单位进校揽才",
+        "title": "标题与正文活动全称不一致",
+        "reason": "正文把这场活动写成“2027届秋季首场大型综合双选会暨‘千行万业人才招聘会’交通运输与邮政快递行业专场招聘会”，标题只保留了“大型综合双选会”，因此读者可能把活"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "TIME",
+        "quote": "9月23日，启明理工大学2027届秋季首场大型综合双选会暨“千行万业人才招聘会”",
+        "title": "时间缺年份，易与届别混淆",
+        "reason": "稿件只说“9月23日”，没有写明年份，却与“2027届”“2027届毕业生就业工作启动以来”并列出现。读者容易把届别年份误当成活动年份，因此建议补充完整日期。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "SUPPORT",
+        "quote": "1016家用人单位携4万余个优质岗位进校揽才",
+        "title": "“优质岗位”缺乏判定依据",
+        "reason": "稿件没有说明这些岗位按什么标准算“优质”，例如学历层次、薪酬、行业分布等，因此这一评价性表述缺少依据；而“4万余个岗位”的平均岗位数由每家约39个推算，也建议说"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "PERSON",
+        "quote": "校党委副书记晋怀安深入招聘展区与用人单位和毕业生代表交流",
+        "title": "校领导姓名与职务需核对",
+        "reason": "“晋怀安”这一姓名及其“校党委副书记”职务在本文中没有其他内容可以相互印证，也没有参考材料可用于核对，因此按人名和职务的报道要求应逐一核对。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SENSITIVE",
+        "quote": "本次双选会规模空前，行业特色鲜明",
+        "title": "“规模空前”属绝对化宣传用语",
+        "reason": "“空前”是绝对化、最高级表述，没有历年数据支撑，也不符合校园、政务新闻的稳妥用语要求。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "COUNT",
+        "quote": "中核集团、中国中铁、中国铝业、中国恩菲、中国有研等320家国央企重点单位，蓝湾汽",
+        "title": "两类单位统计标准可能交叉重叠",
+        "reason": "“320家国央企重点单位”与“206家世界500强企业及附属单位”是两套分类，稿件没有说明二者是否互不重叠；如果把两者相加，会得到526家，而总数只有1016家"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SUPPORT",
+        "quote": "体现了学校人才培养与国家重点产业、重点领域人才需求的高度契合",
+        "title": "结论性评价缺少材料支撑",
+        "reason": "“高度契合”是总结性判断，但前文只列出参会单位数量和行业分布，没有任何材料支持这一结论；没有任何材料支持该表述。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "WORDING",
+        "quote": "320家国央企重点单位",
+        "title": "“国央企”为口语化缩略简称",
+        "reason": "“国央企”是口语中的合并简称，在正式新闻稿体例中不宜使用；而且稿件对单位的称谓不统一，例如“中核集团”“中国中铁”“中国铝业”用全称，“小米”“博世”“中铝”“"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "COUNT",
+        "quote": "特设江州、广西、贵州、北京海淀、深圳坪山、浙江绍兴、江苏南通、福建厦门、湖北荆门",
+        "title": "组团数与所列地区数不符",
+        "reason": "稿件说“17个地区组团”，但明确列出的只有9个。“等”字虽然表示还有省略，但所举地区的行政层级也不统一：广西、贵州是省级，其余为市、区；再加上“江州”未注明层级"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "SUPPORT",
+        "quote": "其中江州区域汇聚了中车时代电动汽车、德赛电池、临州冶炼集团、九典制药等111家本",
+        "title": "“本土”与“优质”定性缺依据",
+        "reason": "稿件把这些企业统称为“江州本土优质企业”，但没有说明“本土”指注册地、生产基地还是纳税归属，也没有说明“优质”的评价标准；前文其他地区还出现了“高校、科研院所、"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "TYPO",
+        "quote": "强化校企协同 凝聚育人合力",
+        "title": "小标题标点体例不统一",
+        "reason": "同级小标题有的用逗号（P5“千企万岗汇聚，高质量资源集中”、P7“深化区域联动，拓展就业空间”），有的用空格（P9），体例前后不一致。"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "STRUCTURE",
+        "quote": "从“走出去”访企拓岗，到“请进来”集中揽才，学校持续推动就业资源拓展成果落地见效",
+        "title": "“走出去”与“走进校园”逻辑错位",
+        "reason": "第一句还用“走出去”来界定访企拓岗，下一句却在“访企拓岗活动”这一主语下写“对接企业走进校园”。这会让读者难以分清走访企业发生在暑期，还是进入校园发生在本次双选"
+      },
+      {
+        "doc": "15_秋季双选会",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "COUNT",
+        "quote": "自2027届毕业生就业工作启动以来，学校已举办700余场专场宣讲会",
+        "title": "宣讲会场次的统计起止时间不明",
+        "reason": "稿件没有写明“就业工作启动”的具体时点，也没有说明“700余场”是否包含线上宣讲、行业专场、组团招聘等活动，读者无法核验这一累计数与其统计范围。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "TIME",
+        "quote": "某高校于近日启动校史修编工作",
+        "title": "“近日”所指时间含糊",
+        "reason": "后文写明11月12日召开校长办公会议专题研究部署、11月30日召开部署推进暨首场专家研讨会，稿件以“近日启动”概括，既未说明启动的具体时间，也与11月12日已“"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "STRUCTURE",
+        "quote": "在11月12日召开的校长办公会议上，专题研究部署校史编修工作。",
+        "title": "句子缺主语",
+        "reason": "“在……会议上，专题研究部署……”缺少主语，未交代是哪个主体研究部署，且与全文“校史修编”的提法不一致。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "PERSON",
+        "quote": "付某、何某、黎某、何某等校领导任副组长",
+        "title": "副组长名单中“何某”重复",
+        "reason": "同一名单中“何某”出现两次；后文P5又出现“副校长何某”。需核实是重复列名，还是另一位同姓领导姓名未补全。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "WORDING",
+        "quote": "深度挖掘校史作用",
+        "title": "“挖掘……作用”搭配不当",
+        "reason": "“挖掘”通常与“资源”“史料”“内涵”搭配，“作用”一般用“发挥”；现表述搭配失当，不符合正式新闻用语。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "SUPPORT",
+        "quote": "面向“十五五”，学校明确了综合实力进入世界一流大学行列的战略目标。",
+        "title": "战略目标表述无材料出处",
+        "reason": "该句是对学校规划目标的结论性表述，稿件未说明出处（如学校规划文件、会议材料），在无参考材料的情况下无法核验其准确表述。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P1",
+        "category": "WORDING",
+        "quote": "某高校启动校史修编工作",
+        "title": "“修编”“编修”“编撰”混用",
+        "reason": "P1、P3用“校史修编”，P4用“校史编修工作”，P7先“修编成果”“编撰工作”；同一事项名称在一篇稿件中出现三种说法。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SENSITIVE",
+        "quote": "某高校的发展始终与国家重大需求紧密相连",
+        "title": "“始终”属绝对化表述",
+        "reason": "“始终”为绝对化用语，用于概括学校全部发展历程，缺少材料支撑，也与专家研讨“力争形成共识成果”的审慎态度不相称。"
+      },
+      {
+        "doc": "21_校史会议",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "WORDING",
+        "quote": "从学校发展起源及机构史、党史、学科史、红色史等方面建言献策",
+        "title": "“红色史”表述不规范",
+        "reason": "“红色史”与“机构史”“党史”“学科史”并列，含义指向不明，正式新闻中较少单独使用，需核实专家原话所指。"
+      }
+    ],
+    "pos_fp_details": [
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P5",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P10",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P14",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P16",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P23",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "亲自",
+        "title": "规范表述：亲自",
+        "reason": "“领导亲自出席”等表述宜精简为“出席”"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P26",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P36",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "RULE",
+        "paragraph_id": "P38",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "全国23个省市区648所高中的4730名学生、家长报名参加",
+        "title": "只写报名数，未说明实际到场",
+        "reason": "此处只给出“报名参加”的4730人，未交代实际到校人数；后文P18又描述“来访者在志愿者的引导下，分批参观”，容易让读者把报名数当作到场人数。报名、签到与实际到"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P2",
+        "category": "STRUCTURE",
+        "quote": "（来源：启明理工大学新闻网）",
+        "title": "“本网讯”与来源标注并存",
+        "reason": "P2标注“来源：启明理工大学新闻网”，P3开头又冠以“本网讯”，两处来源标识重复且存在矛盾：若稿件为本网原创，不必再标本网来源。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "SENSITIVE",
+        "quote": "接受高等教育是人生中最核心、最关键的阶段",
+        "title": "引语含“最”字绝对化表述",
+        "reason": "“最核心、最关键”属绝对化宣传用语，即便是领导讲话引语，也需确认转写原话是否确有该表述，以及是否适合在校园新闻稿中直接引用。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "TYPO",
+        "quote": "学校宣讲了启明理工大学创新发展与人才培养报告",
+        "title": "“宣讲了……报告”搭配不当",
+        "reason": "“宣讲报告”动宾搭配不规范，校园新闻稿通常表述为“作……报告”或“围绕……进行宣讲”，此处属明显语病。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "TYPO",
+        "quote": "首任院长由国家工程院院士、校长周允之担任",
+        "title": "“国家工程院”称谓不规范",
+        "reason": "“国家工程院”不是规范机构名称，中国工程院为规范称谓；P24也出现同样表述，需核实院士所属机构全称。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "SUPPORT",
+        "quote": "全部实行高考直招",
+        "title": "“全部高考直招”与后文冲突",
+        "reason": "该句承接“卓越班、强基班、国家基础学科拔尖基地班、升华科创班、智慧创新班”等班型，称“全部实行高考直招”，但P33写“2个升华科创班（人工智能、智慧医学）校内二"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "SUPPORT",
+        "quote": "大幅缩短高层次紧缺人才培养周期",
+        "title": "“大幅缩短”缺乏依据",
+        "reason": "稿件未给出培养周期缩短的具体年限或试点依据，P30仅提及“国家‘急需人才培养周期缩短路径’改革试点班型”，本身也未见材料佐证，结论性表述偏强。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "WORDING",
+        "quote": "即填满专业组内六个专业志愿不重复且体检合格，100%录取其中一项",
+        "title": "“录取其中一项”口语且遗漏限定",
+        "reason": "“录取其中一项”表述口语化且不严谨，应指“录取到其中1个专业志愿”；同时该句遗漏了P28所列“若组内专业数不足6个，填满不重复”的限定条件，两处政策口径不一致。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P24",
+        "category": "WORDING",
+        "quote": "瞄准通用世界模型、智能体、具身智能、脑机接口、AI for Science等世界",
+        "title": "“世界级前沿赛道”用语失当",
+        "reason": "“赛道”属互联网口语化表达，“世界级”为放大性修饰，不符合校园/政务新闻体例，且无材料支撑。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P26",
+        "category": "SENSITIVE",
+        "quote": "招生专业组极致优化",
+        "title": "“极致优化”“极致精简”绝对化",
+        "reason": "“极致优化”“极致精简”属绝对化宣传用语，招生宣传类稿件中使用存在导向风险。"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P30",
+        "category": "COUNT",
+        "quote": "新设5个智慧创新班（新材料类、新材料类大飞机班、新能源类、AI类、生物医药类）",
+        "title": "智慧创新班方向名称前后不一",
+        "reason": "P11写智慧创新班“开设新材料、大飞机、新能源、人工智能、生物医药5个方向”，此处写“新材料类、新材料类大飞机班、新能源类、AI类、生物医药类”，两处方向名称和"
+      },
+      {
+        "doc": "01_校园开放日",
+        "source": "AI",
+        "paragraph_id": "P29",
+        "category": "TYPO",
+        "quote": "亮点五： 特色培养“强”",
+        "title": "冒号后多余空格",
+        "reason": "“亮点五：”后多一个空格，与“亮点一：招生规模‘扩’”等其他条目格式不一致。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P5",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P11",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P11",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P14",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P15",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P16",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P19",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P20",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P21",
+        "category": "WORDING",
+        "quote": "同学们",
+        "title": "规范表述：同学们",
+        "reason": "正式稿件避免口语化称呼"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "RULE",
+        "paragraph_id": "P23",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "TIME",
+        "quote": "六年来，袁书白也常有坚持不下去的时刻",
+        "title": "“六年来”与2025年创立不吻合",
+        "reason": "若按P5“自2025年创立”，至报道时不可能已有六年。两处时间口径相互冲突，需核定具体创办时间。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "TIME",
+        "quote": "今年是中文系研究生蒋念同学参加真源读书会的第四年",
+        "title": "“第四年”与读书会创立年份不符",
+        "reason": "P5称读书会2025年创立，P7却称蒋念已参加“第四年”，两者无法同时成立；另“今年”缺少明确年份锚点。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P17",
+        "category": "COUNT",
+        "quote": "课堂外，两场读书会打破了“教与学”的边界",
+        "title": "“两场读书会”计数与前文不符",
+        "reason": "前文实际介绍了文法学院袁书白老师的真源读书会、公共事务学院杜若老师举办的读书会、文法学院贺鸣老师举办的《荀子》读书会，共三场，此处“两场”与所述数量不一致，且指"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P19",
+        "category": "LOCATION",
+        "quote": "在材料科学研究院的“一站式”学生社区里，2023级研究生韩沐格外关注读书会的信息",
+        "title": "机构名称“研究院”与前文“工程学院”不一致",
+        "reason": "同段先说韩沐在“材料科学研究院”的“一站式”学生社区，随后又说“材料工程学院和文法学院一起举办”的读书会，而P22图注又出现“粉冶·人文读书会”。同一单位出现多"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P13",
+        "category": "TYPO",
+        "quote": "他坦言到：“每一届学生都有不同的特点",
+        "title": "“坦言到”用词有误",
+        "reason": "“坦言到”搭配不当，规范写法应为“他坦言：”或“他坦言道：”。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "TYPO",
+        "quote": "曾经看到师兄师姐侃侃而谈的状态下既兴奋又自卑的“小萌新”们，在参加一次次读书会后",
+        "title": "长句成分残缺、搭配不当",
+        "reason": "句首“曾经看到……的状态下”缺少介词搭配，应作“在曾经看到……的状态下”；“从读不懂……再进阶到……”缺少“到……”的对应成分，句子层次不清，属明显语病。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P17",
+        "category": "TYPO",
+        "quote": "教育不再是知识的简单搬运而成为了思想的共生",
+        "title": "并列分句之间缺逗号",
+        "reason": "“而”连接两个分句，前面应加逗号，且“而成为”比“而成为了”更符合书面语。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P8",
+        "category": "TYPO",
+        "quote": "在人文学科‘润物细无声'中",
+        "title": "引号前后不配对",
+        "reason": "前引号为全角单引号“ ‘ ”，后引号为半角直引号“ ' ”，标点不配对。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "STRUCTURE",
+        "quote": "真源读书会",
+        "title": "孤立段落疑为图注残留",
+        "reason": "该段仅有一个读书会名称，上下段均无图片说明或衔接语，疑为图注残存或标题残留，属结构要素不完整。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P23",
+        "category": "STRUCTURE",
+        "quote": "右下：书香启明读书会",
+        "title": "图注提及正文未出现的读书会",
+        "reason": "全文正文只介绍了真源读书会、杜若老师读书会、贺鸣老师《荀子》读书会、“阅疗悦心”读书会及寝室读书活动等，未见“书香启明读书会”的相关介绍，图文不对应。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "SUPPORT",
+        "quote": "还有同学被激发出对学术的热爱，踏上了学术之路",
+        "title": "结论性表述缺少具体支撑",
+        "reason": "稿件未给出具体学生姓名、去向或案例，“踏上了学术之路”属结论性说法，没有任何材料支持该表述，建议补充可核实的事例或改为更稳妥的说法。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "SUPPORT",
+        "quote": "此外，读书会还不定期邀请海内外学者与同学们交流",
+        "title": "“不定期邀请海内外学者”缺少依据",
+        "reason": "稿件未说明邀请过哪些学者、何时开展，也没有任何材料支持该表述，属无法核实的补充说明。"
+      },
+      {
+        "doc": "02_校园读书会",
+        "source": "AI",
+        "paragraph_id": "P16",
+        "category": "TIME",
+        "quote": "贺鸣将读书会的精读经验融入下学期新课的课程设计中",
+        "title": "“下学期新课”指向不明",
+        "reason": "未说明“下学期”相对哪个学期而言，时间指向含糊，且与P15所述读书会举办时间无衔接。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "RULE",
+        "paragraph_id": "P12",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "来自海内外高校、科研院所的科研工作者与青年学子等6000余人共话物理学未来发展",
+        "title": "参会人数口径不明",
+        "reason": "“6000余人”未说明是报名人数、注册人数还是实际到场人数，也未说明是否含学生志愿者、媒体与工作人员，读者无法判断该数字的统计口径。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "SENSITIVE",
+        "quote": "已成为中国物理学界规模最大、综合性最强、影响力最广的学术会议",
+        "title": "绝对化宣传用语",
+        "reason": "“规模最大、综合性最强、影响力最广”属绝对化表述，稿件未给出评比依据或数据来源，作为校园新闻的结论性说法存在宣传失当风险。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "LOCATION",
+        "quote": "把更多前沿理念、科技成果和优秀人才引向三湘大地",
+        "title": "地名表述前后不统一",
+        "reason": "段落前文用“江州”指代主办地，同段却出现实指性地域称谓“三湘大地”，并与“三高四新”“省委、省政府”等表述并存，人名、地名、机构名的地域指向不统一，需统一为同一"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P6",
+        "category": "QUOTE",
+        "quote": "勉励学界同仁赓续前辈精神，敢于质疑、敢于挑战、敢于在无人涉足的道路上开辟新天地",
+        "title": "讲话内容转述缺少核对依据",
+        "reason": "P5至P8大段转述致辞内容，均未使用引号、未标注出自开幕致辞稿或采访转写，审核时无法核对是否忠实原意、是否删减了原话中的限定条件。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "WORDING",
+        "quote": "来自国内10名专家学者获奖",
+        "title": "表述语病且人数对应关系不明",
+        "reason": "“来自国内10名专家学者获奖”句式杂糅；且五大系列奖项共表彰10人的分配情况未说明，读者无法判断“10名”是总人数还是某一奖项人数。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P9",
+        "category": "SUPPORT",
+        "quote": "该系列奖项坚持多元学术评价导向，引领学科前沿探索、激励青年科研人才，为我国物理学",
+        "title": "奖项意义结论无材料支撑",
+        "reason": "该评价性结论（评价导向、引领作用、凝聚力量）为记者概括，稿件与所给材料中均没有任何依据支持这些判断。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "OTHER",
+        "quote": "荷兰北欧理工大学Leo Kouwenhoven院士",
+        "title": "机构名称疑似有误",
+        "reason": "“荷兰北欧理工大学”这一机构名称与“荷兰”的国别指向存在疑点，需核对专家的准确供职机构；同一句中“顾维桢院士、许清和院士”未标注所在机构。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "STRUCTURE",
+        "quote": "顾维桢院士、许清和院士围绕黑洞观测、量子前沿、基础物理与材料科学等重大科学问题分",
+        "title": "人物要素缺失机构信息",
+        "reason": "同段其他报告人标注了机构与国别，这两位院士缺少所在单位，要素不统一；且四位报告人与四个主题的对应关系不清晰。"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "COUNT",
+        "quote": "设立6个专题会议、22个分会场",
+        "title": "专题会议数与所列方向数不符",
+        "reason": "该段随后列举了粒子物理、场论与宇宙学、核物理与加速器物理、量子信息、软凝聚态物理、等离子体物理、光物理、半导体物理、超快物理、AI物理等10个方向，与“6个专题"
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "COUNT",
+        "quote": "会议同期举办了全国物理科学学院院长/系主任联席会议、青年报告专场、女物理工作者圆",
+        "title": "“专题活动”口径含工作会议",
+        "reason": "所列6项中“院长/系主任联席会议”属工作会议，“女物理工作者圆桌会议”属会议，其余为报告会，统一计为“专题活动”的分类口径不明确，需核实是否确为6场及是否同一口"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "RULE",
+        "paragraph_id": "P3",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "WORDING",
+        "quote": "抓",
+        "title": "规范表述：抓",
+        "reason": "口语词，书面稿宜用“推进”"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "STRUCTURE",
+        "quote": "全体在校领导，校友总会，各校友分会会长、秘书长，各学院校友工作负责人及各地校友代",
+        "title": "出席人员列“校友总会”表述不完整",
+        "reason": "名单中其余各项均为具体人员或职务，“校友总会”是机构名称，与前后的“校友分会会长、秘书长”等并非同一层级，缺少具体出席人（如会长、秘书长等），可能导致出席人员口"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "COUNT",
+        "quote": "数十万校友在各个领域辛勤耕耘、建功立业",
+        "title": "“数十万校友”数量口径含糊",
+        "reason": "“数十万”是模糊概数，稿件未给出校友总数的统计口径（累计毕业人数、在册校友数等），审校时难以核实。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "COUNT",
+        "quote": "校友捐赠占比达53%",
+        "title": "“捐赠占比53%”统计口径不明",
+        "reason": "未说明该比例的分母是学校办学经费总收入、校友捐赠总额，还是其他统计范围，也未交代统计年度，属于口径不清的统计表述。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P10",
+        "category": "STRUCTURE",
+        "quote": "会上正式启动启明理工大学第二届校友创新创业大赛，并发布配套基金",
+        "title": "“配套基金”要素缺失",
+        "reason": "“配套基金”的名称、规模、用途和管理方均未说明，读者无法了解发布的具体内容，属于要素缺失。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P11",
+        "category": "STRUCTURE",
+        "quote": "增补1980级校友闻少卿为理事、副会长，1980级校友季文渊为副会长，1985级",
+        "title": "增补职务表述层级不清",
+        "reason": "三人的职务表述体例不一致：闻少卿同时列为“理事、副会长”，季文渊仅列“副会长”，是否同时担任理事未说明，容易造成理事会成员名单口径混乱。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P12",
+        "category": "TYPO",
+        "quote": "重点围绕推进大湾区办学战略布局、紧扣产业链布局专业链、深化校企产学研合作、加强创",
+        "title": "句子成分杂糅、明显语病",
+        "reason": "“围绕……等议题，如何……等深入交流”把两套句式杂糅在一起，缺少谓语搭配（如“围绕……等议题深入交流”），句子不通。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P13",
+        "category": "PERSON",
+        "quote": "周允之、钟岳、卫华诚等为获奖队伍颁奖",
+        "title": "“卫华诚”身份未交代",
+        "reason": "全文此前未出现“卫华诚”，也未说明其职务或身份（是否在校领导、校友代表或其他人员），与并列出现的周允之、钟岳（校长、党委副书记）不同层级，读者无从判断。"
+      },
+      {
+        "doc": "04_校友工作会议",
+        "source": "AI",
+        "paragraph_id": "P13",
+        "category": "COUNT",
+        "quote": "深圳队、临州队、益阳队获精英组冠军，海南队、香港队获传奇组冠军",
+        "title": "同一组别产生三支冠军队",
+        "reason": "精英组列出三支冠军队伍、传奇组列出两支冠军队伍，与通常“一个组别一支冠军”的赛制不符，疑为多个名次或其他奖项被统称为“冠军”，需核实奖项设置。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P6",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P7",
+        "category": "WORDING",
+        "quote": "抓",
+        "title": "规范表述：抓",
+        "reason": "口语词，书面稿宜用“推进”"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P8",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "学院",
+        "title": "匿名化提示：学院",
+        "reason": "点名具体院系存在匿名化风险，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "RULE",
+        "paragraph_id": "P9",
+        "category": "ANONYMIZE",
+        "quote": "实验室",
+        "title": "匿名化提示：实验室",
+        "reason": "实验室名称易指向具体单位，需人工确认"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P3",
+        "category": "COUNT",
+        "quote": "校企联理事成员、地方校友会会长代表等约200名校友企业家出席大会",
+        "title": "参会人数口径含糊",
+        "reason": "“约200名”同时包含“校企联理事成员”“地方校友会会长代表”，未区分报名、签到与实际到场的口径，数字也以约数给出，审核时需确认准确人数及统计口径。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P7",
+        "category": "PERSON",
+        "quote": "谷雨表示，希望理事会要始终坚持正确办会方向",
+        "title": "发言人职务未标注",
+        "reason": "P3只罗列校领导姓名，除“校党委副书记钟岳”“校长周允之”外未给职务；P7“谷雨表示”也未注明身份，读者难以确认发言人职务与排序是否恰当。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P4",
+        "category": "OTHER",
+        "quote": "大会以江州省“校友回湘”“湘商回归”“湘智兴湘”战略为牵引",
+        "title": "省名与“湘”字表述不一致",
+        "reason": "稿件通篇使用“江州省”，此处战略名及后文“知行湘约·链动未来”“回湘恳谈会”均用“湘”字，省名与简称指向不一致，需核实是否统一。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "QUOTE",
+        "quote": "校长周允之表示，“十五五”时期是学校全力冲刺、加快建成世界一流大学的关键时期",
+        "title": "长段引语无采访材料可核",
+        "reason": "P5引号内为一段连续的长篇讲话内容，未提供采访转写材料，无法核对是否忠实于原话、是否删去原话中的限定条件。"
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "source": "AI",
+        "paragraph_id": "P5",
+        "category": "TYPO",
+        "quote": "为更好服务校友企业发展、支持广大校友事业发展和母校“双一流”建设，为行业和地方经",
+        "title": "句子成分杂糅",
+        "reason": "两个“为……”结构连用，前一个“为更好服务……”缺谓语中心，与后一个“为……做出新的更大贡献”搭配关系不清，属明显语病。"
+      }
+    ],
+    "per_doc": [
+      {
+        "doc": "01_校园开放日",
+        "gt": 5,
+        "tp": 4,
+        "fp": 24,
+        "rule_cnt": 13,
+        "ai_cnt": 16,
+        "elapsed_ms": 26131
+      },
+      {
+        "doc": "02_校园读书会",
+        "gt": 5,
+        "tp": 3,
+        "fp": 25,
+        "rule_cnt": 15,
+        "ai_cnt": 16,
+        "elapsed_ms": 20539
+      },
+      {
+        "doc": "03_物理学会秋季会议",
+        "gt": 5,
+        "tp": 4,
+        "fp": 11,
+        "rule_cnt": 1,
+        "ai_cnt": 14,
+        "elapsed_ms": 20966
+      },
+      {
+        "doc": "04_校友工作会议",
+        "gt": 5,
+        "tp": 4,
+        "fp": 10,
+        "rule_cnt": 3,
+        "ai_cnt": 11,
+        "elapsed_ms": 17175
+      },
+      {
+        "doc": "05_科创产业融合大会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 12,
+        "rule_cnt": 6,
+        "ai_cnt": 11,
+        "elapsed_ms": 21252
+      },
+      {
+        "doc": "06_金穗杯创业大赛",
+        "gt": 5,
+        "tp": 3,
+        "fp": 17,
+        "rule_cnt": 7,
+        "ai_cnt": 15,
+        "elapsed_ms": 22630
+      },
+      {
+        "doc": "07_新能源储能论坛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 16,
+        "rule_cnt": 7,
+        "ai_cnt": 14,
+        "elapsed_ms": 21170
+      },
+      {
+        "doc": "08_第九届运动会",
+        "gt": 5,
+        "tp": 5,
+        "fp": 9,
+        "rule_cnt": 14,
+        "ai_cnt": 11,
+        "elapsed_ms": 28238
+      },
+      {
+        "doc": "09_全国大学生田径锦标赛",
+        "gt": 5,
+        "tp": 3,
+        "fp": 4,
+        "rule_cnt": 1,
+        "ai_cnt": 6,
+        "elapsed_ms": 15548
+      },
+      {
+        "doc": "10_医学创新大赛",
+        "gt": 5,
+        "tp": 5,
+        "fp": 11,
+        "rule_cnt": 10,
+        "ai_cnt": 12,
+        "elapsed_ms": 23138
+      },
+      {
+        "doc": "11_春季双选会",
+        "gt": 5,
+        "tp": 4,
+        "fp": 8,
+        "rule_cnt": 4,
+        "ai_cnt": 8,
+        "elapsed_ms": 13904
+      },
+      {
+        "doc": "12_江州十大科技新闻",
+        "gt": 5,
+        "tp": 5,
+        "fp": 12,
+        "rule_cnt": 2,
+        "ai_cnt": 16,
+        "elapsed_ms": 25247
+      },
+      {
+        "doc": "13_职业规划大赛",
+        "gt": 5,
+        "tp": 4,
+        "fp": 7,
+        "rule_cnt": 3,
+        "ai_cnt": 9,
+        "elapsed_ms": 16156
+      },
+      {
+        "doc": "14_智慧创新班",
+        "gt": 5,
+        "tp": 5,
+        "fp": 10,
+        "rule_cnt": 6,
+        "ai_cnt": 13,
+        "elapsed_ms": 22688
+      },
+      {
+        "doc": "15_秋季双选会",
+        "gt": 5,
+        "tp": 5,
+        "fp": 6,
+        "rule_cnt": 4,
+        "ai_cnt": 9,
+        "elapsed_ms": 15213
+      },
+      {
+        "doc": "16_恒泰集团签约",
+        "gt": 5,
+        "tp": 5,
+        "fp": 5,
+        "rule_cnt": 3,
+        "ai_cnt": 7,
+        "elapsed_ms": 9690
+      },
+      {
+        "doc": "17_科技活动周",
+        "gt": 5,
+        "tp": 4,
+        "fp": 10,
+        "rule_cnt": 12,
+        "ai_cnt": 11,
+        "elapsed_ms": 18354
+      },
+      {
+        "doc": "18_知识产权研讨会",
+        "gt": 5,
+        "tp": 5,
+        "fp": 6,
+        "rule_cnt": 4,
+        "ai_cnt": 10,
+        "elapsed_ms": 10828
+      },
+      {
+        "doc": "19_外语能力大赛",
+        "gt": 5,
+        "tp": 3,
+        "fp": 7,
+        "rule_cnt": 4,
+        "ai_cnt": 10,
+        "elapsed_ms": 31433
+      },
+      {
+        "doc": "20_情景思政课",
+        "gt": 6,
+        "tp": 5,
+        "fp": 12,
+        "rule_cnt": 7,
+        "ai_cnt": 14,
+        "elapsed_ms": 23467
+      },
+      {
+        "doc": "21_校史会议",
+        "gt": 5,
+        "tp": 4,
+        "fp": 9,
+        "rule_cnt": 0,
+        "ai_cnt": 13,
+        "elapsed_ms": 15081
+      },
+      {
+        "doc": "01_校园开放日 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 28,
+        "rule_cnt": 13,
+        "ai_cnt": 17,
+        "elapsed_ms": 26481
+      },
+      {
+        "doc": "05_科创产业融合大会 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 21,
+        "rule_cnt": 6,
+        "ai_cnt": 16,
+        "elapsed_ms": 27312
+      },
+      {
+        "doc": "10_医学创新大赛 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 20,
+        "rule_cnt": 10,
+        "ai_cnt": 15,
+        "elapsed_ms": 34843
+      },
+      {
+        "doc": "15_秋季双选会 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 16,
+        "rule_cnt": 4,
+        "ai_cnt": 13,
+        "elapsed_ms": 38513
+      },
+      {
+        "doc": "21_校史会议 (无错负样本)",
+        "gt": 0,
+        "tp": 0,
+        "fp": 8,
+        "rule_cnt": 0,
+        "ai_cnt": 8,
+        "elapsed_ms": 16992
+      }
+    ]
+  },
+  "material_demo": {
+    "backtrack_stats": {
+      "raw_total": 11,
+      "kept": 10,
+      "dropped_total": 1,
+      "dropped_bad_schema": 0,
+      "dropped_quote_unlocatable": 1,
+      "dropped_bad_category": 0,
+      "dropped_missing_evidence": 0,
+      "dropped_evidence_unlocatable": 0,
+      "raw_evidence_items": 10,
+      "verified_evidence_items": 10,
+      "stripped_fabricated_evidence": 0
+    },
+    "elapsed_ms": 12685
+  }
+}

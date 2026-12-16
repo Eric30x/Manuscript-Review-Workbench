@@ -285,6 +285,8 @@ def _selected_reviewer(record: dict[str, Any], actor_id: str, request: ActionReq
         legacy = resolve_reviewer_role(request.next_reviewer)
         if legacy is None or legacy.startswith(MEMBER_PREFIX):
             raise HTTPException(422, "选定的审稿人不在审稿人名单里")
+        if request.action == "PASS" and legacy == actor_id:
+            raise HTTPException(422, "不能将稿件转交给自己，请选择其他审稿人或直接签发")
         return legacy
     if member_id in excluded_reviewer_ids(record, actor_id):
         raise HTTPException(409, "不能选择自己、写稿人或已在审核链中的成员")
@@ -675,6 +677,8 @@ def transition(
         record.update(status="RETURNED", return_note=note, handler=None)
         _seal_version(record, version)
     elif action == "PASS":
+        if selected == role:
+            raise HTTPException(422, "不能将稿件转交给自己，请选择其他审稿人或直接签发")
         record["passed_steps"].append(step)
         _mark_node(record, "DONE")
         _advance(record, selected, version, timestamp)
